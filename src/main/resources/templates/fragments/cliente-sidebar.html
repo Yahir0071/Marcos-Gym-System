@@ -13,6 +13,11 @@
     </div>
 
     <nav class="flex-grow-1 d-flex flex-column gap-2 px-3 mt-4" aria-label="Secciones de cliente">
+        <a th:href="@{/cliente/perfil}"
+           th:class="'sidebar-link ' + (${activeItem == 'perfil' or activeItem == 'seguridad'} ? 'active' : '')"
+           th:attr="aria-current=${activeItem == 'perfil' ? 'page' : null}">
+            <i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span>
+        </a>
         <a th:href="@{/cliente/mi-membresia}"
            th:class="'sidebar-link ' + (${activeItem == 'membresia'} ? 'active' : '')"
            th:attr="aria-current=${activeItem == 'membresia' ? 'page' : null}">

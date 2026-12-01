@@ -2,6 +2,8 @@ package pe.edu.utp.Grupo04.service.impl;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import pe.edu.utp.Grupo04.dto.SocioActualizarDTO;
 import pe.edu.utp.Grupo04.exception.RecursoNoEncontradoException;
 import pe.edu.utp.Grupo04.model.Socio;
@@ -21,9 +23,12 @@ public class SocioServiceImpl implements SocioService {
     private final SocioRepository socioRepository;
     private final UsuarioService usuarioService;
 
-    public SocioServiceImpl(SocioRepository socioRepository, UsuarioService usuarioService) {
+    private final EntityManager entityManager;
+
+    public SocioServiceImpl(SocioRepository socioRepository, UsuarioService usuarioService, EntityManager entityManager) {
         this.socioRepository = socioRepository;
         this.usuarioService = usuarioService;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -106,6 +111,8 @@ public class SocioServiceImpl implements SocioService {
     }
 
     private void actualizarEstadoCuenta(Usuario usuario, boolean activo) {
+        // Refresh under the same row lock used by password changes and two-step enrollment.
+        entityManager.refresh(usuario, LockModeType.PESSIMISTIC_WRITE);
         if (usuario.getRol() != Rol.CLIENTE) {
             throw new IllegalArgumentException("Las cuentas internas se gestionan desde Cuentas y roles.");
         }

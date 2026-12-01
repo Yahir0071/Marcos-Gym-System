@@ -1,0 +1,10 @@
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS password_change_challenges (
+    user_id BIGINT PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+    digest VARCHAR(64) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    failures INTEGER NOT NULL CHECK (failures BETWEEN 0 AND 5)
+);
+
+COMMIT;

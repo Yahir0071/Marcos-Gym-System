@@ -10,9 +10,13 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 import pe.edu.utp.Grupo04.model.enums.Rol;
 
+import java.time.Instant;
+
 @Entity
+@DynamicUpdate
 @Table(name = "usuarios")
 @Getter
 @Setter
@@ -37,6 +41,15 @@ public class Usuario {
 
     @Column(name = "token_version")
     private Long tokenVersion = 1L;
+
+    @Column(name = "intentos_fallidos", nullable = false)
+    private int intentosFallidos;
+
+    @Column(name = "bloqueado_hasta")
+    private Instant bloqueadoHasta;
+
+    @Column(name = "two_step_enabled", nullable = false)
+    private boolean twoStepEnabled;
 
     public Long getTokenVersion() {
         return tokenVersion != null ? tokenVersion : 1L;

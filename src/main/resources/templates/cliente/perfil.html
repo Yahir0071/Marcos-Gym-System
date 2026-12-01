@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/base :: layout(~{::title}, ~{::section})}">
+<head><title>Mi perfil - Energy Gym</title></head>
+<body>
+<section class="client-wrapper">
+    <div th:replace="~{fragments/cliente-sidebar :: sidebar('perfil')}"></div>
+    <div class="client-main">
+        <div th:replace="~{fragments/cliente-topbar :: topbar}"></div>
+        <main class="client-content" id="main-content">
+            <h1 class="display-3 font-anton text-light mb-2">Mi perfil</h1>
+            <p class="text-muted mb-4">Consulta los datos de tu cuenta y administra tu acceso.</p>
+            <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Secciones del perfil">
+                <a class="btn btn-outline" href="#datos-personales">Datos personales</a>
+                <a class="btn btn-outline" href="#facturacion">Facturación</a>
+                <a class="btn btn-outline" href="#seguridad">Seguridad</a>
+            </nav>
+
+            <div class="row g-3 g-xl-4 mb-4">
+                <div class="col-12 col-xl-6">
+                    <section id="datos-personales" class="bg-elevated rounded border border-secondary p-3 p-md-4 h-100" aria-labelledby="datos-titulo">
+                        <h2 id="datos-titulo" class="h4 text-light mb-4">Datos personales</h2>
+                        <dl class="row g-3 mb-3">
+                            <th:block th:if="${socio != null}">
+                                <div class="col-12 col-sm-6">
+                                    <dt class="text-muted text-sm">Nombres y apellidos</dt>
+                                    <dd class="fw-semibold text-break mb-0" th:text="|${socio.nombres} ${socio.apellidos}|"></dd>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <dt class="text-muted text-sm">DNI</dt>
+                                    <dd class="fw-semibold mb-0" th:text="${socio.dni}"></dd>
+                                </div>
+                            </th:block>
+                            <div class="col-12 col-sm-6">
+                                <dt class="text-muted text-sm">Correo de la cuenta</dt>
+                                <dd class="fw-semibold text-break mb-0" th:text="${correo}"></dd>
+                            </div>
+                            <div th:if="${socio != null}" class="col-12 col-sm-6">
+                                <dt class="text-muted text-sm">Teléfono</dt>
+                                <dd class="fw-semibold mb-0" th:text="${#strings.isEmpty(socio.telefono) ? 'No registrado' : socio.telefono}"></dd>
+                            </div>
+                        </dl>
+                        <p th:if="${socio == null}" class="text-muted mb-0">Tu cuenta aún no está vinculada a un perfil de socio.</p>
+                        <p th:if="${telefonoActualizado}" class="alert alert-energy-success d-flex align-items-center gap-2 px-3 py-2 mb-3" role="status">
+                            <i class="fa-solid fa-circle-check text-success" aria-hidden="true"></i>
+                            <span>Guardamos tu nuevo número de teléfono.</span>
+                        </p>
+                        <details id="editar-telefono" th:if="${socio != null}" th:open="${errorTelefono != null}">
+                            <summary class="text-primary fw-semibold">Editar datos</summary>
+                            <form th:action="@{/cliente/perfil/telefono}" method="post" class="mt-3">
+                                <label for="telefono" class="form-label">Nuevo teléfono</label>
+                                <p id="telefono-ayuda" class="text-muted text-sm mb-2">Ingresa 9 dígitos, sin espacios ni código de país.</p>
+                                <p id="telefono-error" th:if="${errorTelefono}" class="alert alert-danger"
+                                   role="alert" th:text="${errorTelefono}"></p>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <input id="telefono" class="form-control" type="tel" name="telefono"
+                                           autocomplete="tel-national" inputmode="numeric" pattern="[0-9]{9}"
+                                           minlength="9" maxlength="9" th:value="${socio.telefono}"
+                                           th:attr="aria-invalid=${errorTelefono != null ? 'true' : null},
+                                                    aria-describedby=${errorTelefono != null ? 'telefono-ayuda telefono-error' : 'telefono-ayuda'}" required>
+                                    <button class="btn btn-primary" type="submit">Guardar teléfono</button>
+                                </div>
+                            </form>
+                            <p class="text-muted text-sm mb-0 mt-3">Para corregir tus nombres o DNI, contacta a recepción.</p>
+                        </details>
+                    </section>
+                </div>
+
+                <div class="col-12 col-xl-6">
+                    <section id="facturacion" class="bg-elevated rounded border border-secondary p-3 p-md-4 h-100" aria-labelledby="facturacion-titulo">
+                        <h2 id="facturacion-titulo" class="h4 text-light mb-4">Facturación</h2>
+                        <div class="bg-dark rounded p-3 mb-3">
+                            <h3 class="h6 text-muted">Tu membresía</h3>
+                            <p th:if="${membresia == null}" class="text-muted mb-0">No hay una membresía registrada.</p>
+                            <dl th:if="${membresia != null}" class="row g-2 mb-0">
+                                <div class="col-12">
+                                    <dt class="visually-hidden">Plan</dt>
+                                    <dd class="h5 text-light mb-0" th:text="${membresia.plan.nombre}"></dd>
+                                </div>
+                                <div class="col-6">
+                                    <dt class="text-muted text-sm">Estado</dt>
+                                    <dd class="mb-0"><span class="badge text-bg-secondary"
+                                        th:classappend="${membresia.estado?.name() == 'ACTIVA' ? 'text-bg-success' : ''}"
+                                        th:text="${membresia.estado == null ? 'No registrado' : membresia.estado.name() == 'ACTIVA' ? 'Activa' : membresia.estado.name() == 'VENCIDA' ? 'Vencida' : 'Pendiente'}"></span></dd>
+                                </div>
+                                <div class="col-6">
+                                    <dt class="text-muted text-sm">Vencimiento</dt>
+                                    <dd class="fw-semibold mb-0" th:text="${membresia.fechaFin == null ? 'Sin fecha registrada' : #temporals.format(membresia.fechaFin, 'dd/MM/yyyy')}"></dd>
+                                </div>
+                            </dl>
+                        </div>
+                        <div class="bg-dark rounded p-3">
+                            <h3 class="h6 text-muted">Último pago de la membresía</h3>
+                            <p th:if="${ultimoPago == null}" class="text-muted mb-0">Aún no hay un pago registrado.</p>
+                            <dl th:if="${ultimoPago != null}" class="row g-2 mb-0">
+                                <div class="col-12">
+                                    <dt class="visually-hidden">Importe</dt>
+                                    <dd class="h5 text-light mb-0" th:text="|S/ ${#numbers.formatDecimal(ultimoPago.monto, 1, 2)}|"></dd>
+                                </div>
+                                <div class="col-6">
+                                    <dt class="text-muted text-sm">Método de pago</dt>
+                                    <dd class="fw-semibold mb-0" th:text="${#strings.isEmpty(ultimoPago.metodoPago) ? 'No registrado' : ultimoPago.metodoPago}"></dd>
+                                </div>
+                                <div class="col-6">
+                                    <dt class="text-muted text-sm" th:text="${ultimoPago.fechaDeOrden ? 'Fecha de la orden' : 'Fecha de pago'}"></dt>
+                                    <dd class="fw-semibold mb-0" th:text="${#temporals.format(ultimoPago.fechaPago, 'dd/MM/yyyy')}"></dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <section id="seguridad" class="bg-elevated rounded p-3 p-md-4" aria-labelledby="seguridad-titulo">
+                <h2 id="seguridad-titulo" class="h4 text-light">Seguridad</h2>
+                <p class="text-muted">Administra la contraseña y la protección de tu cuenta.</p>
+                <p th:if="${dosPasosActualizado}" class="alert alert-energy-success" role="status">
+                    <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>
+                    <span th:text="${dosPasosActualizado == 'Activada' ? 'Activaste la verificación en dos pasos.' : 'Desactivaste la verificación en dos pasos.'}"></span>
+                </p>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span>Verificación en dos pasos</span>
+                    <span class="badge" th:classappend="${twoStepEnabled ? 'badge-energy-success' : 'text-bg-secondary'}"
+                          th:text="${twoStepEnabled ? 'Activada' : 'Desactivada'}"></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline" th:href="@{/cliente/seguridad}">Cambiar contraseña</a>
+                    <a class="btn btn-outline" th:href="@{/cliente/seguridad/dos-pasos}"
+                       th:text="${twoStepEnabled ? 'Desactivar verificación' : 'Activar verificación'}"></a>
+                </div>
+            </section>
+        </main>
+    </div>
+</section>
+</body>
+</html>
