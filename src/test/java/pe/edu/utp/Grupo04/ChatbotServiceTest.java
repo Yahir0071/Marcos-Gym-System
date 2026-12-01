@@ -12,7 +12,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import pe.edu.utp.Grupo04.dto.ChatbotResponseDTO;
 import pe.edu.utp.Grupo04.model.Membresia;
 import pe.edu.utp.Grupo04.model.Plan;
+import pe.edu.utp.Grupo04.model.Producto;
+import pe.edu.utp.Grupo04.model.enums.CategoriaProducto;
 import pe.edu.utp.Grupo04.model.enums.EstadoMembresia;
+import pe.edu.utp.Grupo04.model.enums.FranjaHoraria;
 import pe.edu.utp.Grupo04.service.AfluenciaService;
 import pe.edu.utp.Grupo04.service.CongelamientoService;
 import pe.edu.utp.Grupo04.service.GeminiChatClient;
@@ -31,6 +34,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -150,6 +154,8 @@ class ChatbotServiceTest {
         when(productoService.listarCatalogoActivo()).thenReturn(List.of());
         when(geminiChatClient.generarRespuesta(anyString(), anyString(), anyString()))
                 .thenReturn(Optional.of("Te recomiendo dividir en torso/pierna 4 días a la semana."));
+        when(geminiChatClient.generarRespuesta(anyString(), anyString(), anyList(), anyString()))
+                .thenReturn(Optional.of("Mantén la espalda neutra y baja controlando la rodilla."));
 
         ChatbotResponseDTO r1 = chatbotService.responder("Armame una rutina de 4 días para ganar masa", authCliente);
         ChatbotResponseDTO r2 = chatbotService.responder("¿Cómo mejorar mi técnica de sentadilla?", authCliente);
@@ -181,5 +187,54 @@ class ChatbotServiceTest {
         assertTrue(res.success());
         assertEquals("LOCAL_FALLBACK", res.modo());
         assertTrue(res.iaDisponible());
+    }
+
+    @Test
+    @DisplayName("Visitante sin cuenta con errores de tipeo igual entiende horarios y saludos")
+    void visitanteSinCuenta_ToleraErroresDeTipeo() {
+        ChatbotResponseDTO saludo = chatbotService.responder("holaaaa!!", null);
+        assertTrue(saludo.success());
+        assertEquals("LOCAL", saludo.modo());
+        assertTrue(saludo.respuesta().contains("Energy Gym"));
+
+        ChatbotResponseDTO horario = chatbotService.responder("cual es su horairo?", null);
+        assertTrue(horario.success());
+        assertTrue(horario.respuesta().contains("Av. Las Américas"));
+    }
+
+    @Test
+    @DisplayName("Visitante sin cuenta consulta un producto y recibe tarjeta con imagen real")
+    void visitanteSinCuenta_ConsultaProductoDevuelveTarjetaConImagen() {
+        Producto creatina = new Producto(
+                5L, "Creatina Monohidratada 600g", "Pureza 100%", 115.0, 14,
+                "/img/productos/creatina-monohidratada-600g.webp", true, CategoriaProducto.SUPLEMENTOS
+        );
+        when(productoService.listarCatalogoActivo()).thenReturn(List.of(creatina));
+
+        ChatbotResponseDTO res = chatbotService.responder("tienen cretina?", null);
+
+        assertTrue(res.success());
+        assertEquals("LOCAL", res.modo());
+        assertFalse(res.tarjetas().isEmpty());
+        assertEquals("PRODUCTO", res.tarjetas().getFirst().get("tipo"));
+        assertEquals("/img/productos/creatina-monohidratada-600g.webp", res.tarjetas().getFirst().get("imagenUrl"));
+        assertEquals("/detalle-producto?id=5", res.tarjetas().getFirst().get("url"));
+    }
+
+    @Test
+    @DisplayName("Consulta de afluencia devuelve 3 tarjetas visuales con porcentaje")
+    void visitanteSinCuenta_ConsultaAfluenciaDevuelveTarjetas() {
+        when(afluenciaService.obtenerAfluenciaVigente()).thenReturn(Map.of(
+                FranjaHoraria.MANANA, 20,
+                FranjaHoraria.MEDIODIA, 45,
+                FranjaHoraria.TARDE_NOCHE, 68
+        ));
+
+        ChatbotResponseDTO res = chatbotService.responder("como esta la afluensia hoy", null);
+
+        assertTrue(res.success());
+        assertEquals(3, res.tarjetas().size());
+        assertEquals("AFLUENCIA", res.tarjetas().getFirst().get("tipo"));
+        assertEquals("BAJA", res.tarjetas().getFirst().get("badge"));
     }
 }
