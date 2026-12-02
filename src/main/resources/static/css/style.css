@@ -1372,3 +1372,42 @@ video {
     background: var(--bg-elevated);
     border-top: 1px solid var(--border-color);
 }
+
+/* In-page replacement for native constraint validation tooltips. */
+.field-validation-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 8px 0 0;
+    padding: 8px 11px;
+    border-inline-start: 2px solid var(--accent-danger);
+    border-radius: 4px;
+    color: var(--text-main);
+    background: #3b1420;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+    grid-column: 1 / -1;
+}
+
+.field-validation-icon {
+    flex: 0 0 16px;
+    height: 16px;
+    margin-top: 2px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--accent-danger);
+    font: 700 12px/14px var(--font-body);
+    text-align: center;
+}
+
+[data-inline-invalid][aria-invalid="true"] {
+    border-color: var(--accent-danger);
+}
+
+.field-validation-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}

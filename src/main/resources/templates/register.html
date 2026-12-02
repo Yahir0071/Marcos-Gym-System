@@ -265,8 +265,11 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="password" class="form-label text-xs">CONTRASEÑA (MÍN. 6 CARACTERES) *</label>
-                                        <input type="password" class="form-control" id="password" name="password" minlength="6" maxlength="72" placeholder="••••••••" required autocomplete="new-password"
+                                        <div class="input-group">
+                                            <input type="password" class="form-control" id="password" name="password" minlength="6" maxlength="72" placeholder="••••••••" required autocomplete="new-password"
                                                data-strength-target="register-strength">
+                                            <button th:replace="~{fragments/password-toggle :: toggle('password')}"></button>
+                                        </div>
                                         <div th:replace="~{fragments/password-strength :: strength('register-strength')}"></div>
                                     </div>
                                     <div class="col-md-6">

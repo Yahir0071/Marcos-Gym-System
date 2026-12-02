@@ -10,7 +10,7 @@
                 <div class="login-split-divider"></div>
 
                 <div class="w-100 ms-auto pe-lg-5 mw-550px z-index-2 mr-2rem mt-5">
-                    <div class="section-subtitle has-line mb-3 text-2xs">BIENVENIDO DE NUEVO</div>
+                    <div class="section-subtitle has-line mb-3 text-2xs">QUÉ BUENO VERTE DE NUEVO</div>
                     <h1 class="display-3 font-anton leading-none mb-4 text-light text-6xl">
                         TU DISCIPLINA<br><span class="text-primary">CONTINÚA AQUÍ</span>
                     </h1>
@@ -36,7 +36,8 @@
                             </div>
                         </form>
                     </th:block>
-                    <th:block th:unless="${pasoCodigoLogin == true}">
+                    <th:block th:if="${step != null}"><div th:replace="~{password-recovery/flow :: panel}"></div></th:block>
+                    <th:block th:if="${pasoCodigoLogin != true and step == null}">
                     <h2 class="font-anton mb-2 text-light text-3xl">INICIAR SESIÓN</h2>
                     <p class="text-muted text-xs mb-4">Ingresa tu correo electrónico y contraseña para acceder a tu portal:</p>
 
@@ -107,12 +108,13 @@
                             <label for="password" class="form-label text-xs">CONTRASEÑA</label>
                             <div class="input-group">
                                 <input type="password" class="form-control" id="password" name="password" placeholder="••••••••••" autocomplete="current-password" required>
-                                <button class="btn btn-outline px-3" type="button" id="togglePasswordBtn" title="Mostrar/Ocultar contraseña" aria-label="Mostrar contraseña" aria-pressed="false">
-                                    <i class="fa-regular fa-eye" aria-hidden="true"></i>
-                                </button>
+                                <button th:replace="~{fragments/password-toggle :: toggle('password')}"></button>
                             </div>
                         </div>
 
+                        <div class="text-start mb-3">
+                            <a id="passwordRecoveryLink" class="text-primary" th:href="@{/recuperar-contrasena}">¿Olvidaste tu contraseña?</a>
+                        </div>
                         <button type="submit" class="btn btn-primary w-100 d-flex justify-content-between align-items-center mb-3 py-3">
                             <span class="font-anton tracking-wide text-md">INGRESAR AL SISTEMA</span>
                             <i class="fa-solid fa-arrow-right"></i>
@@ -141,6 +143,20 @@
                             </a>
                         </div>
                     </form>
+                    <form id="passwordRecoverySnapshot" th:action="@{/recuperar-contrasena/correo}" method="post" hidden>
+                        <input type="hidden" name="correo">
+                    </form>
+                    <script>
+                        document.getElementById('passwordRecoveryLink').addEventListener('click', event => {
+                            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                            const email = document.getElementById('username').value;
+                            if (!email) return;
+                            event.preventDefault();
+                            const snapshot = document.getElementById('passwordRecoverySnapshot');
+                            snapshot.elements.namedItem('correo').value = email;
+                            snapshot.requestSubmit();
+                        });
+                    </script>
                     </th:block>
                 </div>
             </div>

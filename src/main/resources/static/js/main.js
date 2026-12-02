@@ -43,12 +43,8 @@ document.addEventListener("DOMContentLoaded", () => {
             m.initProductDetail();
         });
     }
-    if (document.querySelector("[data-strength-target]")) {
-        cargar(import("./auth/password-strength.js"), m => m.initPasswordStrength());
-    }
-
-    if (document.getElementById("togglePasswordBtn")) {
-        cargar(import("./auth/login.js"), m => m.initLoginControls());
+    if (document.getElementById("loginCountdown")) {
+        cargar(import("./auth/login.js?v=2"), m => m.startLoginCountdown());
     }
     if (document.getElementById("weeklyWorkoutGrid")) {
         cargar(import("./cliente/rutina.js"), m => m.initWorkoutTracker());

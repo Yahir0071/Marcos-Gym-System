@@ -101,6 +101,8 @@ Abre **Mi perfil → Seguridad → Activar verificación** con una cuenta local 
 
 ## Correo real con Brevo (opcional)
 
+La recuperación usa el mismo remitente transaccional y perfil `brevo`; configura `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY` (clave SMTP, no clave de API) y `BREVO_FROM` (remitente validado en Brevo). Para enlaces utilizables fuera del equipo, configura `APP_PASSWORD_RECOVERY_BASE_URL` con la URL pública HTTPS del portal. Usa solo uno de los perfiles de correo (`brevo` o `mailpit`).
+
 El perfil `brevo` usa `smtp-relay.brevo.com:587` con autenticación, STARTTLS obligatorio y verificación del certificado. Mantén Mailpit en desarrollo si no quieres enviar correos reales.
 
 La selección del perfil va en el `.env`, como indica la sección **Supabase y selección del correo**. Puedes iniciar con el `main` de IntelliJ o con `.\mvnw.cmd spring-boot:run` desde la raíz. Si prefieres ingresar los datos de Brevo en PowerShell en lugar de guardarlos en el archivo local, usa:
@@ -119,6 +121,16 @@ try {
 El **login SMTP** no es el remitente. Usa la **clave SMTP**, no una clave de API. No compartas la clave por chat ni la subas a Git. El perfil solo configura el correo: no cambia la base a la que apunta la aplicación. Si usas el perfil `prod`, activa ambos perfiles (`prod,brevo`) y aplica antes las migraciones que falten.
 
 Prueba con una cuenta de cliente asociada a un buzón que controles: en **Mi perfil → Seguridad**, solicita el código y comprueba que puedes confirmarlo antes de que caduque. Si estás usando Mailpit en otra instancia local, esa instancia no cambiará de proveedor.
+
+## Recuperación de contraseña del portal
+
+En **Iniciar sesión → ¿Olvidaste tu contraseña?**, el correo escrito se copia al formulario de recuperación sin colocarlo en la URL. Selecciona **Enviar enlace a este correo**. La confirmación no revela si existe una cuenta activa del portal ni si se envió el correo. El enlace vence en 5 minutos y solo puede utilizarse una vez. Si ya hay un enlace vigente, no se reemplaza ni se envía otro correo. Si no recibes el mensaje, revisa la carpeta de correo no deseado y vuelve a intentarlo después de 5 minutos. Guardar la nueva contraseña revoca sesiones y JWT anteriores sin desactivar la verificación en dos pasos.
+
+- Solicitud: `GET /recuperar-contrasena`, `POST /recuperar-contrasena/correo` (precarga desde el inicio de sesión) y `POST /recuperar-contrasena` (solicitud). Confirmación: `GET /recuperar-contrasena/enviado`.
+- Restablecimiento: `GET /restablecer-contrasena?token=…` redirige al formulario sin el token en la URL; `POST /restablecer-contrasena` guarda el cambio. Confirmación: `GET /restablecer-contrasena/confirmada`. Todos los POST requieren CSRF.
+- Para la vista previa aislada, usa PostgreSQL local y el perfil `mailpit`; revisa el enlace en `http://127.0.0.1:8025`. El origen fijo del enlace se configura con `app.password-recovery.base-url` (por defecto `http://127.0.0.1:8080`; para una vista previa en el puerto 18083, usa `--app.password-recovery.base-url=http://127.0.0.1:18083`). Fuera de loopback se requiere HTTPS. No se usa el encabezado Host de la solicitud.
+- Se admite un enlace vigente por cuenta (controlado en PostgreSQL) y hasta diez solicitudes por dirección de red en 15 minutos, por instancia. Detrás de un proxy, la dirección efectiva debe venir de una configuración de proxy confiable.
+- Aplica `V15__password_recovery.sql` antes de iniciar una instalación que valida el esquema. No registres parámetros de la URL de los enlaces de recuperación.
 
 ## Migraciones SQL
 

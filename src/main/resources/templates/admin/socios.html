@@ -132,7 +132,11 @@
                         </div>
                         <div class="mb-3">
                             <label for="regSocioPassword" class="form-label">CONTRASEÑA TEMPORAL</label>
-                            <input type="password" id="regSocioPassword" name="password" class="form-control" placeholder="Mínimo 6 caracteres" minlength="6" required>
+                            <div class="input-group">
+                                <input type="password" id="regSocioPassword" name="password" class="form-control" placeholder="Mínimo 6 caracteres" minlength="6" required data-strength-target="member-strength" autocomplete="new-password">
+                                <button th:replace="~{fragments/password-toggle :: toggle('regSocioPassword')}"></button>
+                            </div>
+                            <div th:replace="~{fragments/password-strength :: strength('member-strength')}"></div>
                         </div>
                     </div>
                     <div class="modal-footer border-secondary">
