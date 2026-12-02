@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="boltGrad" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f4ff66"/>
+      <stop offset="55%" stop-color="#e8ff00"/>
+      <stop offset="100%" stop-color="#b8cc00"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#e8ff00" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <!-- Hexagonal athletic badge -->
+  <polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="#11151e" stroke="#e8ff00" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Inner subtle bevel -->
+  <polygon points="32,7.5 53,19.7 53,44.3 32,56.5 11,44.3 11,19.7" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+  <!-- Lightning bolt integrated with dumbbell plates -->
+  <path d="M36 12L19 35H30L27 52L45 28H34L36 12Z" fill="url(#boltGrad)" filter="url(#glow)"/>
+  <!-- Side weight bars -->
+  <rect x="13" y="29" width="4" height="6" rx="1.2" fill="#e8ff00" opacity="0.85"/>
+  <rect x="47" y="29" width="4" height="6" rx="1.2" fill="#e8ff00" opacity="0.85"/>
+</svg>
