@@ -1,7 +1,7 @@
 <aside th:fragment="sidebar(activeItem)" class="client-sidebar" id="clientSidebar" aria-label="Menú del portal del cliente">
     <div class="p-4 border-bottom border-secondary d-flex align-items-center justify-content-between">
         <a class="text-light text-decoration-none d-flex align-items-center gap-2" th:href="@{/inicio}">
-            <span class="text-primary fs-4" aria-hidden="true">⚡</span>
+            <img th:src="@{/img/logo.svg}" src="../../static/img/logo.svg" alt="" width="34" height="34" class="flex-shrink-0" aria-hidden="true">
             <div>
                 <div class="font-anton text-lg tracking-wide leading-none">ENERGY GYM</div>
                 <small class="text-primary text-2xs fw-bold tracking-wider">PORTAL DEL CLIENTE</small>
