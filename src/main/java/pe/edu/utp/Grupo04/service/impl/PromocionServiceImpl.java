@@ -1,5 +1,7 @@
 package pe.edu.utp.Grupo04.service.impl;
 
+import static pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.Grupo04.exception.RecursoNoEncontradoException;
@@ -26,7 +28,7 @@ public class PromocionServiceImpl implements PromocionService {
     @Override
     @Transactional(readOnly = true)
     public List<Promocion> listarVigentes() {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZONA_LIMA);
         return promocionRepository.findByActivaTrue().stream()
                 .filter(p -> (p.getFechaInicio() == null || !p.getFechaInicio().isAfter(hoy)) &&
                              (p.getFechaFin() == null || !p.getFechaFin().isBefore(hoy)))

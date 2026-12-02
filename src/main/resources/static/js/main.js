@@ -1,9 +1,9 @@
 import { showGymToast, initDataToastTriggers } from "./core/toast.js";
-import { openGymModal, openSafeGymModal, closeGymModal } from "./core/modal.js";
+import { openSafeGymModal, closeGymModal } from "./core/modal.js";
 import { initNavbar, initLiveClock, initSidebars, initQrPass } from "./core/navigation.js";
 
 // Los scripts de las vistas usan estas utilidades para los avisos y modales.
-Object.assign(window, { showGymToast, openGymModal, openSafeGymModal, closeGymModal });
+Object.assign(window, { showGymToast, openSafeGymModal, closeGymModal });
 
 const cargar = (modulo, iniciar) => {
     modulo.then(iniciar).catch(error => console.error("No se pudo iniciar un componente de la página.", error));

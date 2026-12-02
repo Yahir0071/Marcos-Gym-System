@@ -36,7 +36,7 @@ public class AfluenciaServiceTest {
 
     @BeforeEach
     void setUp() {
-        hoy = LocalDate.now();
+        hoy = LocalDate.now(pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA);
     }
 
     @Test

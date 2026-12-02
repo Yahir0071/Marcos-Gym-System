@@ -1,5 +1,8 @@
 package pe.edu.utp.Grupo04.service.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -175,8 +178,10 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
                         p.getPrecio(), e.getValue());
             }
         }
-        double total = o.getDetalles().stream().mapToDouble(OrdenDetalle::getSubtotal).sum();
-        o.setTotal(Math.round(total * 100.0) / 100.0);
+        BigDecimal total = o.getDetalles().stream()
+                .map(OrdenDetalle::subtotalDecimal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        o.setTotal(total.doubleValue());
 
         // 4) Efecto según el escenario de la simulación
         switch (estado) {
@@ -441,9 +446,9 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
             unidades += d.getCantidad();
             resumen.add(d.getCantidad() + " × " + d.getNombre());
         }
-        double total = o.getTotal();
-        double base = Math.round((total / 1.18) * 100.0) / 100.0;
-        double igv = Math.round((total - base) * 100.0) / 100.0;
+        BigDecimal total = BigDecimal.valueOf(o.getTotal()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal base = total.divide(new BigDecimal("1.18"), 2, RoundingMode.HALF_UP);
+        BigDecimal igv = total.subtract(base);
 
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("numero", o.getId().intValue());
@@ -466,9 +471,9 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
         m.put("items", items);
         m.put("totalUnidades", unidades);
         m.put("resumenItems", String.join(" • ", resumen));
-        m.put("base", base);
-        m.put("igv", igv);
-        m.put("total", total);
+        m.put("base", base.doubleValue());
+        m.put("igv", igv.doubleValue());
+        m.put("total", total.doubleValue());
         m.put("baseFormatted", String.format(Locale.US, "%.2f", base));
         m.put("igvFormatted", String.format(Locale.US, "%.2f", igv));
         m.put("totalFormatted", String.format(Locale.US, "%.2f", total));

@@ -1,6 +1,7 @@
 package pe.edu.utp.Grupo04.service.impl;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,8 @@ import pe.edu.utp.Grupo04.service.PromocionService;
 import pe.edu.utp.Grupo04.service.TarifaInscripcion;
 
 import java.text.Normalizer;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -41,6 +44,7 @@ import java.util.stream.Collectors;
 public class ChatbotServiceImpl implements ChatbotService {
 
     private static final int MAX_MENSAJES_HISTORIAL = 6;
+    private static final Duration VIGENCIA_HISTORIAL = Duration.ofHours(24);
 
     private static final String SYSTEM_PROMPT = """
             Eres el Coach IA oficial de Energy Gym (Sede Av. Las Américas, Ate — Lima).
@@ -87,7 +91,7 @@ public class ChatbotServiceImpl implements ChatbotService {
     private final GeminiChatClient geminiChatClient;
     private final int limiteDiarioIa;
     private final Map<String, UsoDiario> contadorIaPorUsuario = new ConcurrentHashMap<>();
-    private final Map<String, Deque<Map<String, String>>> historialPorUsuario = new ConcurrentHashMap<>();
+    private final Map<String, Historial> historialPorUsuario = new ConcurrentHashMap<>();
 
     public ChatbotServiceImpl(PlanService planService,
                               PromocionService promocionService,
@@ -560,23 +564,33 @@ public class ChatbotServiceImpl implements ChatbotService {
 
     private List<Map<String, String>> obtenerHistorial(String username) {
         if (username == null) return List.of();
-        Deque<Map<String, String>> cola = historialPorUsuario.get(username);
-        if (cola == null || cola.isEmpty()) return List.of();
-        synchronized (cola) {
-            return new ArrayList<>(cola);
-        }
+        Historial historial = historialPorUsuario.get(username);
+        if (historial == null || !historial.vence().isAfter(Instant.now())) return List.of();
+        return historial.mensajes();
     }
 
     private void registrarHistorial(String username, String mensajeUsuario, String respuestaBot) {
         if (username == null) return;
-        Deque<Map<String, String>> cola = historialPorUsuario.computeIfAbsent(username, k -> new ArrayDeque<>());
-        synchronized (cola) {
+        historialPorUsuario.compute(username, (k, previo) -> {
+            Instant ahora = Instant.now();
+            Deque<Map<String, String>> cola = previo != null && previo.vence().isAfter(ahora)
+                    ? new ArrayDeque<>(previo.mensajes())
+                    : new ArrayDeque<>();
             cola.addLast(Map.of("role", "user", "text", mensajeUsuario));
             cola.addLast(Map.of("role", "model", "text", respuestaBot));
             while (cola.size() > MAX_MENSAJES_HISTORIAL) {
                 cola.removeFirst();
             }
-        }
+            return new Historial(List.copyOf(cola), ahora.plus(VIGENCIA_HISTORIAL));
+        });
+    }
+
+    @Scheduled(fixedDelay = 3_600_000)
+    void retirarDatosVencidos() {
+        Instant ahora = Instant.now();
+        LocalDate hoy = ahora.atZone(TarifaInscripcion.ZONA_LIMA).toLocalDate();
+        historialPorUsuario.entrySet().removeIf(entry -> !entry.getValue().vence().isAfter(ahora));
+        contadorIaPorUsuario.entrySet().removeIf(entry -> entry.getValue().fecha().isBefore(hoy));
     }
 
     private ContextoUsuario resolverContextoUsuario(Authentication auth) {
@@ -710,4 +724,5 @@ public class ChatbotServiceImpl implements ChatbotService {
     ) {}
 
     private record UsoDiario(LocalDate fecha, int usadas) {}
+    private record Historial(List<Map<String, String>> mensajes, Instant vence) {}
 }

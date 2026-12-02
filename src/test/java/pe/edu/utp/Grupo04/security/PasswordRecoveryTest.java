@@ -19,7 +19,10 @@ import org.springframework.web.context.WebApplicationContext;
 import pe.edu.utp.Grupo04.model.Usuario;
 import pe.edu.utp.Grupo04.model.enums.Rol;
 import pe.edu.utp.Grupo04.repository.UsuarioRepository;
+import pe.edu.utp.Grupo04.repository.PasswordRecoveryTokenRepository;
+import pe.edu.utp.Grupo04.service.PasswordRecoveryService;
 import pe.edu.utp.Grupo04.service.TwoStepService;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.net.URI;
 import java.time.Clock;
@@ -62,6 +65,17 @@ class PasswordRecoveryTest {
         when(clock.instant()).thenReturn(NOW);
         doAnswer(invocation -> { invocation.<Runnable>getArgument(0).run(); return null; })
                 .when(executor).execute(any(Runnable.class));
+    }
+
+    @Test
+    void productionWithoutPublicOriginDoesNotQueueRecoveryEmail() {
+        var service = new PasswordRecoveryService(users, context.getBean(PasswordRecoveryTokenRepository.class),
+                encoder, context.getBeanProvider(JavaMailSender.class), executor,
+                context.getBean(PlatformTransactionManager.class), clock, "sender@example.test", " ", true, 8080);
+
+        service.request("client@example.test", "127.0.0.1");
+
+        verifyNoInteractions(executor, mail);
     }
 
     @Test

@@ -51,13 +51,14 @@
 
                 <div class="grid-products" id="publicProductGrid">
                     <!-- Producto Dinámico -->
-                    <div th:each="prod : ${productos}"
+                    <div th:each="prod, estado : ${productos}"
                          class="card d-flex flex-column border-secondary overflow-hidden bg-card product-item-card"
                          th:attr="data-category=${prod.categoria}, data-name=${prod.nombre}, data-price=${prod.precio}">
                         
                         <div class="bg-deep-dark p-3 text-center position-relative">
                             <span th:if="${prod.stock != null and prod.stock > 10}" class="badge bg-primary text-dark position-absolute top-0 end-0 m-3 font-anton">DESTACADO</span>
-                            <img th:if="${prod.imagenUrl != null and !#strings.isEmpty(prod.imagenUrl)}" 
+                            <img th:if="${prod.imagenUrl != null and !#strings.isEmpty(prod.imagenUrl)}"
+                                 th:attr="loading=${estado.index >= 4 ? 'lazy' : 'eager'}"
                                  th:src="@{${prod.imagenUrl}}" th:alt="${prod.nombre}" class="card-img-top h-250px obj-contain bg-deep-dark p-3">
                             <div th:if="${prod.imagenUrl == null or #strings.isEmpty(prod.imagenUrl)}" 
                                  class="product-image-box h-250px bg-deep-dark flex-column gap-2 d-flex align-items-center justify-content-center">

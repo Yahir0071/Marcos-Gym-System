@@ -1,5 +1,7 @@
 package pe.edu.utp.Grupo04.service.impl;
 
+import static pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.Grupo04.exception.AccesoDenegadoException;
@@ -86,7 +88,7 @@ public class ReservaServiceImpl implements ReservaService {
         reserva.setSocio(socio);
         reserva.setProducto(producto);
         reserva.setCantidad(cantidad);
-        reserva.setFechaReserva(LocalDateTime.now());
+        reserva.setFechaReserva(LocalDateTime.now(ZONA_LIMA));
         reserva.setEstado(EstadoReserva.PENDIENTE);
 
         return reservaRepository.save(reserva);

@@ -101,7 +101,7 @@ Abre **Mi perfil → Seguridad → Activar verificación** con una cuenta local 
 
 ## Correo real con Brevo (opcional)
 
-La recuperación usa el mismo remitente transaccional y perfil `brevo`; configura `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY` (clave SMTP, no clave de API) y `BREVO_FROM` (remitente validado en Brevo). Para enlaces utilizables fuera del equipo, configura `APP_PASSWORD_RECOVERY_BASE_URL` con la URL pública HTTPS del portal. Usa solo uno de los perfiles de correo (`brevo` o `mailpit`).
+Para el despliegue con correo real usa los perfiles `prod,brevo` y configura `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY` (clave SMTP) y `BREVO_FROM` (remitente validado). Configura `APP_PASSWORD_RECOVERY_BASE_URL` con el origen público HTTPS del portal. Con `prod`, una URL vacía o local mantiene la aplicación disponible y desactiva el envío de recuperación hasta que se configure el origen público. Antes de la demo, verifica desde el despliegue que llegue un código de registro y que un enlace de recuperación abra el dominio correcto.
 
 El perfil `brevo` usa `smtp-relay.brevo.com:587` con autenticación, STARTTLS obligatorio y verificación del certificado. Mantén Mailpit en desarrollo si no quieres enviar correos reales.
 
@@ -128,7 +128,7 @@ En **Iniciar sesión → ¿Olvidaste tu contraseña?**, el correo escrito se cop
 
 - Solicitud: `GET /recuperar-contrasena`, `POST /recuperar-contrasena/correo` (precarga desde el inicio de sesión) y `POST /recuperar-contrasena` (solicitud). Confirmación: `GET /recuperar-contrasena/enviado`.
 - Restablecimiento: `GET /restablecer-contrasena?token=…` redirige al formulario sin el token en la URL; `POST /restablecer-contrasena` guarda el cambio. Confirmación: `GET /restablecer-contrasena/confirmada`. Todos los POST requieren CSRF.
-- Para la vista previa aislada, usa PostgreSQL local y el perfil `mailpit`; revisa el enlace en `http://127.0.0.1:8025`. El origen fijo del enlace se configura con `app.password-recovery.base-url` (por defecto `http://127.0.0.1:8080`; para una vista previa en el puerto 18083, usa `--app.password-recovery.base-url=http://127.0.0.1:18083`). Fuera de loopback se requiere HTTPS. No se usa el encabezado Host de la solicitud.
+- Para una vista previa aislada, usa PostgreSQL local y el perfil `mailpit`. Revisa el enlace en `http://127.0.0.1:8025`. En desarrollo, si el origen está vacío, los enlaces usan `127.0.0.1` y el puerto de la aplicación (8080 por defecto). Puedes fijar otro origen con `app.password-recovery.base-url`. Los enlaces fuera de loopback requieren HTTPS.
 - Se admite un enlace vigente por cuenta (controlado en PostgreSQL) y hasta diez solicitudes por dirección de red en 15 minutos, por instancia. Detrás de un proxy, la dirección efectiva debe venir de una configuración de proxy confiable.
 - Aplica `V15__password_recovery.sql` antes de iniciar una instalación que valida el esquema. No registres parámetros de la URL de los enlaces de recuperación.
 

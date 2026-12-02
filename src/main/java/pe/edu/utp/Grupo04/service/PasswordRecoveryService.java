@@ -62,7 +62,9 @@ public class PasswordRecoveryService {
                                    @Qualifier("passwordRecoveryExecutor") TaskExecutor executor,
                                    PlatformTransactionManager manager, Clock loginClock,
                                    @Value("${app.mail.from:}") String from,
-                                   @Value("${app.password-recovery.base-url:http://127.0.0.1:8080}") String baseUrl) {
+                                   @Value("${app.password-recovery.base-url:}") String baseUrl,
+                                   @Value("${app.password-recovery.require-public-origin:false}") boolean requirePublicOrigin,
+                                   @Value("${server.port:8080}") int port) {
         this.users = users;
         this.tokens = tokens;
         this.encoder = encoder;
@@ -71,11 +73,14 @@ public class PasswordRecoveryService {
         this.transaction = new TransactionTemplate(manager);
         this.clock = loginClock;
         this.from = from;
-        this.resetUrl = resetUrl(baseUrl);
+        this.resetUrl = resetUrl(baseUrl, requirePublicOrigin, port);
+        if (this.resetUrl == null) {
+            LOG.warn("Password recovery email disabled: configure APP_PASSWORD_RECOVERY_BASE_URL with the public HTTPS origin");
+        }
     }
 
     public void request(String email, String address) {
-        if (!allow(address)) return;
+        if (resetUrl == null || !allow(address)) return;
         try {
             // Database and SMTP results are intentionally not observable in the request.
             executor.execute(() -> send(email));
@@ -184,8 +189,13 @@ public class PasswordRecoveryService {
         }
     }
 
-    private static String resetUrl(String baseUrl) {
-        URI base = URI.create(baseUrl);
+    private static String resetUrl(String baseUrl, boolean requirePublicOrigin, int port) {
+        String origin = baseUrl.strip();
+        if (origin.isEmpty()) {
+            if (requirePublicOrigin) return null;
+            origin = "http://127.0.0.1:" + port;
+        }
+        URI base = URI.create(origin);
         boolean loopback = "127.0.0.1".equals(base.getHost()) || "localhost".equalsIgnoreCase(base.getHost())
                 || "[::1]".equals(base.getHost());
         if (base.getHost() == null || base.getUserInfo() != null || base.getRawQuery() != null || base.getRawFragment() != null
@@ -193,6 +203,7 @@ public class PasswordRecoveryService {
                 || !(base.getRawPath().isEmpty() || "/".equals(base.getRawPath()))) {
             throw new IllegalArgumentException("app.password-recovery.base-url must be an HTTPS origin or an HTTP loopback origin");
         }
+        if (requirePublicOrigin && loopback) return null;
         return base.resolve(RESET_PATH).toASCIIString();
     }
 

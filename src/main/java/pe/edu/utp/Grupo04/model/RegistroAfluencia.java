@@ -1,5 +1,7 @@
 package pe.edu.utp.Grupo04.model;
 
+import static pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -38,5 +40,5 @@ public class RegistroAfluencia {
 
     private Integer concurrenciaAprox; // Cantidad de personas ingresada por el admin
 
-    private LocalDateTime fechaRegistro = LocalDateTime.now();
+    private LocalDateTime fechaRegistro = LocalDateTime.now(ZONA_LIMA);
 }

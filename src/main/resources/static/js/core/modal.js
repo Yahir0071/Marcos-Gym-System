@@ -66,57 +66,6 @@ export function openSafeGymModal(titleText, bodyNode, iconClass = "fa-solid fa-b
     return null;
 }
 
-/**
- * Mantiene compatibilidad con módulos heredados (como QR Pass),
- * priorizando nodos DOM seguros cuando se reciben instancias de Node.
- */
-export function openGymModal(title, bodyContent) {
-    if (title instanceof Node || bodyContent instanceof Node) {
-        const modalEl = document.getElementById("dynamicGymModal");
-        if (!modalEl) return null;
-
-        const titleEl = document.getElementById("dynamicGymModalTitle");
-        const bodyEl = document.getElementById("dynamicGymModalBody");
-
-        if (titleEl) {
-            if (title instanceof Node) {
-                titleEl.replaceChildren(title);
-            } else {
-                titleEl.textContent = String(title || "ENERGY GYM");
-            }
-        }
-        if (bodyEl) {
-            if (bodyContent instanceof Node) {
-                bodyEl.replaceChildren(bodyContent);
-            } else {
-                bodyEl.textContent = String(bodyContent || "");
-            }
-        }
-        if (window.bootstrap && window.bootstrap.Modal) {
-            const modalInstance = window.bootstrap.Modal.getOrCreateInstance(modalEl);
-            modalInstance.show();
-            return modalInstance;
-        }
-        return null;
-    }
-
-    const modalEl = document.getElementById("dynamicGymModal");
-    if (!modalEl) return null;
-
-    const titleEl = document.getElementById("dynamicGymModalTitle");
-    const bodyEl = document.getElementById("dynamicGymModalBody");
-
-    if (titleEl) titleEl.innerHTML = title;
-    if (bodyEl) bodyEl.innerHTML = bodyContent;
-
-    if (window.bootstrap && window.bootstrap.Modal) {
-        const modalInstance = window.bootstrap.Modal.getOrCreateInstance(modalEl);
-        modalInstance.show();
-        return modalInstance;
-    }
-    return null;
-}
-
 export function closeGymModal() {
     const modalEl = document.getElementById("dynamicGymModal");
     if (modalEl && window.bootstrap && window.bootstrap.Modal) {
