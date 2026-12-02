@@ -134,4 +134,42 @@ En **Iniciar sesión → ¿Olvidaste tu contraseña?**, el correo escrito se cop
 
 ## Migraciones SQL
 
-Los scripts en `src/main/resources/db/migration/` (`V2`–`V14`) y `database/migrar_roles_alonso.sql` documentan la evolución del esquema para entornos con `spring.jpa.hibernate.ddl-auto=validate` (perfil `prod`). En desarrollo (`ddl-auto=update`), Hibernate sincroniza el esquema automáticamente. Para conservar el valor por defecto en bases existentes, aplica `V11__bloqueo_temporal_login.sql` a PostgreSQL antes de iniciar esta versión; no se ejecuta automáticamente. Aplica también `V12__password_change_challenge.sql` antes de activar el cambio de contraseña en el perfil `prod` y `V13__fecha_confirmacion_pago_orden.sql` antes de desplegar Facturación. Aplica `V14__two_step_verification.sql` antes de iniciar la versión con verificación opcional: agrega almacenamiento para los códigos y deja la opción desactivada para las cuentas existentes.
+Los scripts en `src/main/resources/db/migration/` (`V2`–`V15`) documentan la evolución del esquema para entornos con `spring.jpa.hibernate.ddl-auto=validate` (perfil `prod`). En desarrollo (`ddl-auto=update`), Hibernate sincroniza el esquema automáticamente. Para conservar los valores por defecto en bases existentes, aplica `V11`–`V15` en PostgreSQL antes de iniciar con `prod`; no se ejecutan automáticamente.
+
+---
+
+## Creación de cuentas internas (`RECEPCION`, `ADMINISTRACION`, `GESTOR_TECNICO`)
+
+El sistema separa la administración comercial (`ADMINISTRACION`) de la gestión de cuentas (`GESTOR_TECNICO`):
+
+1. **Primer `GESTOR_TECNICO`:** define `TECNICO_INITIAL_USERNAME` y `TECNICO_INITIAL_PASSWORD` en tu `.env` (o variables de entorno del contenedor) antes de arrancar. Si no existe ningún `GESTOR_TECNICO` activo en la base de datos, `DataInitializerConfig` lo creará automáticamente al iniciar.
+2. **Crear cuentas de `RECEPCION` y `ADMINISTRACION`:** inicia sesión en `/login` con el `GESTOR_TECNICO`. Ingresarás al panel **`/tecnico/cuentas`**, donde puedes crear manualmente usuarios con rol `RECEPCION`, `ADMINISTRACION` o `GESTOR_TECNICO`, cambiar sus roles o activarlos/desactivarlos con registro de auditoría.
+
+---
+
+## Despliegue con Docker (Puerto configurable)
+
+El proyecto incluye un `Dockerfile` multi-etapa (Java 21) y `.dockerignore`. El puerto HTTP se controla con la variable `PORT` (`server.port=${PORT:8080}`), por lo que puedes levantarlo en **cualquier puerto distinto al `8080`**.
+
+1. **Construir la imagen:**
+   ```bash
+   docker build -t energy-gym:latest .
+   ```
+
+2. **Ejecutar el contenedor en otro puerto (ejemplo: puerto `8090`):**
+   ```bash
+   docker run -d --name energy-gym \
+     --env-file .env \
+     -e PORT=8090 \
+     -p 8090:8090 \
+     energy-gym:latest
+   ```
+   *(También puedes dejar `PORT=8080` dentro del contenedor y mapear otro puerto en el host, por ejemplo `-p 3000:8080`, si tu servidor o Nginx/Caddy/Traefik ya apunta al puerto externo).*
+
+3. **Variables recomendadas en producción (`--env-file .env`):**
+   - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (PostgreSQL / Supabase)
+   - `JWT_SECRET` (mínimo 32 caracteres)
+   - `PORT=8090` (o el puerto asignado en el servidor)
+   - `SPRING_PROFILES_ACTIVE=prod,brevo` (o solo `prod` si no usarás envío de correo)
+   - `APP_PASSWORD_RECOVERY_BASE_URL=https://tudominio.com`
+   - `TECNICO_INITIAL_USERNAME` y `TECNICO_INITIAL_PASSWORD` (para crear el primer Gestor Técnico si la BD está limpia)

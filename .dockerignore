@@ -1,0 +1,14 @@
+.git
+.gitignore
+.gitattributes
+.env
+.env.*
+!.env.example
+.idea
+.mvn
+target
+*.iml
+*.log
+*.docx
+HELP.md
+Estructura.txt
