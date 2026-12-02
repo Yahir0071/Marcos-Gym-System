@@ -8,7 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
     <!-- Custom CSS -->
-    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=14)}" href="/css/style.css">
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
           integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
@@ -99,9 +99,13 @@
 
                             <div class="mb-3">
                                 <label for="password" class="form-label text-xs fw-bold text-muted">Contraseña</label>
-                                <input type="password" class="form-control form-control-sm bg-dark text-light border-secondary" id="password" name="password"
+                                <div class="input-group">
+                                    <input type="password" class="form-control form-control-sm bg-dark text-light border-secondary" id="password" name="password"
                                        minlength="6" maxlength="50" autocomplete="new-password" required
-                                       th:attr="aria-invalid=${#fields.hasErrors('password')},aria-describedby=${#fields.hasErrors('password') ? 'passwordError' : 'passwordAyuda'}">
+                                       th:attr="aria-invalid=${#fields.hasErrors('password')},aria-describedby=${#fields.hasErrors('password') ? 'passwordError' : 'passwordAyuda'}" data-strength-target="staff-strength">
+                                    <button th:replace="~{fragments/password-toggle :: toggle('password')}"></button>
+                                </div>
+                                <div th:replace="~{fragments/password-strength :: strength('staff-strength')}"></div>
                                 <small id="passwordAyuda" class="text-muted text-2xs">Entre 6 y 50 caracteres.</small>
                                 <small id="passwordError" class="text-danger text-2xs d-block" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></small>
                             </div>
@@ -225,5 +229,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+<script defer th:src="@{/js/core/form-validation.js(v=2)}" src="/js/core/form-validation.js"></script>
+    <script type="module" th:src="@{/js/auth/password-fields.js(v=2)}" src="/js/auth/password-fields.js"></script>
 </body>
 </html>

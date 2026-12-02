@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Form validation browser checks</title>
+<link rel="stylesheet" href="../../main/resources/static/css/style.css">
+<script defer src="../../main/resources/static/js/core/form-validation.js"></script>
+<form id="login">
+  <div><label for="email">Correo</label><input id="email" type="email" required aria-describedby="hint"><small id="hint">Correo de tu cuenta</small></div>
+  <div class="input-group"><input id="password" type="password" required aria-label="Contraseña"><button type="button">Mostrar</button></div>
+  <button id="submit" type="submit">Ingresar</button>
+</form>
+<form id="wizard" novalidate><input id="terms" type="checkbox" required aria-label="Condiciones"></form>
+<pre id="result">RUNNING</pre>
+<script>
+window.addEventListener('DOMContentLoaded', async () => {
+  const $ = id => document.getElementById(id);
+  const error = el => (el.getAttribute('aria-describedby') || '').split(' ').map($).find(node => node?.matches('.field-validation-error'));
+  const tick = () => new Promise(resolve => setTimeout(resolve));
+  const checks = [];
+  const assert = (label, actual) => checks.push({label, pass: Boolean(actual)});
+  const params = [];
+  $('login').addEventListener('submit', event => { event.preventDefault(); params.push('submit'); });
+  $('email').value = 'xd';
+  $('submit').click();
+  await tick();
+  assert('Invalid click blocks submit and focuses first field', !params.length && document.activeElement === $('email'));
+  assert('Email receives the app message alongside existing help', error($('email'))?.textContent.includes('cliente@ejemplo.com') && $('email').getAttribute('aria-describedby').includes('hint'));
+  assert('Password feedback stays outside the input group', error($('password'))?.previousElementSibling === $('password').parentElement);
+  $('email').value = 'cliente@ejemplo.com';
+  $('email').dispatchEvent(new Event('input', {bubbles: true}));
+  await tick();
+  assert('Correction clears only the inline error', !error($('email')) && $('email').getAttribute('aria-describedby') === 'hint');
+  $('password').value = 'example';
+  $('password').dispatchEvent(new Event('input', {bubbles: true}));
+  $('submit').click();
+  assert('Valid form reaches the original submit handler once', params.length === 1);
+  $('terms').setCustomValidity('Acepta las condiciones para completar la inscripción.');
+  assert('Custom wizard field still reports invalid', !$('terms').reportValidity());
+  await tick();
+  assert('Wizard message and focus are preserved', error($('terms'))?.textContent.includes('completar la inscripción') && document.activeElement === $('terms'));
+  $('terms').disabled = true;
+  await tick();
+  assert('Disabled fields no longer show stale errors', !error($('terms')));
+  const dynamic = document.createElement('form');
+  dynamic.innerHTML = '<input type="number" min="1" required aria-label="Cantidad"><button>Continuar</button>';
+  document.body.append(dynamic);
+  const quantity = dynamic.querySelector('input');
+  quantity.value = '0';
+  quantity.dispatchEvent(new Event('input', {bubbles:true}));
+  quantity.focus();
+  quantity.blur();
+  assert('New forms show numeric errors after editing and leaving the field', error(quantity)?.textContent.includes('1'));
+  dynamic.reset();
+  await tick();
+  assert('Reset clears errors', !error(quantity));
+  $('result').textContent = JSON.stringify(checks);
+  document.title = checks.every(check => check.pass) ? 'PASS' : 'FAIL';
+});
+</script>
+</html>

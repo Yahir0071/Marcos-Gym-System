@@ -166,6 +166,10 @@ public class SecurityConfig {
 
                 // 2. Vistas públicas y catálogo público
                 .requestMatchers(HttpMethod.GET, PAGINAS_PUBLICAS).permitAll()
+                .requestMatchers(HttpMethod.GET, "/recuperar-contrasena", "/recuperar-contrasena/enviado",
+                        "/restablecer-contrasena", "/restablecer-contrasena/confirmada").permitAll()
+                .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/correo",
+                        "/restablecer-contrasena").permitAll()
 
                 // 3. Autenticación pública, login JWT y Chatbot (con CSRF obligatorio en POST)
                 .requestMatchers("/login", "/registrarse", "/registro", "/register", "/api/auth/login").permitAll()
