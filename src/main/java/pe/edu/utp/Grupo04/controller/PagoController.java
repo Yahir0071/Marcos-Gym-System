@@ -42,21 +42,26 @@ public class PagoController {
     public String pagosAdmin(@RequestParam(defaultValue = "0") int caja,
                              @RequestParam(defaultValue = "0") int linea,
                              @RequestParam(defaultValue = "") String buscar,
+                             @RequestParam(defaultValue = "") String buscarLinea,
                              @RequestParam(defaultValue = "") String pendiente,
                              @RequestParam(defaultValue = "CAJA") String tab,
                              Model model) {
         String filtro = buscar.strip();
+        String filtroLinea = buscarLinea.strip();
         String filtroPendiente = pendiente.strip();
         var pagos = pagoService.listarEnCaja(filtro,
                 PageRequest.of(paginaValida(caja), 25, Sort.by(Sort.Direction.DESC, "fechaPago", "id")));
-        var compras = ordenCompraService.listarPagina(
-                PageRequest.of(paginaValida(linea), 25, Sort.by(Sort.Direction.DESC, "fecha", "id")));
+        var paginaCompras = PageRequest.of(paginaValida(linea), 25, Sort.by(Sort.Direction.DESC, "fecha", "id"));
+        var compras = filtroLinea.isEmpty()
+                ? ordenCompraService.listarPagina(paginaCompras)
+                : ordenCompraService.listarPaginaPorCliente(filtroLinea, paginaCompras);
         model.addAttribute("pagos", pagos.getContent());
         model.addAttribute("paginaCaja", pagos);
         model.addAttribute("membresias", pagoService.listarPreinscripcionesPorCobrar(filtroPendiente));
         model.addAttribute("comprasOnline", compras.getContent());
         model.addAttribute("paginaLinea", compras);
         model.addAttribute("buscar", filtro);
+        model.addAttribute("buscarLinea", filtroLinea);
         model.addAttribute("pendiente", filtroPendiente);
         model.addAttribute("tabLinea", "LINEA".equals(tab));
         return "admin/pagos";
@@ -122,5 +127,27 @@ public class PagoController {
     public ResponseEntity<?> marcarPedidoEntregado(@PathVariable String codigo) {
         boolean entregado = ordenCompraService.marcarEntregado(codigo);
         return ResponseEntity.ok(Map.of("success", entregado, "codigo", codigo));
+    }
+
+    @PostMapping("/admin/pagos/ordenes/{codigo}/aprobar")
+    @ResponseBody
+    public ResponseEntity<?> aprobarPedidoRecepcion(@PathVariable String codigo) {
+        boolean aprobado = ordenCompraService.aprobarCompraPorRecepcion(codigo);
+        return ResponseEntity.ok(Map.of(
+                "success", aprobado,
+                "codigo", codigo,
+                "mensaje", aprobado ? "Pago confirmado en recepción." : "La operación ya no está pendiente de confirmación."
+        ));
+    }
+
+    @PostMapping("/admin/pagos/ordenes/{codigo}/cancelar")
+    @ResponseBody
+    public ResponseEntity<?> cancelarPedidoRecepcion(@PathVariable String codigo) {
+        boolean cancelado = ordenCompraService.cancelarCompraPorRecepcion(codigo);
+        return ResponseEntity.ok(Map.of(
+                "success", cancelado,
+                "codigo", codigo,
+                "mensaje", cancelado ? "Operación cancelada y stock liberado." : "La operación ya no está pendiente de confirmación."
+        ));
     }
 }

@@ -78,9 +78,20 @@
                                 </div>
                                 <div class="col-6">
                                     <dt class="text-muted text-sm">Estado</dt>
-                                    <dd class="mb-0"><span class="badge text-bg-secondary"
-                                        th:classappend="${membresia.estado?.name() == 'ACTIVA' ? 'text-bg-success' : ''}"
-                                        th:text="${membresia.estado == null ? 'No registrado' : membresia.estado.name() == 'ACTIVA' ? 'Activa' : membresia.estado.name() == 'VENCIDA' ? 'Vencida' : 'Pendiente'}"></span></dd>
+                                    <dd class="mb-0"><span class="badge"
+                                        th:classappend="${membresia.estado == null ? 'text-bg-secondary'
+                                            : membresia.estado.name() == 'ACTIVA' ? 'text-bg-success'
+                                            : membresia.estado.name() == 'POR_VENCER' ? 'text-bg-warning'
+                                            : membresia.estado.name() == 'VENCIDA' ? 'text-bg-danger'
+                                            : membresia.estado.name() == 'PENDIENTE' ? 'text-bg-info'
+                                            : 'text-bg-secondary'}"
+                                        th:text="${membresia.estado == null ? 'No registrado'
+                                            : membresia.estado.name() == 'ACTIVA' ? 'Activa'
+                                            : membresia.estado.name() == 'POR_VENCER' ? 'Por vencer'
+                                            : membresia.estado.name() == 'VENCIDA' ? 'Vencida'
+                                            : membresia.estado.name() == 'CANCELADA' ? 'Cancelada'
+                                            : membresia.estado.name() == 'PENDIENTE' ? 'Pendiente'
+                                            : membresia.estado.name()}"></span></dd>
                                 </div>
                                 <div class="col-6">
                                     <dt class="text-muted text-sm">Vencimiento</dt>

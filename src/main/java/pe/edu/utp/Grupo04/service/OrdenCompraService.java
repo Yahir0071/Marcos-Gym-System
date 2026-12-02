@@ -40,6 +40,10 @@ public interface OrdenCompraService {
 
     Map<String, Object> cancelarCompra(String codigo, String username);
 
+    boolean aprobarCompraPorRecepcion(String codigo);
+
+    boolean cancelarCompraPorRecepcion(String codigo);
+
     boolean marcarEntregado(String codigo);
 
     String obtenerProximoCodigo();

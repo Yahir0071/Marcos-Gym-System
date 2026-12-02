@@ -8,6 +8,7 @@ import pe.edu.utp.Grupo04.model.RegistroAfluencia;
 import pe.edu.utp.Grupo04.model.enums.EstadoEquipo;
 import pe.edu.utp.Grupo04.model.enums.EstadoMembresia;
 import pe.edu.utp.Grupo04.repository.MembresiaRepository;
+import pe.edu.utp.Grupo04.repository.OrdenRepository;
 import pe.edu.utp.Grupo04.repository.PagoRepository;
 import pe.edu.utp.Grupo04.repository.RegistroAfluenciaRepository;
 import pe.edu.utp.Grupo04.service.DashboardService;
@@ -15,7 +16,10 @@ import pe.edu.utp.Grupo04.service.EquipoService;
 import pe.edu.utp.Grupo04.service.MembresiaService;
 import pe.edu.utp.Grupo04.service.ReservaService;
 import pe.edu.utp.Grupo04.service.SocioService;
+import pe.edu.utp.Grupo04.service.TarifaInscripcion;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -42,6 +46,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final ReservaService reservaService;
     private final EquipoService equipoService;
     private final PagoRepository pagoRepository;
+    private final OrdenRepository ordenRepository;
     private final RegistroAfluenciaRepository afluenciaRepository;
     private final MembresiaRepository membresiaRepository;
     private final Clock clock;
@@ -52,10 +57,12 @@ public class DashboardServiceImpl implements DashboardService {
                                 ReservaService reservaService,
                                 EquipoService equipoService,
                                 PagoRepository pagoRepository,
+                                OrdenRepository ordenRepository,
                                 RegistroAfluenciaRepository afluenciaRepository,
                                 MembresiaRepository membresiaRepository) {
         this(socioService, membresiaService, reservaService, equipoService,
-                pagoRepository, afluenciaRepository, membresiaRepository, Clock.systemDefaultZone());
+                pagoRepository, ordenRepository, afluenciaRepository, membresiaRepository,
+                Clock.system(TarifaInscripcion.ZONA_LIMA));
     }
 
     DashboardServiceImpl(SocioService socioService,
@@ -63,6 +70,7 @@ public class DashboardServiceImpl implements DashboardService {
                          ReservaService reservaService,
                          EquipoService equipoService,
                          PagoRepository pagoRepository,
+                         OrdenRepository ordenRepository,
                          RegistroAfluenciaRepository afluenciaRepository,
                          MembresiaRepository membresiaRepository,
                          Clock clock) {
@@ -71,6 +79,7 @@ public class DashboardServiceImpl implements DashboardService {
         this.reservaService = reservaService;
         this.equipoService = equipoService;
         this.pagoRepository = pagoRepository;
+        this.ordenRepository = ordenRepository;
         this.afluenciaRepository = afluenciaRepository;
         this.membresiaRepository = membresiaRepository;
         this.clock = clock;
@@ -98,9 +107,14 @@ public class DashboardServiceImpl implements DashboardService {
         long equiposFueraServicio = equipoService.contarPorEstado(EstadoEquipo.FUERA_DE_SERVICIO);
         long totalEquipos = equiposOperativos + equiposEnMantenimiento + equiposFueraServicio;
 
-        Double sumaMes = pagoRepository.sumarMontoEnPeriodo(inicioMes, inicioSiguienteMes);
-        double ingresosMes = sumaMes != null ? sumaMes : 0.0;
-        long cantidadPagosMes = pagoRepository.countByFechaPagoGreaterThanEqualAndFechaPagoLessThan(inicioMes, inicioSiguienteMes);
+        Double sumaCaja = pagoRepository.sumarMontoEnPeriodo(inicioMes, inicioSiguienteMes);
+        Double sumaOnline = ordenRepository.sumarTotalPagadoEnPeriodo(inicioMes, inicioSiguienteMes);
+        double ingresosMes = BigDecimal.valueOf(sumaCaja != null ? sumaCaja : 0.0)
+                .add(BigDecimal.valueOf(sumaOnline != null ? sumaOnline : 0.0))
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+        long cantidadPagosMes = pagoRepository.countByFechaPagoGreaterThanEqualAndFechaPagoLessThan(inicioMes, inicioSiguienteMes)
+                + ordenRepository.contarPagadasEnPeriodo(inicioMes, inicioSiguienteMes);
 
         String mesNombre = mesActual.getMonth().getDisplayName(TextStyle.FULL, LOCALE_PE);
         String periodoMesLabel = Character.toUpperCase(mesNombre.charAt(0)) + mesNombre.substring(1) + " " + mesActual.getYear();

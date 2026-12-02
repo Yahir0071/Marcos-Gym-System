@@ -52,6 +52,7 @@
             <select id="filtroEstadoMembresia" class="table-filter-select" data-filter-col="5">
                 <option value="">TODOS LOS ESTADOS</option>
                 <option value="ACTIVA">ACTIVA</option>
+                <option value="PENDIENTE">PENDIENTE</option>
                 <option value="POR_VENCER">POR VENCER</option>
                 <option value="VENCIDA">VENCIDA</option>
                 <option value="CANCELADA">CANCELADA</option>
@@ -83,7 +84,10 @@
                 <td th:text="${#temporals.format(m.fechaInicio, 'dd MMM yyyy')}">Inicio</td>
                 <td th:text="${#temporals.format(m.fechaFin, 'dd MMM yyyy')}">Fin</td>
                 <td>
-                    <span th:with="dias=${T(java.time.temporal.ChronoUnit).DAYS.between(T(java.time.LocalDate).now(), m.fechaFin)}"
+                    <span th:if="${m.fechaFin == null or (m.estado != null and m.estado.name() == 'PENDIENTE')}"
+                          class="text-muted">Sin activar</span>
+                    <span th:if="${m.fechaFin != null and (m.estado == null or m.estado.name() != 'PENDIENTE')}"
+                          th:with="dias=${T(java.time.temporal.ChronoUnit).DAYS.between(hoyLima, m.fechaFin)}"
                           th:class="${dias > 7 ? 'fw-bold' : (dias >= 0 ? 'text-warning fw-bold' : 'text-danger fw-bold')}"
                           th:text="${dias >= 0 ? dias + ' días' : 'Vencida hace ' + (-dias) + ' d'}">0 días</span>
                 </td>
@@ -131,7 +135,7 @@
                         <div class="mb-3">
                             <label for="asignarFechaInicio" class="form-label">FECHA DE INICIO</label>
                             <input type="date" id="asignarFechaInicio" name="fechaInicio" class="form-control"
-                                   th:value="${#temporals.format(T(java.time.LocalDate).now(), 'yyyy-MM-dd')}" required>
+                                   th:value="${#temporals.format(hoyLima, 'yyyy-MM-dd')}" required>
                         </div>
                         <div class="alert alert-info bg-dark text-info border-info p-2 mt-2">
                             <small><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i> La fecha de fin se calculará automáticamente según la duración configurada en el plan.</small>

@@ -13,12 +13,14 @@ import pe.edu.utp.Grupo04.model.enums.EstadoEquipo;
 import pe.edu.utp.Grupo04.model.enums.EstadoMembresia;
 import pe.edu.utp.Grupo04.model.enums.FranjaHoraria;
 import pe.edu.utp.Grupo04.repository.MembresiaRepository;
+import pe.edu.utp.Grupo04.repository.OrdenRepository;
 import pe.edu.utp.Grupo04.repository.PagoRepository;
 import pe.edu.utp.Grupo04.repository.RegistroAfluenciaRepository;
 import pe.edu.utp.Grupo04.service.EquipoService;
 import pe.edu.utp.Grupo04.service.MembresiaService;
 import pe.edu.utp.Grupo04.service.ReservaService;
 import pe.edu.utp.Grupo04.service.SocioService;
+import pe.edu.utp.Grupo04.service.TarifaInscripcion;
 import pe.edu.utp.Grupo04.service.impl.DashboardServiceImpl;
 
 import java.time.Clock;
@@ -49,6 +51,8 @@ public class DashboardServiceTest {
     @Mock
     private PagoRepository pagoRepository;
     @Mock
+    private OrdenRepository ordenRepository;
+    @Mock
     private RegistroAfluenciaRepository afluenciaRepository;
     @Mock
     private MembresiaRepository membresiaRepository;
@@ -67,6 +71,7 @@ public class DashboardServiceTest {
                 reservaService,
                 equipoService,
                 pagoRepository,
+                ordenRepository,
                 afluenciaRepository,
                 membresiaRepository
         );
@@ -82,6 +87,8 @@ public class DashboardServiceTest {
         when(equipoService.contarPorEstado(any(EstadoEquipo.class))).thenReturn(0L);
         when(pagoRepository.sumarMontoEnPeriodo(any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(0.0);
         when(pagoRepository.countByFechaPagoGreaterThanEqualAndFechaPagoLessThan(any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(0L);
+        when(ordenRepository.sumarTotalPagadoEnPeriodo(any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(0.0);
+        when(ordenRepository.contarPagadasEnPeriodo(any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(0L);
         when(afluenciaRepository.findByFechaBetweenOrderByFechaAsc(any(LocalDate.class), any(LocalDate.class))).thenReturn(Collections.emptyList());
 
         Map<String, Object> metricas = dashboardService.obtenerMetricasDashboard();
@@ -93,13 +100,14 @@ public class DashboardServiceTest {
         assertEquals(false, metricas.get("tieneAfluenciaSemana"));
         assertTrue(((List<?>) metricas.get("distribucionPlanes")).isEmpty());
         verify(pagoRepository, never()).findAll();
+        verify(ordenRepository, never()).findAll();
         verify(afluenciaRepository, never()).findAll();
     }
 
     @Test
-    @DisplayName("M07 / M13 - Filtra pagos estrictamente por el mes calendario actual y consolida afluencia en 1 sola consulta")
+    @DisplayName("M07 / M13 - Consolida pagos presenciales y órdenes online PAGADO del mes actual")
     void testObtenerMetricasDashboard_FiltraMesActualYDatosReales() {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(TarifaInscripcion.ZONA_LIMA);
         LocalDateTime inicioEsperado = hoy.withDayOfMonth(1).atStartOfDay();
         LocalDateTime finEsperado = hoy.withDayOfMonth(1).plusMonths(1).atStartOfDay();
 
@@ -126,19 +134,22 @@ public class DashboardServiceTest {
         when(equipoService.contarPorEstado(EstadoEquipo.FUERA_DE_SERVICIO)).thenReturn(1L);
         when(pagoRepository.sumarMontoEnPeriodo(eq(inicioEsperado), eq(finEsperado))).thenReturn(357.0);
         when(pagoRepository.countByFechaPagoGreaterThanEqualAndFechaPagoLessThan(eq(inicioEsperado), eq(finEsperado))).thenReturn(3L);
+        when(ordenRepository.sumarTotalPagadoEnPeriodo(eq(inicioEsperado), eq(finEsperado))).thenReturn(149.0);
+        when(ordenRepository.contarPagadasEnPeriodo(eq(inicioEsperado), eq(finEsperado))).thenReturn(1L);
         when(afluenciaRepository.findByFechaBetweenOrderByFechaAsc(any(LocalDate.class), any(LocalDate.class))).thenReturn(List.of(regHoy));
 
         Map<String, Object> metricas = dashboardService.obtenerMetricasDashboard();
 
-        assertEquals(357.0, metricas.get("ingresosMes"));
+        assertEquals(506.0, metricas.get("ingresosMes"));
         assertEquals(true, metricas.get("tienePagosMes"));
-        assertEquals(3L, metricas.get("cantidadPagosMes"));
+        assertEquals(4L, metricas.get("cantidadPagosMes"));
         assertEquals(10L, metricas.get("totalEquipos"));
         assertEquals(50.0, metricas.get("tasaSociosActivos"));
         assertEquals(true, metricas.get("tieneAfluenciaSemana"));
         assertEquals(1, ((List<?>) metricas.get("distribucionPlanes")).size());
 
         verify(pagoRepository, times(1)).sumarMontoEnPeriodo(eq(inicioEsperado), eq(finEsperado));
+        verify(ordenRepository, times(1)).sumarTotalPagadoEnPeriodo(eq(inicioEsperado), eq(finEsperado));
         verify(afluenciaRepository, times(1)).findByFechaBetweenOrderByFechaAsc(any(LocalDate.class), any(LocalDate.class));
         verify(afluenciaRepository, never()).findAll();
     }

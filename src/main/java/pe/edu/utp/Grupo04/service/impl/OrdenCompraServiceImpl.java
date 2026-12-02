@@ -242,6 +242,49 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
         return aMapa(o);
     }
 
+    @Override
+    @Transactional
+    public boolean aprobarCompraPorRecepcion(String codigo) {
+        Optional<Orden> opt;
+        try {
+            opt = ordenRepository.findLockedById(parsearCodigo(codigo));
+        } catch (RecursoNoEncontradoException e) {
+            return false;
+        }
+        if (opt.isEmpty() || !"EN_PROCESO".equals(opt.get().getEstadoPago())) {
+            return false;
+        }
+        Orden o = opt.get();
+        aplicarEfectos(o, o.getSocio());
+        o.setEstadoPago("PAGADO");
+        if ("MEMBRESIA".equals(o.getTipoConcepto())) {
+            registrarPagoSimuladoMembresia(o);
+        } else {
+            o.setFechaConfirmacionPago(java.time.LocalDateTime.now(TarifaInscripcion.ZONA_LIMA));
+        }
+        o.setEstadoEntrega(entregaPagado(o.getTipoConcepto()));
+        return true;
+    }
+
+    @Override
+    @Transactional
+    public boolean cancelarCompraPorRecepcion(String codigo) {
+        Optional<Orden> opt;
+        try {
+            opt = ordenRepository.findLockedById(parsearCodigo(codigo));
+        } catch (RecursoNoEncontradoException e) {
+            return false;
+        }
+        if (opt.isEmpty() || !"EN_PROCESO".equals(opt.get().getEstadoPago())) {
+            return false;
+        }
+        Orden o = opt.get();
+        liberarReserva(o);
+        o.setEstadoPago("CANCELADO");
+        o.setEstadoEntrega("SIN CARGO");
+        return true;
+    }
+
     // =====================================================================
     // CONSULTAS
     // =====================================================================

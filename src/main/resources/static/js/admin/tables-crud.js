@@ -9,6 +9,12 @@ import { openSafeGymModal, closeGymModal, createDomElement, createIcon } from ".
 import { showGymToast } from "../core/toast.js";
 
 export function initTableFilters() {
+    const EXACT_STATUS_VALUES = new Set([
+        "ACTIVO", "INACTIVO", "ACTIVA", "POR_VENCER", "VENCIDA",
+        "PENDIENTE", "CONFIRMADA", "ENTREGADA", "CANCELADA",
+        "PUBLICADA", "PAUSADA", "AGOTADO", "STOCK BAJO",
+        "OPERATIVO", "EN MANTENIMIENTO", "FUERA DE SERVICIO"
+    ]);
     const applyTableFilters = () => {
         const table = document.querySelector(".filterable-table");
         if (!table) return;
@@ -24,8 +30,9 @@ export function initTableFilters() {
                 const val = sel.value.toUpperCase().trim();
                 const colIdx = parseInt(sel.getAttribute("data-filter-col"), 10);
                 if (val && !isNaN(colIdx) && row.children[colIdx]) {
-                    const cellText = row.children[colIdx].textContent.toUpperCase().trim();
-                    if (!cellText.includes(val)) matchesSelects = false;
+                    const cellText = row.children[colIdx].textContent.replace(/\s+/g, " ").toUpperCase().trim();
+                    const matches = EXACT_STATUS_VALUES.has(val) ? cellText === val : cellText.includes(val);
+                    if (!matches) matchesSelects = false;
                 }
             });
             row.style.display = (!query || text.includes(query)) && matchesSelects ? "" : "none";

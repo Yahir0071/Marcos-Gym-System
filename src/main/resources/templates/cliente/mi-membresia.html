@@ -18,7 +18,12 @@
                     </div>
                     <div class="d-flex align-items-center flex-wrap gap-2">
                         <span class="badge font-anton px-4 py-2 text-xs tracking-wide"
-                              th:classappend="${membresiaCongelada == true ? 'text-bg-warning' : (membresia != null ? 'text-bg-success' : 'text-bg-danger')}"
+                              th:classappend="${membresiaCongelada == true ? 'text-bg-warning'
+                                  : (membresia == null or membresia.estado == null ? 'text-bg-danger'
+                                  : (membresia.estado.name() == 'ACTIVA' ? 'text-bg-success'
+                                  : (membresia.estado.name() == 'POR_VENCER' ? 'text-bg-warning'
+                                  : (membresia.estado.name() == 'PENDIENTE' ? 'text-bg-info'
+                                  : (membresia.estado.name() == 'CANCELADA' ? 'text-bg-secondary' : 'text-bg-danger')))))}"
                               th:text="${membresiaCongelada == true ? 'EN PAUSA' : (membresia != null and membresia.estado != null ? membresia.estado.name() : 'INACTIVA')}">INACTIVA</span>
                         <button type="button" class="btn btn-outline py-2 px-3 text-xs btn-open-qr-pass" id="btnPageQrPass">
                             <i class="fa-solid fa-qrcode text-primary" aria-hidden="true"></i> VER MI CARNET
@@ -47,8 +52,8 @@
                         <div class="progress progress-custom mt-2" style="height: 6px;">
                             <div class="progress-bar progress-bar-custom" id="memberDaysProgress"
                                  role="progressbar" aria-label="Días restantes de membresía" aria-valuemin="0" aria-valuemax="100"
-                                 th:attr="aria-valuenow=${diasRestantes != null and diasRestantes > 0 ? (diasRestantes > 30 ? 100 : (diasRestantes * 100 / 30)) : 0}"
-                                 th:style="'width: ' + ${diasRestantes != null and diasRestantes > 0 ? (diasRestantes > 30 ? 100 : (diasRestantes * 100 / 30)) : 0} + '%;'"></div>
+                                 th:attr="aria-valuenow=${porcentajeDiasRestantes != null ? porcentajeDiasRestantes : 0}"
+                                 th:style="'width: ' + ${porcentajeDiasRestantes != null ? porcentajeDiasRestantes : 0} + '%;'"></div>
                         </div>
                     </div>
                     <div class="card p-4">
@@ -97,7 +102,7 @@
                 <div class="grid-2-col">
                     <div class="card p-4" style="border-top: 3px solid var(--primary);">
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-                            <h6 class="font-anton m-0">BENEFICIOS DE TU PLAN <span th:text="${membresia != null ? membresia.plan.nombre : 'ENERGY'}">ENERGY</span></h6>
+                            <h6 class="font-anton m-0">BENEFICIOS DE TU PLAN <span th:text="${membresia != null and membresia.plan != null ? membresia.plan.nombre : 'ENERGY'}">ENERGY</span></h6>
                             <button type="button" class="btn btn-outline py-1 px-3 text-2xs" id="btnSolicitarCongelamiento"
                                     th:attr="data-fecha-minima=${fechaMinimaPausa}"
                                     th:disabled="${membresia == null or membresia.estado == null or membresia.estado.name() != 'ACTIVA'}">
