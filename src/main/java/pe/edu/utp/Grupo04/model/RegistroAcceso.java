@@ -39,7 +39,7 @@ public class RegistroAcceso {
     private String qrToken;
 
     @Column(nullable = false, length = 20)
-    private String estado; // EMITIDO, PERMITIDO, DENEGADO, EXPIRADO
+    private String estado; // EMITIDO, PERMITIDO, SALIDA, DENEGADO, EXPIRADO, REEMPLAZADO
 
     @Enumerated(EnumType.STRING)
     @Column(name = "franja_horaria", length = 20)
@@ -53,6 +53,9 @@ public class RegistroAcceso {
 
     @Column(name = "fecha_uso")
     private LocalDateTime fechaUso;
+
+    @Column(name = "fecha_salida")
+    private LocalDateTime fechaSalida;
 
     @Column(length = 255)
     private String motivo;

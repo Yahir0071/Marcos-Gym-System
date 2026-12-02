@@ -40,6 +40,15 @@ public interface RegistroAfluenciaRepository extends JpaRepository<RegistroAflue
             """, nativeQuery = true)
     void incrementarAfluencia(LocalDate fecha, String franja, LocalDateTime actualizado, int capacidadMaxima);
 
+    @Modifying
+    @Query(value = """
+            UPDATE registros_afluencia
+            SET concurrencia_aprox = GREATEST(0, COALESCE(concurrencia_aprox, 0) - 1),
+                fecha_registro = :actualizado
+            WHERE fecha = :fecha AND franja_horaria = :franja
+            """, nativeQuery = true)
+    void decrementarAfluencia(LocalDate fecha, String franja, LocalDateTime actualizado);
+
     @Query("SELECT MAX(r.fecha) FROM RegistroAfluencia r")
     Optional<LocalDate> findUltimaFechaRegistrada();
 }

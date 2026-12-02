@@ -79,21 +79,12 @@ public class MembresiaController {
         return "cliente/mi-membresia";
     }
 
-    // --- C06: VALIDACIÓN DE TORNIQUETE Y CONTROL DE ACCESO + AFLUENCIA ---
+    // --- C06: EMISIÓN DE PASE QR PARA EL CARNET DIGITAL ---
     @GetMapping("/cliente/api/carnet/qr")
     @ResponseBody
     public ResponseEntity<?> generarPaseQr(Authentication authentication) {
         String username = (authentication != null && authentication.isAuthenticated()) ? authentication.getName() : null;
         return ResponseEntity.ok(accesoService.generarPaseQr(username));
-    }
-
-    @PostMapping("/cliente/api/torniquete/validar")
-    @ResponseBody
-    public ResponseEntity<?> validarAccesoTorniquete(Authentication authentication,
-                                                     @RequestBody(required = false) Map<String, String> body) {
-        String username = (authentication != null && authentication.isAuthenticated()) ? authentication.getName() : null;
-        String token = body != null ? body.get("token") : null;
-        return ResponseEntity.ok(accesoService.validarAcceso(username, token));
     }
 
     // --- GESTIÓN DE MEMBRESÍAS PARA ADMINISTRADOR ---

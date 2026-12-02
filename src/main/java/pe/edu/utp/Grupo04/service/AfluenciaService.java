@@ -15,6 +15,7 @@ public interface AfluenciaService {
     List<RegistroAfluencia> listarPorFecha(LocalDate fecha);
     RegistroAfluencia registrarOActualizar(LocalDate fecha, FranjaHoraria franjaHoraria, Integer concurrencia);
     int incrementarPorAcceso(LocalDate fecha, FranjaHoraria franjaHoraria, int capacidadMaxima);
+    int decrementarPorSalida(LocalDate fecha, FranjaHoraria franjaHoraria);
     Map<FranjaHoraria, Integer> obtenerAfluenciaVigente();
     LocalDateTime obtenerUltimaFechaActualizacion();
 }

@@ -1,16 +1,20 @@
 package pe.edu.utp.Grupo04.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.edu.utp.Grupo04.dto.AfluenciaDTO;
 import pe.edu.utp.Grupo04.model.RegistroAfluencia;
 import pe.edu.utp.Grupo04.model.enums.FranjaHoraria;
+import pe.edu.utp.Grupo04.service.AccesoService;
 import pe.edu.utp.Grupo04.service.AfluenciaService;
 
 import java.time.LocalDate;
@@ -25,9 +29,11 @@ public class AfluenciaController {
     private static final int CAPACIDAD_MAXIMA = AfluenciaService.CAPACIDAD_MAXIMA;
 
     private final AfluenciaService afluenciaService;
+    private final AccesoService accesoService;
 
-    public AfluenciaController(AfluenciaService afluenciaService) {
+    public AfluenciaController(AfluenciaService afluenciaService, AccesoService accesoService) {
         this.afluenciaService = afluenciaService;
+        this.accesoService = accesoService;
     }
 
     // --- VISTA PÚBLICA DE AFLUENCIA ---
@@ -91,6 +97,15 @@ public class AfluenciaController {
             flash.addFlashAttribute("mensajeError", e.getMessage());
         }
         return "redirect:/admin/afluencia";
+    }
+
+    @PostMapping("/admin/afluencia/escanear-qr")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> escanearQrRecepcion(
+            @RequestBody(required = false) Map<String, String> body) {
+        String codigo = body != null ? body.getOrDefault("codigo", body.get("token")) : null;
+        String tipo = body != null ? body.getOrDefault("tipo", "ENTRADA") : "ENTRADA";
+        return ResponseEntity.ok(accesoService.validarAccesoPorQr(codigo, tipo));
     }
 
     private void cargarDatosAfluenciaVista(Model model) {

@@ -9,7 +9,11 @@
             <h1>REGISTRO DE AFLUENCIA</h1>
             <p>DATOS APROXIMADOS DE VISITAS AL GIMNASIO POR FRANJA HORARIA</p>
         </div>
-        <div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" sec:authorize="hasRole('RECEPCION')"
+                    class="btn btn-outline" data-bs-toggle="modal" data-bs-target="#modalEscanearQr">
+                <i class="fa-solid fa-qrcode me-1" aria-hidden="true"></i> ESCANEAR QR
+            </button>
             <button type="button" sec:authorize="hasRole('RECEPCION')"
                     class="btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoRegistroAfluencia">+ NUEVO REGISTRO</button>
             <span sec:authorize="hasRole('ADMINISTRACION')"
@@ -120,6 +124,65 @@
             </div>
         </div>
     </div>
+    <!-- Modal Escanear QR (Recepción) -->
+    <div sec:authorize="hasRole('RECEPCION')" class="modal fade" id="modalEscanearQr" tabindex="-1"
+         aria-labelledby="modalEscanearQrTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content gym-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title font-anton text-primary tracking-wide" id="modalEscanearQrTitle">
+                        <i class="fa-solid fa-qrcode me-2" aria-hidden="true"></i>ESCÁNER DE INGRESO QR
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar ventana"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="btn-group w-100 mb-3" role="group" aria-label="Modo de escaneo">
+                        <button type="button" class="btn btn-primary btn-sm qr-mode-btn active"
+                                data-scan-mode="ENTRADA" aria-pressed="true">
+                            <i class="fa-solid fa-right-to-bracket me-1" aria-hidden="true"></i> ENTRADA (+1)
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm qr-mode-btn"
+                                data-scan-mode="SALIDA" aria-pressed="false">
+                            <i class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i> SALIDA (-1)
+                        </button>
+                    </div>
+
+                    <div id="qrReaderContainer" class="rounded border border-secondary bg-dark overflow-hidden mb-3"
+                         style="min-height: 220px;"></div>
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-primary btn-sm flex-grow-1" id="btnStartQrCamera">
+                            <i class="fa-solid fa-camera me-1" aria-hidden="true"></i> Activar cámara
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm flex-grow-1 d-none" id="btnStopQrCamera">
+                            <i class="fa-solid fa-video-slash me-1" aria-hidden="true"></i> Detener cámara
+                        </button>
+                    </div>
+
+                    <form id="formQrManual" class="mb-3" autocomplete="off">
+                        <label for="qrCodigoManual" class="form-label text-xs">RESPALDO MANUAL (CÓDIGO O TOKEN QR)</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="qrCodigoManual" class="form-control"
+                                   placeholder="Ej. EG-A1B2C3D4E5F6" maxlength="120" required>
+                            <button type="submit" class="btn btn-outline px-3" id="btnValidarQrManual">Validar código</button>
+                        </div>
+                    </form>
+
+                    <div id="qrScanResult" role="status" aria-live="polite" class="mb-2"></div>
+
+                    <div class="border-top border-secondary pt-2 mt-2">
+                        <small class="text-muted text-2xs fw-bold d-block mb-1">ÚLTIMOS ESCANEOS DE LA SESIÓN</small>
+                        <ul id="qrScanHistory" class="list-unstyled small mb-0"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block sec:authorize="hasRole('RECEPCION')">
+        <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+        <script type="module" th:src="@{/js/admin/qr-scanner.js}"></script>
+    </th:block>
 </main>
 </body>
 </html>

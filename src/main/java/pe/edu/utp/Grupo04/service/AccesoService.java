@@ -7,4 +7,8 @@ public interface AccesoService {
     Map<String, Object> generarPaseQr(String username);
 
     Map<String, Object> validarAcceso(String username, String qrToken);
+
+    Map<String, Object> validarAccesoPorQr(String codigoEscaneado);
+
+    Map<String, Object> validarAccesoPorQr(String codigoEscaneado, String tipoMovimiento);
 }
