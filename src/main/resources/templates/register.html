@@ -245,13 +245,29 @@
                                 <div class="text-light font-anton text-xs mb-3 tracking-wide"><i class="fa-solid fa-key text-primary me-2" aria-hidden="true"></i>CREDENCIALES PARA EL PORTAL</div>
                                 <div class="mb-3">
                                     <label for="email" class="form-label text-xs">CORREO ELECTRÓNICO *</label>
-                                    <input type="email" class="form-control" id="email" name="email" th:value="${email}" maxlength="120" placeholder="socio@energygym.pe" required autocomplete="email">
+                                    <input type="email" class="form-control" id="email" name="email" th:value="${email}" maxlength="120"
+                                           placeholder="socio@energygym.pe" required autocomplete="email"
+                                           aria-describedby="correoRegistroEstado" th:data-verified="${correoVerificado == true}">
+                                    <div id="correoRegistro" class="mt-2"
+                                         th:data-send="@{/registrarse/correo/codigo}" th:data-confirm="@{/registrarse/correo/confirmar}">
+                                        <p id="correoRegistroEstado" class="text-muted mb-2" role="status"
+                                           th:text="${correoVerificado == true ? 'Correo verificado.' : 'Confirma el correo para completar el registro.'}"></p>
+                                        <button id="correoEnviar" type="button" class="btn btn-outline">Enviar código</button>
+                                        <div id="correoCodigoPaso" class="d-none mt-3">
+                                            <label for="correoCodigo" class="form-label">Código de 6 dígitos</label>
+                                            <input id="correoCodigo" class="form-control mb-2" type="text" inputmode="numeric"
+                                                   autocomplete="one-time-code" maxlength="6" aria-describedby="correoRegistroEstado" disabled>
+                                            <button id="correoConfirmar" type="button" class="btn btn-outline">Verificar código</button>
+                                        </div>
+                                    </div>
                                     <small class="text-muted text-2xs">Este correo será tu usuario de acceso al portal de socio.</small>
                                 </div>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="password" class="form-label text-xs">CONTRASEÑA (MÍN. 6 CARACTERES) *</label>
-                                        <input type="password" class="form-control" id="password" name="password" minlength="6" maxlength="72" placeholder="••••••••" required autocomplete="new-password">
+                                        <input type="password" class="form-control" id="password" name="password" minlength="6" maxlength="72" placeholder="••••••••" required autocomplete="new-password"
+                                               data-strength-target="register-strength">
+                                        <div th:replace="~{fragments/password-strength :: strength('register-strength')}"></div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="confirmPassword" class="form-label text-xs">CONFIRMAR CONTRASEÑA *</label>
@@ -586,10 +602,99 @@
                 if (enfocar) element("wizardStep" + paso).querySelector("h3").focus();
             }
 
+            const inputCorreo = element("email");
+            const panelCorreo = element("correoRegistro");
+            const enviarCorreo = element("correoEnviar");
+            const confirmarCorreo = element("correoConfirmar");
+            const codigoCorreo = element("correoCodigo");
+            const bloqueCodigo = element("correoCodigoPaso");
+            const estadoCorreo = element("correoRegistroEstado");
+            let correoVerificado = inputCorreo.dataset.verified === "true" ? inputCorreo.value.trim() : null;
+            let correoPendiente = null;
+
+            function publicarEstado(texto, error = false) {
+                estadoCorreo.textContent = texto;
+                estadoCorreo.className = error ? "alert alert-danger mb-2"
+                    : correoVerificado ? "alert alert-energy-success mb-2" : "text-muted mb-2";
+            }
+
+            function actualizarCorreo() {
+                const correo = inputCorreo.value.trim();
+                enviarCorreo.classList.toggle("d-none", correo === correoVerificado);
+                const mostrarCodigo = correo === correoPendiente && correo !== correoVerificado;
+                bloqueCodigo.classList.toggle("d-none", !mostrarCodigo);
+                codigoCorreo.disabled = !mostrarCodigo;
+            }
+
+            inputCorreo.addEventListener("input", () => {
+                correoVerificado = null;
+                correoPendiente = null;
+                codigoCorreo.value = "";
+                publicarEstado("Confirma el correo para completar el registro.");
+                actualizarCorreo();
+            });
+
+            async function solicitarVerificacion(esConfirmacion) {
+                if (!validarCampo(inputCorreo)) {
+                    inputCorreo.reportValidity();
+                    return;
+                }
+                if (esConfirmacion && !/^[0-9]{6}$/.test(codigoCorreo.value.trim())) {
+                    publicarEstado("Ingresa el código de 6 dígitos.", true);
+                    codigoCorreo.focus();
+                    return;
+                }
+                const correo = inputCorreo.value.trim();
+                const csrf = document.querySelector('meta[name="_csrf"]')?.content;
+                const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+                if (!csrf || !header) {
+                    publicarEstado("Recarga la página y vuelve a intentarlo.", true);
+                    return;
+                }
+                const body = new URLSearchParams({email: correo});
+                if (esConfirmacion) body.set("codigo", codigoCorreo.value.trim());
+                enviarCorreo.disabled = confirmarCorreo.disabled = true;
+                try {
+                    const res = await fetch(esConfirmacion ? panelCorreo.dataset.confirm : panelCorreo.dataset.send,
+                        {method: "POST", headers: {[header]: csrf, Accept: "application/json"}, body});
+                    const result = await res.json();
+                    if (correo !== inputCorreo.value.trim()) return;
+                    if (res.ok && result.verified) {
+                        correoVerificado = correo;
+                        codigoCorreo.value = "";
+                    } else if (res.ok && !esConfirmacion) {
+                        correoPendiente = correo;
+                    }
+                    publicarEstado(result.message, !res.ok);
+                    actualizarCorreo();
+                    if (res.ok && !esConfirmacion && !result.verified) codigoCorreo.focus();
+                } catch {
+                    publicarEstado("No se pudo verificar el correo. Intenta de nuevo más tarde.", true);
+                } finally {
+                    enviarCorreo.disabled = confirmarCorreo.disabled = false;
+                }
+            }
+
+            enviarCorreo.addEventListener("click", () => solicitarVerificacion(false));
+            confirmarCorreo.addEventListener("click", () => solicitarVerificacion(true));
+            codigoCorreo.addEventListener("keydown", event => {
+                if (event.key === "Enter" && !event.isComposing) {
+                    event.preventDefault();
+                    if (!confirmarCorreo.disabled) solicitarVerificacion(true);
+                }
+            });
+            actualizarCorreo();
+
             function validarPaso(paso) {
                 const campos = [...element("wizardStep" + paso).querySelectorAll("input, select")];
                 const invalido = campos.find(campo => campo.willValidate && !validarCampo(campo));
-                if (!invalido) return true;
+                if (!invalido) {
+                    if (paso !== 2 || correoVerificado === inputCorreo.value.trim()) return true;
+                    mostrarPaso(2, false);
+                    publicarEstado("Verifica tu correo antes de completar el registro.", true);
+                    (codigoCorreo.disabled ? enviarCorreo : codigoCorreo).focus();
+                    return false;
+                }
                 mostrarPaso(paso, false);
                 invalido.reportValidity();
                 return false;

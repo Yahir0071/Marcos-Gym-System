@@ -116,6 +116,24 @@ video {
 .text-warning { color: var(--accent-warning) !important; }
 .text-info { color: var(--accent-info) !important; }
 
+/* Theme Bootstrap alerts that would otherwise use its light danger palette. */
+.alert.alert-danger:not(.bg-dark) {
+    --bs-alert-color: #fff;
+    --bs-alert-bg: #3b1420;
+    --bs-alert-border-color: var(--accent-danger);
+    --bs-alert-link-color: #fff;
+}
+
+.alert-energy-success,
+.badge-energy-success {
+    color: var(--accent-success);
+    background-color: #0a3527;
+}
+
+.alert-energy-success {
+    border-color: transparent;
+}
+
 .bg-primary { background-color: var(--primary) !important; color: #000 !important; }
 .bg-card { background-color: var(--bg-card) !important; }
 .bg-elevated { background-color: var(--bg-elevated) !important; }

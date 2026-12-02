@@ -35,6 +35,13 @@ public interface OrdenRepository extends JpaRepository<Orden, Long> {
 
     @Query("""
             select o from Orden o
+            where o.socio.id = :socioId and o.tipoConcepto = 'MEMBRESIA' and o.estadoPago = 'PAGADO'
+            order by coalesce(o.fechaConfirmacionPago, o.fecha) desc, o.id desc
+            """)
+    List<Orden> findPaidMembershipOrders(@Param("socioId") Long socioId, org.springframework.data.domain.Pageable page);
+
+    @Query("""
+            select o from Orden o
             where o.estadoPago in ('PAGADO', 'EN_PROCESO')
               and (:filtro = '' or locate(:filtro, lower(o.compradorEmail)) > 0
                 or locate(:filtro, lower(o.compradorDocNum)) > 0

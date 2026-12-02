@@ -1,13 +1,13 @@
 package pe.edu.utp.Grupo04.service.impl;
 
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import pe.edu.utp.Grupo04.model.Usuario;
 import pe.edu.utp.Grupo04.repository.UsuarioRepository;
+import pe.edu.utp.Grupo04.security.VersionedUserDetails;
 
 import java.util.Collections;
 
@@ -31,10 +31,11 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         String roleName = "ROLE_" + usuario.getRol().name();
 
-        return new User(
+        return new VersionedUserDetails(
                 usuario.getUsername(),
                 usuario.getPassword(),
-                Collections.singletonList(new SimpleGrantedAuthority(roleName))
+                Collections.singletonList(new SimpleGrantedAuthority(roleName)),
+                usuario.getTokenVersion()
         );
     }
 }
