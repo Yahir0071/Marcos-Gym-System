@@ -1,6 +1,8 @@
 /**
  * core/chatbot.js - Asistente Virtual Freemium de Energy Gym
- * Renderiza estrictamente con textContent (sin innerHTML) y usa CSRF vía api-client.js.
+ * Renderiza estrictamente con DOM seguro (sin innerHTML) y usa CSRF vía api-client.js.
+ * Soporta texto con negritas seguras (**...**), tarjetas ricas (productos con imagen, planes, promos)
+ * y barras visuales de afluencia.
  */
 import { getJson, postJson } from "./api-client.js";
 
@@ -39,20 +41,179 @@ export function initChatbot() {
         }
     }
 
-    function agregarMensaje(texto, remitente, enlaces = []) {
+    function esUrlInternaSegura(url) {
+        return typeof url === "string" && url.startsWith("/") && !url.startsWith("//");
+    }
+
+    function esImagenSegura(url) {
+        return typeof url === "string" && (url.startsWith("/img/") || url.startsWith("/"));
+    }
+
+    function renderTextoSeguro(container, texto) {
+        const valor = typeof texto === "string" ? texto : "";
+        const partes = valor.split(/(\*\*[^*]+\*\*)/g);
+        partes.forEach((parte) => {
+            if (parte.startsWith("**") && parte.endsWith("**") && parte.length > 4) {
+                const strong = document.createElement("strong");
+                strong.textContent = parte.slice(2, -2);
+                container.appendChild(strong);
+            } else if (parte) {
+                container.appendChild(document.createTextNode(parte));
+            }
+        });
+    }
+
+    function crearTarjetaAfluencia(item) {
+        const card = document.createElement("div");
+        card.className = "gym-chatbot-card gym-chatbot-card-afluencia";
+
+        const top = document.createElement("div");
+        top.className = "d-flex justify-content-between align-items-center gap-2";
+
+        const title = document.createElement("span");
+        title.className = "gym-chatbot-card-title";
+        title.textContent = item.titulo || "Franja";
+        top.appendChild(title);
+
+        const nivel = (item.badge || "BAJA").toUpperCase();
+        const badge = document.createElement("span");
+        const nivelClass = nivel === "ALTA" ? "is-alta" : (nivel === "MEDIA" ? "is-media" : "is-baja");
+        badge.className = `gym-chatbot-badge ${nivelClass}`;
+        badge.textContent = `${nivel} · ${item.porcentaje || "0"}%`;
+        top.appendChild(badge);
+        card.appendChild(top);
+
+        const barTrack = document.createElement("div");
+        barTrack.className = "gym-chatbot-bar-track";
+        const barFill = document.createElement("div");
+        const pctNum = Math.max(0, Math.min(100, Number(item.porcentaje) || 0));
+        barFill.className = `gym-chatbot-bar-fill ${nivelClass}`;
+        barFill.style.width = `${pctNum}%`;
+        barTrack.appendChild(barFill);
+        card.appendChild(barTrack);
+
+        if (item.subtitulo) {
+            const sub = document.createElement("div");
+            sub.className = "gym-chatbot-card-sub";
+            sub.textContent = item.subtitulo;
+            card.appendChild(sub);
+        }
+        return card;
+    }
+
+    function crearTarjetaVisual(item) {
+        if (!item || typeof item !== "object") return null;
+        if (item.tipo === "AFLUENCIA") {
+            return crearTarjetaAfluencia(item);
+        }
+
+        const card = document.createElement("div");
+        card.className = "gym-chatbot-card";
+
+        if (item.imagenUrl && esImagenSegura(item.imagenUrl)) {
+            const imgWrap = document.createElement("div");
+            imgWrap.className = "gym-chatbot-card-thumb";
+            const img = document.createElement("img");
+            img.src = item.imagenUrl;
+            img.alt = item.titulo || "Producto Energy Gym";
+            img.loading = "lazy";
+            img.addEventListener("error", () => imgWrap.remove());
+            imgWrap.appendChild(img);
+            card.appendChild(imgWrap);
+        }
+
+        const info = document.createElement("div");
+        info.className = "gym-chatbot-card-info";
+
+        if (item.badge) {
+            const badge = document.createElement("span");
+            badge.className = "gym-chatbot-badge";
+            badge.textContent = item.badge;
+            info.appendChild(badge);
+        }
+
+        const title = document.createElement("div");
+        title.className = "gym-chatbot-card-title";
+        title.textContent = item.titulo || "";
+        info.appendChild(title);
+
+        if (item.subtitulo) {
+            const sub = document.createElement("div");
+            sub.className = "gym-chatbot-card-sub";
+            sub.textContent = item.subtitulo;
+            info.appendChild(sub);
+        }
+
+        const footer = document.createElement("div");
+        footer.className = "gym-chatbot-card-footer";
+
+        if (item.precio) {
+            const price = document.createElement("span");
+            price.className = "gym-chatbot-card-price";
+            price.textContent = item.precio;
+            footer.appendChild(price);
+        }
+
+        if (esUrlInternaSegura(item.url)) {
+            const link = document.createElement("a");
+            link.href = item.url;
+            link.className = "gym-chatbot-card-cta";
+            link.textContent = item.cta || "Ver más";
+            footer.appendChild(link);
+        }
+
+        if (footer.childElementCount > 0) {
+            info.appendChild(footer);
+        }
+
+        card.appendChild(info);
+        return card;
+    }
+
+    function agregarIndicadorEscribiendo() {
+        const bubble = document.createElement("div");
+        bubble.className = "gym-chatbot-msg gym-chatbot-msg-bot gym-chatbot-typing";
+        bubble.setAttribute("aria-label", "El asistente está escribiendo");
+        for (let i = 0; i < 3; i++) {
+            const dot = document.createElement("span");
+            dot.className = "gym-chatbot-dot";
+            bubble.appendChild(dot);
+        }
+        messagesEl.appendChild(bubble);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        return bubble;
+    }
+
+    function agregarMensaje(texto, remitente, enlaces = [], tarjetas = []) {
         const bubble = document.createElement("div");
         bubble.className = `gym-chatbot-msg gym-chatbot-msg-${remitente}`;
 
         const body = document.createElement("div");
         body.className = "gym-chatbot-msg-text";
-        body.textContent = texto;
+        if (remitente === "bot") {
+            renderTextoSeguro(body, texto);
+        } else {
+            body.textContent = texto;
+        }
         bubble.appendChild(body);
+
+        if (Array.isArray(tarjetas) && tarjetas.length > 0) {
+            const cardsWrap = document.createElement("div");
+            cardsWrap.className = "gym-chatbot-cards";
+            tarjetas.forEach((item) => {
+                const cardEl = crearTarjetaVisual(item);
+                if (cardEl) cardsWrap.appendChild(cardEl);
+            });
+            if (cardsWrap.childElementCount > 0) {
+                bubble.appendChild(cardsWrap);
+            }
+        }
 
         if (Array.isArray(enlaces) && enlaces.length > 0) {
             const linksWrap = document.createElement("div");
             linksWrap.className = "gym-chatbot-links mt-2 d-flex flex-wrap gap-1";
             enlaces.forEach((item) => {
-                if (!item || typeof item.url !== "string" || !item.url.startsWith("/")) return;
+                if (!item || !esUrlInternaSegura(item.url)) return;
                 const a = document.createElement("a");
                 a.href = item.url;
                 a.className = "btn btn-outline btn-sm py-0 px-2 text-2xs";
@@ -86,14 +247,14 @@ export function initChatbot() {
     async function cargarBienvenida() {
         if (inicializado) return;
         inicializado = true;
-        const cargando = agregarMensaje("Conectando con el asistente…", "bot");
+        const cargando = agregarIndicadorEscribiendo();
         try {
             const resp = await getJson("/api/chatbot/bienvenida");
             const datos = await resp.json().catch(() => ({}));
             cargando.remove();
             if (resp.ok && datos.success) {
                 actualizarBadge(datos);
-                agregarMensaje(datos.respuesta, "bot", datos.enlaces);
+                agregarMensaje(datos.respuesta, "bot", datos.enlaces, datos.tarjetas);
                 renderSugerencias(datos.sugerencias);
             } else {
                 agregarMensaje("¡Hola! Pregúntame sobre planes, horarios, afluencia o suplementos.", "bot");
@@ -113,7 +274,7 @@ export function initChatbot() {
         if (sendBtn) sendBtn.disabled = true;
 
         agregarMensaje(texto, "user");
-        const escribiendo = agregarMensaje("Escribiendo…", "bot");
+        const escribiendo = agregarIndicadorEscribiendo();
 
         try {
             const resp = await postJson("/api/chatbot/mensaje", { mensaje: texto });
@@ -121,7 +282,7 @@ export function initChatbot() {
             escribiendo.remove();
             if (resp.ok && datos.success && datos.respuesta) {
                 actualizarBadge(datos);
-                agregarMensaje(datos.respuesta, "bot", datos.enlaces);
+                agregarMensaje(datos.respuesta, "bot", datos.enlaces, datos.tarjetas);
                 renderSugerencias(datos.sugerencias);
             } else {
                 agregarMensaje(datos.mensaje || "No pude procesar tu consulta. Inténtalo de nuevo.", "bot");

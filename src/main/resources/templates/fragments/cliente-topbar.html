@@ -37,7 +37,7 @@
     </div>
     <dialog id="carnetDigital" class="bg-dark text-light rounded-4 border border-secondary p-0"
             style="width: min(27rem, calc(100% - 2rem)); max-height: calc(100% - 2rem);"
-            th:attr="data-validar-url=@{/cliente/api/torniquete/validar},data-qr-url=@{/cliente/api/carnet/qr}"
+            th:attr="data-qr-url=@{/cliente/api/carnet/qr}"
             aria-labelledby="carnetTitulo">
         <div class="p-3 p-sm-4">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
@@ -53,11 +53,13 @@
                    th:text="${membresia.plan.nombre + ' · Vigencia hasta ' + #temporals.format(membresia.fechaFin, 'dd/MM/yyyy')}"></p>
             </div>
             <div class="text-center mb-3">
-                <img id="carnetCodigo" width="192" height="192" class="rounded-3" hidden
+                <img id="carnetCodigo" width="192" height="192" class="rounded-3 mb-2" hidden
                      alt="Código QR del carnet digital">
+                <p id="carnetCodigoTexto" class="font-monospace text-primary small fw-bold mb-1"></p>
+                <p id="carnetVigencia" class="small text-muted mb-0" role="status"></p>
             </div>
-            <p class="small text-muted">Consulta si tu membresía está vigente para acceder a la sede.</p>
-            <button id="carnetValidar" type="button" class="btn btn-primary w-100 mb-2">Comprobar acceso</button>
+            <p class="small text-muted mb-3">Muestra este código QR en recepción para registrar tu ingreso.</p>
+            <button id="carnetRegenerar" type="button" class="btn btn-outline w-100 mb-2">Regenerar QR</button>
             <p id="carnetResultado" class="small mb-0" role="status"></p>
         </div>
     </dialog>

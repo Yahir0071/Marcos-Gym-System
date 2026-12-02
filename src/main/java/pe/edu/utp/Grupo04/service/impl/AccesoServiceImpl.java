@@ -24,10 +24,15 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @Transactional
@@ -38,6 +43,7 @@ public class AccesoServiceImpl implements AccesoService {
     public static final int MINUTOS_EXPIRACION_QR = 5;
     public static final int MINUTOS_COOLDOWN_SOCIO = 60;
     private static final DateTimeFormatter HORA_FMT = DateTimeFormatter.ofPattern("hh:mm a");
+    private static final Pattern TOKEN_QR_PATTERN = Pattern.compile("(EG-[A-Z0-9]+)");
 
     private final SocioService socioService;
     private final MembresiaService membresiaService;
@@ -85,6 +91,16 @@ public class AccesoServiceImpl implements AccesoService {
         }
 
         LocalDateTime ahora = LocalDateTime.now(clock);
+        List<RegistroAcceso> previosEmitidos = registroAccesoRepository.findBySocioIdAndEstado(socio.getId(), "EMITIDO");
+        if (previosEmitidos != null && !previosEmitidos.isEmpty()) {
+            for (RegistroAcceso previo : previosEmitidos) {
+                previo.setEstado("REEMPLAZADO");
+                previo.setFechaUso(ahora);
+                previo.setMotivo("Reemplazado por nuevo QR");
+            }
+            registroAccesoRepository.saveAll(previosEmitidos);
+        }
+
         String token = "EG-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase(Locale.ROOT);
 
         RegistroAcceso acceso = new RegistroAcceso();
@@ -109,41 +125,138 @@ public class AccesoServiceImpl implements AccesoService {
     public Map<String, Object> validarAcceso(String username, String qrToken) {
         Socio socio = buscarSocio(username);
         if (socio == null) {
-            return denegado("Acceso denegado: Socio no registrado en el sistema.");
+            return denegado("Acceso denegado: Socio no registrado en el sistema.", null);
+        }
+
+        String token = extraerTokenQr(qrToken);
+        if (token == null) {
+            return denegado("Código QR inválido o vacío.", socio);
         }
 
         LocalDateTime ahora = LocalDateTime.now(clock);
-        LocalDate hoy = ahora.toLocalDate();
-
-        RegistroAcceso pase = null;
-        if (qrToken != null && !qrToken.isBlank()) {
-            pase = registroAccesoRepository.findLockedByQrToken(qrToken.strip()).orElse(null);
-            if (pase == null || !pase.getSocio().getId().equals(socio.getId())) {
-                return denegado("Código QR inválido o no pertenece a tu cuenta.");
-            }
-            if (!"EMITIDO".equals(pase.getEstado())) {
-                return denegado("Este código QR ya fue utilizado. Cierra y vuelve a abrir tu carnet para generar uno nuevo.");
-            }
-            if (ahora.isAfter(pase.getFechaExpiracion())) {
-                pase.setEstado("EXPIRADO");
-                pase.setFechaUso(ahora);
-                pase.setMotivo("QR expirado");
-                registroAccesoRepository.save(pase);
-                return denegado("El código QR ha expirado. Cierra y vuelve a abrir tu carnet para generar uno nuevo.");
-            }
+        RegistroAcceso pase = registroAccesoRepository.findLockedByQrToken(token).orElse(null);
+        if (pase == null || pase.getSocio() == null || !pase.getSocio().getId().equals(socio.getId())) {
+            return denegado("Código QR inválido o no pertenece a tu cuenta.", socio);
         }
 
+        Map<String, Object> errorToken = validarEstadoYVigenciaToken(pase, ahora);
+        if (errorToken != null) {
+            return errorToken;
+        }
+
+        LocalDate hoy = ahora.toLocalDate();
+        Optional<Membresia> memOpt = filtrarMembresiaVigente(membresiaService.obtenerMembresiaActivaPorUsername(username), hoy);
+        return procesarValidacionIngreso(socio, pase, memOpt, ahora, "Ingreso válido");
+    }
+
+    @Override
+    public Map<String, Object> validarAccesoPorQr(String codigoEscaneado) {
+        return validarAccesoPorQr(codigoEscaneado, "ENTRADA");
+    }
+
+    @Override
+    public Map<String, Object> validarAccesoPorQr(String codigoEscaneado, String tipoMovimiento) {
+        String token = extraerTokenQr(codigoEscaneado);
+        if (token == null) {
+            return denegado("Escanea un código QR válido de Energy Gym.", null);
+        }
+
+        RegistroAcceso pase = registroAccesoRepository.findLockedByQrToken(token).orElse(null);
+        if (pase == null || pase.getSocio() == null) {
+            return denegado("Código QR no reconocido en el sistema.", null);
+        }
+
+        Socio socio = pase.getSocio();
+        LocalDateTime ahora = LocalDateTime.now(clock);
+        Map<String, Object> errorToken = validarEstadoYVigenciaToken(pase, ahora);
+        if (errorToken != null) {
+            return errorToken;
+        }
+
+        LocalDate hoy = ahora.toLocalDate();
+        if ("SALIDA".equalsIgnoreCase(tipoMovimiento != null ? tipoMovimiento.strip() : "")) {
+            return procesarValidacionSalida(socio, pase, ahora, hoy);
+        }
+
+        Optional<Membresia> memOpt = obtenerMembresiaVigentePorSocioId(socio.getId(), hoy);
+        return procesarValidacionIngreso(socio, pase, memOpt, ahora, "Ingreso validado en recepción");
+    }
+
+    private Map<String, Object> procesarValidacionSalida(Socio socio,
+                                                         RegistroAcceso pase,
+                                                         LocalDateTime ahora,
+                                                         LocalDate hoy) {
+        Optional<RegistroAcceso> ingresoOpt = buscarIngresoAbiertoHoy(socio.getId(), hoy);
+        if (ingresoOpt.isEmpty()) {
+            return registrarDenegado(pase, ahora, "Sin ingreso activo",
+                    "El socio no tiene un ingreso activo registrado hoy en el gimnasio.");
+        }
+
+        RegistroAcceso ingresoActivo = ingresoOpt.get();
+        ingresoActivo.setFechaSalida(ahora);
+        registroAccesoRepository.save(ingresoActivo);
+
+        FranjaHoraria franjaSalida = ingresoActivo.getFranjaHoraria() != null
+                ? ingresoActivo.getFranjaHoraria()
+                : determinarFranja(ahora.toLocalTime());
+        int nuevaConcurrencia = afluenciaService.decrementarPorSalida(hoy, franjaSalida);
+
+        pase.setEstado("SALIDA");
+        pase.setFranjaHoraria(franjaSalida);
+        pase.setFechaUso(ahora);
+        pase.setMotivo("Salida validada en recepción");
+        registroAccesoRepository.save(pase);
+
+        String horaActual = ahora.toLocalTime().format(HORA_FMT);
+        String etiquetaFranja = etiquetaFranja(franjaSalida);
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("success", true);
+        respuesta.put("status", "SALIDA_REGISTRADA");
+        respuesta.put("tipoMovimiento", "SALIDA");
+        respuesta.put("mensaje", "Salida registrada. Afluencia " + etiquetaFranja + ": " + nuevaConcurrencia + "/" + CAPACIDAD_MAXIMA + ".");
+        respuesta.put("sede", "Sede Las Américas, Ate - Salida Central");
+        respuesta.put("hora", horaActual);
+        respuesta.put("franja", franjaSalida.name());
+        respuesta.put("concurrencia", nuevaConcurrencia);
+        respuesta.put("capacidadMaxima", CAPACIDAD_MAXIMA);
+        respuesta.put("socioNombre", nombreCompleto(socio));
+        if (socio.getDni() != null && !socio.getDni().isBlank()) {
+            respuesta.put("socioDni", socio.getDni());
+        }
+        return respuesta;
+    }
+
+    private Optional<RegistroAcceso> buscarIngresoAbiertoHoy(Long socioId, LocalDate hoy) {
+        return registroAccesoRepository
+                .findTopBySocioIdAndEstadoAndFechaSalidaIsNullOrderByFechaUsoDesc(socioId, "PERMITIDO")
+                .filter(r -> r.getFechaUso() != null && r.getFechaUso().toLocalDate().equals(hoy));
+    }
+
+    private Map<String, Object> validarEstadoYVigenciaToken(RegistroAcceso pase, LocalDateTime ahora) {
+        Socio socio = pase.getSocio();
+        if (!"EMITIDO".equals(pase.getEstado())) {
+            return denegado("Este código QR ya fue utilizado. El socio debe regenerar su carnet.", socio);
+        }
+        if (pase.getFechaExpiracion() != null && ahora.isAfter(pase.getFechaExpiracion())) {
+            pase.setEstado("EXPIRADO");
+            pase.setFechaUso(ahora);
+            pase.setMotivo("QR expirado");
+            registroAccesoRepository.save(pase);
+            return denegado("El código QR ha expirado. El socio debe regenerar su carnet.", socio);
+        }
+        return null;
+    }
+
+    private Map<String, Object> procesarValidacionIngreso(Socio socio,
+                                                          RegistroAcceso pase,
+                                                          Optional<Membresia> memOpt,
+                                                          LocalDateTime ahora,
+                                                          String motivoExito) {
+        LocalDate hoy = ahora.toLocalDate();
         if (validarHorario && !estaAbierto(ahora)) {
             return registrarDenegado(pase, ahora, "Fuera de horario de atención",
                     "Sede cerrada en este horario (Lun–Vie 06:00–23:00, Sáb 07:00–20:00, Dom 08:00–14:00).");
         }
-
-        Optional<Membresia> memOpt = membresiaService.obtenerMembresiaActivaPorUsername(username)
-                .filter(m -> m.getEstado() == EstadoMembresia.ACTIVA
-                        && m.getFechaInicio() != null
-                        && !m.getFechaInicio().isAfter(hoy)
-                        && m.getFechaFin() != null
-                        && !m.getFechaFin().isBefore(hoy));
 
         boolean congelada = memOpt.map(m -> congelamientoService.membresiaCongelada(m.getId(), hoy)).orElse(false);
         if (memOpt.isEmpty() || congelada) {
@@ -153,6 +266,11 @@ public class AccesoServiceImpl implements AccesoService {
             return registrarDenegado(pase, ahora, congelada ? "Membresía congelada" : "Sin membresía activa", msg);
         }
 
+        if (buscarIngresoAbiertoHoy(socio.getId(), hoy).isPresent()) {
+            return registrarDenegado(pase, ahora, "Socio ya dentro del gimnasio",
+                    "Este socio ya registró ingreso y sigue dentro del gimnasio. Debe marcar salida antes de volver a ingresar.");
+        }
+
         Optional<RegistroAcceso> ultimoIngreso = registroAccesoRepository
                 .findTopBySocioIdAndEstadoOrderByFechaUsoDesc(socio.getId(), "PERMITIDO");
         if (ultimoIngreso.isPresent() && ultimoIngreso.get().getFechaUso() != null) {
@@ -160,7 +278,7 @@ public class AccesoServiceImpl implements AccesoService {
             if (finCooldown.isAfter(ahora)) {
                 long minRestantes = Math.max(1, Duration.between(ahora, finCooldown).toMinutes());
                 return registrarDenegado(pase, ahora, "Cooldown activo",
-                        "Ya registraste un ingreso reciente. Espera " + minRestantes + " min antes de volver a escanear.");
+                        "Ya registró un ingreso reciente. Espera " + minRestantes + " min antes de volver a escanear.");
             }
         }
 
@@ -176,26 +294,61 @@ public class AccesoServiceImpl implements AccesoService {
         }
 
         int nuevaConcurrencia = afluenciaService.incrementarPorAcceso(hoy, franja, CAPACIDAD_MAXIMA);
-        if (pase != null) {
-            pase.setEstado("PERMITIDO");
-            pase.setFranjaHoraria(franja);
-            pase.setFechaUso(ahora);
-            pase.setMotivo("Ingreso válido");
-            registroAccesoRepository.save(pase);
-        }
+        pase.setEstado("PERMITIDO");
+        pase.setFranjaHoraria(franja);
+        pase.setFechaUso(ahora);
+        pase.setMotivo(motivoExito);
+        registroAccesoRepository.save(pase);
 
         String horaActual = ahora.toLocalTime().format(HORA_FMT);
         String etiquetaFranja = etiquetaFranja(franja);
-        return Map.of(
-                "success", true,
-                "status", "CONCEDIDO",
-                "mensaje", "Acceso concedido. Afluencia " + etiquetaFranja + ": " + nuevaConcurrencia + "/" + CAPACIDAD_MAXIMA + ".",
-                "sede", "Sede Las Américas, Ate - Ingreso Central",
-                "hora", horaActual,
-                "franja", franja.name(),
-                "concurrencia", nuevaConcurrencia,
-                "capacidadMaxima", CAPACIDAD_MAXIMA
-        );
+        String planNombre = memOpt.get().getPlan() != null ? memOpt.get().getPlan().getNombre() : "Membresía activa";
+
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("success", true);
+        respuesta.put("status", "CONCEDIDO");
+        respuesta.put("tipoMovimiento", "ENTRADA");
+        respuesta.put("mensaje", "Acceso concedido. Afluencia " + etiquetaFranja + ": " + nuevaConcurrencia + "/" + CAPACIDAD_MAXIMA + ".");
+        respuesta.put("sede", "Sede Las Américas, Ate - Ingreso Central");
+        respuesta.put("hora", horaActual);
+        respuesta.put("franja", franja.name());
+        respuesta.put("concurrencia", nuevaConcurrencia);
+        respuesta.put("capacidadMaxima", CAPACIDAD_MAXIMA);
+        respuesta.put("socioNombre", nombreCompleto(socio));
+        if (socio.getDni() != null && !socio.getDni().isBlank()) {
+            respuesta.put("socioDni", socio.getDni());
+        }
+        respuesta.put("planNombre", planNombre);
+        return respuesta;
+    }
+
+    private Optional<Membresia> obtenerMembresiaVigentePorSocioId(Long socioId, LocalDate hoy) {
+        return membresiaService.listarPorSocioId(socioId).stream()
+                .filter(m -> esMembresiaVigente(m, hoy))
+                .max(Comparator.comparing(Membresia::getFechaFin)
+                        .thenComparing(m -> m.getId() != null ? m.getId() : 0L));
+    }
+
+    private static Optional<Membresia> filtrarMembresiaVigente(Optional<Membresia> memOpt, LocalDate hoy) {
+        return memOpt.filter(m -> esMembresiaVigente(m, hoy));
+    }
+
+    private static boolean esMembresiaVigente(Membresia m, LocalDate hoy) {
+        return m != null
+                && m.getEstado() == EstadoMembresia.ACTIVA
+                && m.getFechaInicio() != null
+                && !m.getFechaInicio().isAfter(hoy)
+                && m.getFechaFin() != null
+                && !m.getFechaFin().isBefore(hoy);
+    }
+
+    public static String extraerTokenQr(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String normalizado = raw.strip().toUpperCase(Locale.ROOT);
+        Matcher matcher = TOKEN_QR_PATTERN.matcher(normalizado);
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     public static boolean estaAbierto(LocalDateTime fechaHora) {
@@ -226,22 +379,39 @@ public class AccesoServiceImpl implements AccesoService {
     }
 
     private Map<String, Object> registrarDenegado(RegistroAcceso pase, LocalDateTime ahora, String motivo, String mensaje) {
+        Socio socio = null;
         if (pase != null) {
+            socio = pase.getSocio();
             pase.setEstado("DENEGADO");
             pase.setFechaUso(ahora);
             pase.setMotivo(motivo);
             registroAccesoRepository.save(pase);
         }
-        return denegado(mensaje);
+        return denegado(mensaje, socio);
     }
 
-    private Map<String, Object> denegado(String mensaje) {
-        return Map.of(
-                "success", false,
-                "status", "DENEGADO",
-                "mensaje", mensaje,
-                "sede", "Sede Las Américas, Ate"
-        );
+    private Map<String, Object> denegado(String mensaje, Socio socio) {
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("success", false);
+        respuesta.put("status", "DENEGADO");
+        respuesta.put("mensaje", mensaje);
+        respuesta.put("sede", "Sede Las Américas, Ate");
+        if (socio != null) {
+            String nombre = nombreCompleto(socio);
+            if (!nombre.isBlank()) {
+                respuesta.put("socioNombre", nombre);
+            }
+            if (socio.getDni() != null && !socio.getDni().isBlank()) {
+                respuesta.put("socioDni", socio.getDni());
+            }
+        }
+        return respuesta;
+    }
+
+    private static String nombreCompleto(Socio socio) {
+        String n = socio.getNombres() != null ? socio.getNombres().trim() : "";
+        String a = socio.getApellidos() != null ? socio.getApellidos().trim() : "";
+        return (n + " " + a).trim();
     }
 
     private static String etiquetaFranja(FranjaHoraria franja) {

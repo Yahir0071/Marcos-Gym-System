@@ -62,6 +62,9 @@ public class Orden {
     @Column(nullable = false)
     private LocalDateTime fecha = LocalDateTime.now();
 
+    @Column(name = "fecha_confirmacion_pago")
+    private LocalDateTime fechaConfirmacionPago;
+
     @Column(nullable = false)
     private boolean demo = false;
 

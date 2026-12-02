@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pe.edu.utp.Grupo04.dto.AuthRequestDTO;
 import pe.edu.utp.Grupo04.dto.AuthResponseDTO;
 import pe.edu.utp.Grupo04.security.SecurityTokenRevocationManager;
+import pe.edu.utp.Grupo04.security.VersionedUserDetails;
 import pe.edu.utp.Grupo04.security.ApiSecurityError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,8 @@ import pe.edu.utp.Grupo04.security.jwt.JwtService;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
+import pe.edu.utp.Grupo04.service.TwoStepService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -34,16 +37,18 @@ public class AuthRestController {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final SecurityTokenRevocationManager revocationManager;
+    private final TwoStepService twoStep;
 
     @Value("${app.jwt.expiration-ms:86400000}")
     private long jwtExpirationMs;
 
     public AuthRestController(AuthenticationManager authenticationManager,
                               JwtService jwtService,
-                              SecurityTokenRevocationManager revocationManager) {
+                              SecurityTokenRevocationManager revocationManager, TwoStepService twoStep) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.revocationManager = revocationManager;
+        this.twoStep = twoStep;
     }
 
     @PostMapping("/login")
@@ -59,10 +64,13 @@ public class AuthRestController {
                     .orElse("ROLE_CLIENTE")
                     .replace("ROLE_", "");
 
-            long tokenVersion = revocationManager.getTokenVersion(authentication.getName());
-            String token = jwtService.generarToken(authentication.getName(), rol, tokenVersion);
-
-            return ResponseEntity.ok(new AuthResponseDTO(token, authentication.getName(), rol, jwtExpirationMs));
+            long tokenVersion = authentication.getPrincipal() instanceof VersionedUserDetails principal
+                    ? principal.tokenVersion() : revocationManager.getTokenVersion(authentication.getName());
+            UUID pending = twoStep.startLogin(authentication.getName(), tokenVersion, TwoStepService.Purpose.API_LOGIN);
+            if (pending != null) {
+                return ResponseEntity.accepted().body(Map.of("status", "VERIFICATION_REQUIRED", "challengeId", pending));
+            }
+            return token(authentication.getName(), rol, tokenVersion);
         } catch (InternalAuthenticationServiceException e) {
             LOG.warn("Servicio de autenticación no disponible", e);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
@@ -75,6 +83,20 @@ public class AuthRestController {
                     new ApiSecurityError("INTERNAL_SERVER_ERROR", "No se pudo completar el inicio de sesión."));
         }
     }
+
+    @PostMapping("/login/confirmar")
+    public ResponseEntity<?> confirm(@RequestBody LoginConfirmation request) {
+        var proof = twoStep.finishLogin(request.challengeId(), request.code(), TwoStepService.Purpose.API_LOGIN);
+        return proof == null ? ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiSecurityError.CREDENTIALS)
+                : token(proof.username(), proof.role(), proof.version());
+    }
+
+    private ResponseEntity<AuthResponseDTO> token(String username, String role, long version) {
+        return ResponseEntity.ok(new AuthResponseDTO(jwtService.generarToken(username, role, version),
+                username, role, jwtExpirationMs));
+    }
+
+    public record LoginConfirmation(UUID challengeId, String code) {}
 
     @GetMapping("/me")
     public ResponseEntity<?> obtenerUsuarioAutenticado(Authentication authentication) {

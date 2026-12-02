@@ -54,6 +54,15 @@ public class AfluenciaServiceImpl implements AfluenciaService {
     }
 
     @Override
+    public int decrementarPorSalida(LocalDate fecha, FranjaHoraria franjaHoraria) {
+        LocalDate fechaRegistro = (fecha != null) ? fecha : LocalDate.now();
+        afluenciaRepository.decrementarAfluencia(fechaRegistro, franjaHoraria.name(), LocalDateTime.now());
+        return afluenciaRepository.findByFechaAndFranjaHoraria(fechaRegistro, franjaHoraria)
+                .map(r -> r.getConcurrenciaAprox() != null ? r.getConcurrenciaAprox() : 0)
+                .orElse(0);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Map<FranjaHoraria, Integer> obtenerAfluenciaVigente() {
         Map<FranjaHoraria, Integer> mapa = new EnumMap<>(FranjaHoraria.class);

@@ -4,8 +4,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,10 +20,19 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.transaction.TransactionException;
+import pe.edu.utp.Grupo04.security.LoginAttemptService;
+import pe.edu.utp.Grupo04.security.PendingTwoStepException;
+import pe.edu.utp.Grupo04.security.VersionedUserDetails;
+import pe.edu.utp.Grupo04.service.TwoStepService;
 import pe.edu.utp.Grupo04.security.SessionValidityFilter;
+import pe.edu.utp.Grupo04.security.WebLoginFeedback;
 import pe.edu.utp.Grupo04.security.ApiSecurityError;
 import pe.edu.utp.Grupo04.security.jwt.JwtAuthenticationFilter;
+
+import java.time.Clock;
 
 @Configuration
 @EnableWebSecurity
@@ -49,8 +62,29 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
-        return authenticationConfiguration.getAuthenticationManager();
+    public Clock loginClock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration,
+                                                       LoginAttemptService attempts, Clock loginClock, TwoStepService twoStep) throws Exception {
+        AuthenticationManager delegate = configuration.getAuthenticationManager();
+        return request -> {
+            try {
+                var authenticated = attempts.authenticate(delegate, request, loginClock);
+                if (request.getDetails() instanceof PendingTwoStepException.WebLogin) {
+                    if (!(authenticated.getPrincipal() instanceof VersionedUserDetails principal)) {
+                        throw new InternalAuthenticationServiceException("Authentication principal unavailable");
+                    }
+                    var id = twoStep.startLogin(principal.getUsername(), principal.tokenVersion(), TwoStepService.Purpose.WEB_LOGIN);
+                    if (id != null) throw new PendingTwoStepException(id);
+                }
+                return authenticated;
+            } catch (DataAccessException | TransactionException ex) {
+                throw new InternalAuthenticationServiceException("Login attempt storage unavailable", ex);
+            }
+        };
     }
 
     @Bean
@@ -111,9 +145,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager,
+                                                   Clock loginClock) throws Exception {
+        var feedback = new WebLoginFeedback(loginClock);
+        var clientRole = AuthorityAuthorizationManager.<RequestAuthorizationContext>hasRole("CLIENTE");
         var login = new LoginUrlAuthenticationEntryPoint("/login");
         http
+            .authenticationManager(authenticationManager)
             .requestCache(cache -> cache.requestCache(destinosLogin))
             .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(
                     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")))
@@ -128,10 +166,15 @@ public class SecurityConfig {
 
                 // 2. Vistas públicas y catálogo público
                 .requestMatchers(HttpMethod.GET, PAGINAS_PUBLICAS).permitAll()
+                .requestMatchers(HttpMethod.GET, "/recuperar-contrasena", "/recuperar-contrasena/enviado",
+                        "/restablecer-contrasena", "/restablecer-contrasena/confirmada").permitAll()
+                .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/correo",
+                        "/restablecer-contrasena").permitAll()
 
                 // 3. Autenticación pública, login JWT y Chatbot (con CSRF obligatorio en POST)
                 .requestMatchers("/login", "/registrarse", "/registro", "/register", "/api/auth/login").permitAll()
-                .requestMatchers("/api/chatbot/**").permitAll()
+                .requestMatchers("/api/chatbot/**", "/login/dos-pasos", "/api/auth/login/confirmar").permitAll()
+                .requestMatchers(HttpMethod.POST, "/registrarse/correo/codigo", "/registrarse/correo/confirmar").permitAll()
 
                 // 4. API delimitada JWT demostrable (S15 Sesión 30) - Requiere token JWT
                 .requestMatchers("/api/auth/me", "/api/jwt/**").authenticated()
@@ -149,6 +192,9 @@ public class SecurityConfig {
                         .hasAnyRole("RECEPCION", "ADMINISTRACION")
 
                 // 6. Módulo de CLIENTE (Socios)
+                .requestMatchers("/cliente/seguridad", "/cliente/seguridad/**").access((authentication, context) ->
+                        Boolean.TRUE.equals(context.getRequest().getAttribute(JwtAuthenticationFilter.JWT_VERIFICADO))
+                                ? new AuthorizationDecision(false) : clientRole.authorize(authentication, context))
                 .requestMatchers("/cliente/**").hasRole("CLIENTE")
 
                 // 7. Módulo de GESTIÓN OPERATIVA Y ADMINISTRATIVA (Matriz de permisos de 4 roles)
@@ -219,10 +265,22 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
+                .authenticationDetailsSource(request -> new PendingTwoStepException.WebLogin())
                 .usernameParameter("username")
                 .passwordParameter("password")
-                .successHandler(customAuthenticationSuccessHandler())
-                .failureUrl("/login?error=true")
+                .successHandler((request, response, authentication) -> {
+                    feedback.clear(request);
+                    customAuthenticationSuccessHandler().onAuthenticationSuccess(request, response, authentication);
+                })
+                .failureHandler((request, response, exception) -> {
+                    if (exception instanceof PendingTwoStepException pending) {
+                        feedback.clear(request);
+                        request.getSession().setAttribute(PendingTwoStepException.WEB_CHALLENGE, pending.id());
+                        response.sendRedirect(request.getContextPath() + "/login/dos-pasos");
+                    } else {
+                        feedback.onFailure(request, response, exception);
+                    }
+                })
                 .permitAll()
             )
             .logout(logout -> logout
@@ -238,6 +296,7 @@ public class SecurityConfig {
 
         // Filtro JWT para peticiones con token Bearer
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(feedback, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

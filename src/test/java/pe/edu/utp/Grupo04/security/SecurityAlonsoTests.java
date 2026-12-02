@@ -5,11 +5,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,12 +28,17 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -40,7 +49,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 class SecurityAlonsoTests {
 
+    private static final Instant LOGIN_TIME = Instant.parse("2026-01-01T12:00:00Z");
+
     private MockMvc mockMvc;
+
+    @MockitoBean(name = "loginClock")
+    private Clock loginClock;
 
     @Autowired
     private WebApplicationContext context;
@@ -54,7 +68,7 @@ class SecurityAlonsoTests {
     @Autowired
     private SecurityTokenRevocationManager revocationManager;
 
-    @Autowired
+    @MockitoSpyBean
     private UsuarioRepository usuarioRepository;
 
     @Autowired
@@ -65,6 +79,7 @@ class SecurityAlonsoTests {
 
     @BeforeEach
     void setUp() {
+        when(loginClock.instant()).thenReturn(LOGIN_TIME);
         prepararUsuarioDePrueba("recep@energygym.pe", Rol.RECEPCION);
         prepararUsuarioDePrueba("admin@energygym.pe", Rol.ADMINISTRACION);
         prepararUsuarioDePrueba("tecnico@energygym.pe", Rol.GESTOR_TECNICO);
@@ -109,6 +124,124 @@ class SecurityAlonsoTests {
                         .param("username", correo).param("password", clave))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/cliente/detalle-producto?id=42"));
+    }
+
+    @Test
+    void bloqueaAmbosCanalesTrasCincoFallosCombinadosYExpiraSinExtenderse() throws Exception {
+        String correo = crearCuentaParaLogin();
+
+        for (int i = 0; i < 3; i++) {
+            loginWeb(correo, "incorrecta").andExpect(redirectedUrl("/login?error=true"));
+        }
+        rechazaCredencialesApi(correo, "incorrecta");
+        rechazaCredencialesApi(correo, "incorrecta");
+
+        loginWeb(correo, "clave-correcta").andExpect(redirectedUrl("/login?error=true"));
+        when(loginClock.instant()).thenReturn(LOGIN_TIME.plusSeconds(299));
+        rechazaCredencialesApi(correo, "clave-correcta");
+
+        when(loginClock.instant()).thenReturn(LOGIN_TIME.plusSeconds(300));
+        loginApi(correo, "clave-correcta").andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void loginCorrectoReiniciaElContadorCompartido() throws Exception {
+        String correo = crearCuentaParaLogin();
+        for (int i = 0; i < 4; i++) {
+            rechazaCredencialesApi(correo, "incorrecta");
+        }
+        loginWeb(correo, "clave-correcta").andExpect(redirectedUrl("/cliente/mi-membresia"));
+        rechazaCredencialesApi(correo, "incorrecta");
+        loginApi(correo, "clave-correcta").andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void loginWebMuestraLaMismaSecuenciaParaCuentaExistenteEInexistente() throws Exception {
+        var cuentas = java.util.List.of(crearCuentaParaLogin(), UUID.randomUUID() + "@example.test");
+        var mensajes = java.util.List.of("Usuario o contraseña incorrectos.", "Usuario o contraseña incorrectos.",
+                "Te quedan 2 intentos", "Te queda 1 intento", "Superaste el límite de intentos.");
+        for (String correo : cuentas) {
+            when(loginClock.instant()).thenReturn(LOGIN_TIME);
+            MockHttpSession session = new MockHttpSession();
+            for (int intento = 0; intento < mensajes.size(); intento++) {
+                mockMvc.perform(post("/login").session(session).with(csrf())
+                                .param("username", correo).param("password", "incorrecta"))
+                        .andExpect(status().isFound()).andExpect(redirectedUrl("/login?error=true"));
+                var page = mockMvc.perform(get("/login").session(session).param("error", "true"))
+                        .andExpect(status().isOk()).andExpect(content().string(containsString(mensajes.get(intento))));
+                if (intento < 2) {
+                    page.andExpect(content().string(org.hamcrest.Matchers.not(containsString("antes de que se bloquee"))));
+                }
+            }
+            mockMvc.perform(get("/login").session(session)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("05:00")))
+                    .andExpect(content().string(org.hamcrest.Matchers.matchesPattern(
+                            "(?s).*<fieldset id=\"loginFields\" disabled(?:=\"disabled\")?>.*")));
+            when(loginClock.instant()).thenReturn(LOGIN_TIME.plusSeconds(61));
+            mockMvc.perform(get("/login").session(session)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("03:59")));
+            when(loginClock.instant()).thenReturn(LOGIN_TIME.plusSeconds(300));
+            mockMvc.perform(get("/login").session(session)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<fieldset id=\"loginFields\">")));
+        }
+    }
+
+    @Test
+    void loginWebNoDescuentaUnCorreoConFormatoInvalido() throws Exception {
+        String correo = crearCuentaParaLogin();
+        MockHttpSession session = new MockHttpSession();
+        for (String username : java.util.List.of(correo, correo, "ana@", correo)) {
+            mockMvc.perform(post("/login").with(csrf()).session(session)
+                            .param("username", username).param("password", "incorrecta"))
+                    .andExpect(status().isFound())
+                    .andExpect(redirectedUrl(username.equals("ana@") ? "/login?error=formato" : "/login?error=true"));
+        }
+        mockMvc.perform(get("/login").session(session).param("error", "true"))
+                .andExpect(content().string(containsString("Te quedan 2 intentos")));
+        mockMvc.perform(get("/login").session(session).param("error", "formato"))
+                .andExpect(content().string(containsString("Ingresa un correo válido.")));
+    }
+
+    @Test
+    void fallaDeBaseDeDatosConservaRespuestaDeAutenticacionNoDisponible() throws Exception {
+        String correo = crearCuentaParaLogin();
+        doThrow(new DataAccessResourceFailureException("Database unavailable"))
+                .when(usuarioRepository).findForUpdateByUsername(correo);
+
+        loginApi(correo, "clave-correcta").andExpect(status().isServiceUnavailable())
+                .andExpect(content().json("""
+                        {"error":"SERVICE_UNAVAILABLE","mensaje":"El inicio de sesión no está disponible en este momento."}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+        loginWeb(correo, "clave-correcta").andExpect(redirectedUrl("/login?error=true"));
+    }
+
+    private String crearCuentaParaLogin() {
+        Usuario usuario = new Usuario();
+        usuario.setUsername(UUID.randomUUID() + "@example.test");
+        usuario.setPassword(passwordEncoder.encode("clave-correcta"));
+        usuario.setRol(Rol.CLIENTE);
+        return usuarioRepository.save(usuario).getUsername();
+    }
+
+    private ResultActions loginWeb(String correo, String clave) throws Exception {
+        return mockMvc.perform(post("/login").with(csrf()).param("username", correo).param("password", clave))
+                .andExpect(status().isFound());
+    }
+
+    private ResultActions loginApi(String correo, String clave) throws Exception {
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"username":"%s","password":"%s"}
+                        """.formatted(correo, clave)));
+    }
+
+    private void rechazaCredencialesApi(String correo, String clave) throws Exception {
+        loginApi(correo, clave).andExpect(status().isUnauthorized())
+                .andExpect(content().json("""
+                        {"error":"UNAUTHORIZED","mensaje":"El usuario o la contraseña son incorrectos."}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
     }
 
     @Test

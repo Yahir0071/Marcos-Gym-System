@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html th:replace="~{fragments/base :: layout(~{::title}, ~{::section})}">
-<head><title>Pago simulado - Energy Gym</title></head>
+<head><title>Finalizar pago - Energy Gym</title></head>
 <body>
 <section class="client-wrapper">
     <div th:replace="~{fragments/cliente-sidebar :: sidebar(${planCheckout != null ? 'membresia' : (reservaCheckout != null ? 'reservas' : 'productos')})}"></div>
@@ -15,36 +15,174 @@
             <div th:if="${planCheckout != null}" id="planCheckout" hidden
                  th:attr="data-plan-id=${planCheckout.id},data-periodo=${periodoCheckout.name()},
                           data-name=${planCheckout.nombre + ' · ' + periodoCheckout.etiqueta},data-price=${totalPlanCheckout}"></div>
-            <a th:if="${planCheckout != null}" th:href="@{/planes}" class="btn-link-white font-anton text-xs">Volver a planes</a>
-            <a th:if="${reservaCheckout != null}" th:href="@{/cliente/mis-reservas}" class="btn-link-white font-anton text-xs">Volver a mis reservas</a>
-            <a th:if="${planCheckout == null and reservaCheckout == null}" th:href="@{/cliente/carrito}" class="btn-link-white font-anton text-xs">Volver al carrito</a>
-            <h1 class="page-title font-anton mt-3"
-                th:text="${planCheckout != null ? 'Renovación de membresía' : (reservaCheckout != null ? 'Pago de reserva' : 'Pago de productos')}">Pago de productos</h1>
+
+            <a th:if="${planCheckout != null}" th:href="@{/planes}" class="btn-link-white font-anton text-xs">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Volver a planes
+            </a>
+            <a th:if="${reservaCheckout != null}" th:href="@{/cliente/mis-reservas}" class="btn-link-white font-anton text-xs">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Volver a mis reservas
+            </a>
+            <a th:if="${planCheckout == null and reservaCheckout == null}" th:href="@{/cliente/carrito}" class="btn-link-white font-anton text-xs">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Volver al carrito
+            </a>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-4">
+                <div>
+                    <small class="text-primary font-anton tracking-wide text-2xs d-block">CHECKOUT SEGURO · ENERGY GYM</small>
+                    <h1 class="page-title font-anton mb-0"
+                        th:text="${planCheckout != null ? 'Renovación de membresía' : (reservaCheckout != null ? 'Pago de reserva' : 'Finalizar compra')}">Finalizar compra</h1>
+                </div>
+                <span class="badge bg-elevated border border-secondary text-muted px-3 py-2 text-xs">
+                    <i class="fa-solid fa-shield-halved text-primary me-1" aria-hidden="true"></i> Operación protegida
+                </span>
+            </div>
+
             <div class="grid-2-col">
+                <!-- Columna izquierda: Método de pago -->
                 <div class="card border-secondary p-4 align-self-start">
-                    <h2 class="font-anton fs-5 text-primary">Tarjeta de prueba</h2>
-                    <p class="text-muted text-sm">Esta tarjeta ficticia se usa para todos los escenarios.</p>
-                    <div class="rounded border border-secondary bg-elevated p-3">
-                        <div class="font-anton text-light tracking-wide"><i class="fa-regular fa-credit-card me-2" aria-hidden="true"></i> ENERGY GYM · PRUEBA</div>
-                        <div class="text-muted mt-2">•••• •••• •••• 4242</div>
+                    <h2 class="font-anton fs-5 text-light mb-3">1. Elige tu método de pago</h2>
+
+                    <div class="gym-pay-tabs mb-4" role="tablist" aria-label="Métodos de pago">
+                        <button type="button" class="gym-pay-tab active" role="tab" aria-selected="true" data-pay-method="TARJETA">
+                            <i class="fa-regular fa-credit-card" aria-hidden="true"></i>
+                            <span>Tarjeta</span>
+                        </button>
+                        <button type="button" class="gym-pay-tab" role="tab" aria-selected="false" data-pay-method="YAPE_PLIN">
+                            <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                            <span>Yape / Plin</span>
+                        </button>
+                        <button type="button" class="gym-pay-tab" role="tab" aria-selected="false" data-pay-method="RECEPCION">
+                            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                            <span>Recepción</span>
+                        </button>
+                    </div>
+
+                    <!-- Panel 1: Tarjeta -->
+                    <div id="panelPayTarjeta">
+                        <div class="gym-pay-card-visual mb-4" aria-hidden="true">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <span class="gym-pay-chip"></span>
+                                <span class="font-anton text-primary fs-5 tracking-wide" id="cardPreviewBrand">VISA</span>
+                            </div>
+                            <div class="font-monospace fs-5 text-light tracking-wider mb-3" id="cardPreviewNumber">•••• •••• •••• 4242</div>
+                            <div class="d-flex justify-content-between align-items-end gap-2">
+                                <div class="min-w-0">
+                                    <small class="text-muted text-2xs d-block">TITULAR</small>
+                                    <span class="font-anton text-light text-sm text-truncate d-block" id="cardPreviewHolder">TITULAR DE LA TARJETA</span>
+                                </div>
+                                <div class="text-end flex-shrink-0">
+                                    <small class="text-muted text-2xs d-block">VENCE</small>
+                                    <span class="font-monospace text-light text-sm" id="cardPreviewExpiry">MM/AA</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted text-xs">Ingresa los datos de tu tarjeta:</span>
+                            <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-2xs" id="btnFillDemoCard">
+                                <i class="fa-solid fa-wand-magic-sparkles text-primary me-1" aria-hidden="true"></i> Autocompletar tarjeta de prueba
+                            </button>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="payCardHolder" class="form-label text-xs">NOMBRE DEL TITULAR</label>
+                            <input type="text" id="payCardHolder" class="form-control" maxlength="80"
+                                   placeholder="Ej. Carlos Mendoza" autocomplete="off">
+                        </div>
+                        <div class="mb-3">
+                            <label for="payCardNumber" class="form-label text-xs">NÚMERO DE TARJETA</label>
+                            <input type="text" id="payCardNumber" class="form-control font-monospace" maxlength="19"
+                                   inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="off">
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="payCardExpiry" class="form-label text-xs">VENCIMIENTO</label>
+                                <input type="text" id="payCardExpiry" class="form-control font-monospace" maxlength="5"
+                                       inputmode="numeric" placeholder="12/29" autocomplete="off">
+                            </div>
+                            <div class="col-6">
+                                <label for="payCardCvv" class="form-label text-xs">CVV</label>
+                                <input type="password" id="payCardCvv" class="form-control font-monospace" maxlength="4"
+                                       inputmode="numeric" placeholder="123" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 2: Yape / Plin -->
+                    <div id="panelPayYape" class="d-none">
+                        <div class="rounded border border-secondary bg-elevated p-3 text-center mb-3">
+                            <span class="badge bg-primary text-dark font-anton mb-2">PAGO INSTANTÁNEO PERÚ</span>
+                            <div class="my-2">
+                                <img id="yapeQrImg" width="176" height="176" class="rounded-3 bg-white p-2" hidden
+                                     alt="Código QR de pago Yape o Plin">
+                            </div>
+                            <p class="font-anton text-light mb-0">ENERGY GYM S.A.C.</p>
+                            <p class="text-muted text-xs mb-1">Yape / Plin: <strong class="text-primary">987 654 321</strong></p>
+                            <p class="text-light fw-bold text-sm mb-0" id="yapeAmountLabel">Monto a transferir: S/ 0.00</p>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label for="payYapeCode" class="form-label text-xs mb-0">CÓDIGO DE APROBACIÓN (6 DÍGITOS)</label>
+                            <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-2xs" id="btnFillDemoYape">
+                                Usar código de prueba
+                            </button>
+                        </div>
+                        <input type="text" id="payYapeCode" class="form-control font-monospace" maxlength="6"
+                               inputmode="numeric" placeholder="Ej. 482910" autocomplete="off">
+                        <small class="text-muted text-2xs d-block mt-1">Escanea el QR con tu app o ingresa el código de confirmación de la operación.</small>
+                    </div>
+
+                    <!-- Panel 3: Pago en Recepción -->
+                    <div id="panelPayRecepcion" class="d-none">
+                        <div class="rounded border border-primary bg-elevated p-3">
+                            <div class="d-flex align-items-center gap-2 text-primary font-anton fs-6 mb-2">
+                                <i class="fa-solid fa-store" aria-hidden="true"></i> RESERVA Y PAGA EN COUNTER
+                            </div>
+                            <ul class="text-muted text-xs ps-3 mb-0">
+                                <li class="mb-2">Tu pedido se registrará en estado <strong class="text-light">EN PROCESO</strong> para asegurar disponibilidad.</li>
+                                <li class="mb-2">Acércate a recepción en <strong class="text-light">Av. Las Américas, Ate</strong> para abonar en efectivo, POS o billetera.</li>
+                                <li>Una vez confirmado en caja, podrás ver tu comprobante aprobado en <em>Mis Compras</em>.</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
-                <div class="card border-secondary p-4">
-                    <h2 class="font-anton fs-5 text-light">Resumen</h2>
+
+                <!-- Columna derecha: Resumen de compra -->
+                <div class="card border-secondary p-4 align-self-start">
+                    <h2 class="font-anton fs-5 text-light mb-3">2. Resumen de compra</h2>
                     <div class="mt-2" id="checkoutItemsList"></div>
+
                     <div id="checkoutTotalRow" class="d-none justify-content-between align-items-center border-top border-secondary mt-3 pt-3">
-                        <span>Total simulado</span>
-                        <strong id="checkoutSummaryTotal" class="font-anton text-primary fs-4">S/ 0.00</strong>
+                        <span class="text-muted">Total a pagar</span>
+                        <strong id="checkoutSummaryTotal" class="font-anton text-primary fs-3">S/ 0.00</strong>
                     </div>
-                    <div id="checkoutActions" class="mt-3" hidden>
-                        <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-primary btn-process-gateway" data-gateway-scenario="PAGADO">Confirmar pago</button>
-                            <button type="button" class="btn btn-outline btn-process-gateway" data-gateway-scenario="EN_PROCESO">Dejar pendiente</button>
-                            <button type="button" class="btn btn-outline btn-process-gateway" data-gateway-scenario="RECHAZADO">Marcar como rechazado</button>
-                            <button type="button" class="btn btn-outline btn-process-gateway" data-gateway-scenario="CANCELADO">Cancelar operación</button>
-                        </div>
-                        <p class="text-muted text-xs mt-2 mb-0">No genera cargos.</p>
-                        <p id="checkoutError" class="text-danger mt-3 mb-0" role="alert"></p>
+
+                    <div id="checkoutActions" class="mt-4" hidden>
+                        <button type="button" id="btnPrimaryCheckout"
+                                class="btn btn-primary w-100 py-3 font-anton tracking-wide btn-process-gateway"
+                                data-gateway-scenario="PAGADO">
+                            CONFIRMAR Y PAGAR
+                        </button>
+
+                        <details class="gym-pay-sandbox mt-3">
+                            <summary class="text-muted text-2xs cursor-pointer">
+                                Opciones de simulación académica (Sandbox)
+                            </summary>
+                            <div class="d-grid gap-2 mt-2 pt-2 border-top border-secondary">
+                                <button type="button" class="btn btn-outline btn-sm btn-process-gateway" data-gateway-scenario="RECHAZADO">
+                                    Simular pago rechazado
+                                </button>
+                                <button type="button" class="btn btn-outline btn-sm btn-process-gateway" data-gateway-scenario="CANCELADO">
+                                    Cancelar operación
+                                </button>
+                            </div>
+                        </details>
+
+                        <p class="text-muted text-2xs mt-3 mb-0">
+                            <i class="fa-solid fa-circle-info text-primary me-1" aria-hidden="true"></i>
+                            Entorno académico de pruebas · No se guardan datos bancarios ni se generan cargos reales.
+                        </p>
+                        <p id="checkoutError" class="text-danger small mt-2 mb-0" role="alert"></p>
                     </div>
                 </div>
             </div>

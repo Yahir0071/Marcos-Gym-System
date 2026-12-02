@@ -32,6 +32,9 @@ public class SocioServiceTest {
     @Mock
     private UsuarioService usuarioService;
 
+    @Mock
+    private jakarta.persistence.EntityManager entityManager;
+
     @InjectMocks
     private SocioServiceImpl socioService;
 
@@ -120,6 +123,7 @@ public class SocioServiceTest {
         when(socioRepository.save(any(Socio.class))).thenAnswer(i -> i.getArgument(0));
 
         socioService.cambiarEstado(1L, false);
+        verify(entityManager).refresh(socioNuevo.getUsuario(), jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
 
         assertFalse(socioNuevo.getUsuario().getActivo());
         verify(socioRepository, times(1)).save(socioNuevo);

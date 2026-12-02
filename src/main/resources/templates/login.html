@@ -10,7 +10,7 @@
                 <div class="login-split-divider"></div>
 
                 <div class="w-100 ms-auto pe-lg-5 mw-550px z-index-2 mr-2rem mt-5">
-                    <div class="section-subtitle has-line mb-3 text-2xs">BIENVENIDO DE NUEVO</div>
+                    <div class="section-subtitle has-line mb-3 text-2xs">QUÉ BUENO VERTE DE NUEVO</div>
                     <h1 class="display-3 font-anton leading-none mb-4 text-light text-6xl">
                         TU DISCIPLINA<br><span class="text-primary">CONTINÚA AQUÍ</span>
                     </h1>
@@ -21,6 +21,23 @@
             <!-- LADO DERECHO: Formulario y Accesos Rápidos -->
             <div class="col-lg-5 d-flex flex-column justify-content-center p-4 p-lg-5 bg-login-right">
                 <div class="w-100 mx-auto ps-lg-4 mw-420px mt-5">
+                    <th:block th:if="${pasoCodigoLogin == true}">
+                        <h2 class="font-anton mb-2 text-light text-3xl">VERIFICACIÓN EN DOS PASOS</h2>
+                        <p class="text-muted text-xs mb-4">Ingresa el código de 6 dígitos enviado al correo de tu cuenta. Vence en 5 minutos.</p>
+                        <p th:if="${errorCodigo}" th:text="${errorCodigo}" class="alert text-light py-2 px-3 text-xs"
+                           role="alert" style="background-color:#3b1420; border-color:#ff3366;"></p>
+                        <form th:action="@{/login/dos-pasos}" method="post">
+                            <label for="codigo" class="form-label text-xs">Código de verificación</label>
+                            <input class="form-control mb-3" id="codigo" name="codigo" inputmode="numeric"
+                                   autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-primary" type="submit">Verificar e iniciar sesión</button>
+                                <a class="btn btn-outline" th:href="@{/login}">Volver al inicio de sesión</a>
+                            </div>
+                        </form>
+                    </th:block>
+                    <th:block th:if="${step != null}"><div th:replace="~{password-recovery/flow :: panel}"></div></th:block>
+                    <th:block th:if="${pasoCodigoLogin != true and step == null}">
                     <h2 class="font-anton mb-2 text-light text-3xl">INICIAR SESIÓN</h2>
                     <p class="text-muted text-xs mb-4">Ingresa tu correo electrónico y contraseña para acceder a tu portal:</p>
 
@@ -49,18 +66,40 @@
                         <span th:text="${mensajeExito}"></span>
                     </div>
 
-                    <!-- Alertas de Spring Security -->
-                    <div th:if="${param.error}" class="alert alert-danger py-2 px-3 text-xs mb-3 d-flex align-items-center gap-2 border-0" role="alert" style="background-color: rgba(255, 51, 102, 0.2); color: #ff3366;">
-                        <i class="fa-solid fa-triangle-exclamation fs-6" aria-hidden="true"></i>
-                        <span>Correo o contraseña incorrectos. Por favor, verifica tus credenciales.</span>
+                    <div th:if="${param.claveActualizada}" class="alert alert-energy-success" role="status">
+                        <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>
+                        Contraseña actualizada. Inicia sesión con tu nueva contraseña.
                     </div>
-                    <div th:if="${param.logout}" class="alert alert-info py-2 px-3 text-xs mb-3 d-flex align-items-center gap-2 border-0" role="status" style="background-color: rgba(0, 230, 118, 0.2); color: #00e676;">
+
+                    <!-- Alertas de Spring Security -->
+                    <div th:if="${loginLockSeconds != null and loginLockSeconds > 0}"
+                         id="loginLockNotice" class="alert py-2 px-3 text-xs mb-3"
+                         style="background-color: #3b1420; color: #fff; border-color: #ff3366;">
+                        <strong>Superaste el límite de intentos.</strong>
+                        Puedes volver a iniciar sesión en
+                        <span id="loginCountdown" role="timer" th:data-seconds="${loginLockSeconds}"
+                              th:text="${loginLockDisplay}"></span>.
+                        <noscript>Recarga la página después de ese tiempo para habilitar el formulario.</noscript>
+                    </div>
+                    <p id="loginAvailability" class="text-light text-xs" role="status"></p>
+                    <div th:if="${param.error != null and (loginLockSeconds == null or loginLockSeconds == 0)}"
+                         class="alert text-light py-2 px-3 text-xs mb-3" role="alert"
+                         style="background-color:#3b1420; border-color:#ff3366;">
+                        <span th:if="${param.error[0] == 'formato'}">Ingresa un correo válido.</span>
+                        <th:block th:unless="${param.error[0] == 'formato'}">
+                            <span>Usuario o contraseña incorrectos.</span>
+                            <span th:if="${loginAttemptsLeft == 2}">Te quedan 2 intentos antes de que se bloquee el acceso por 5 minutos.</span>
+                            <span th:if="${loginAttemptsLeft == 1}">Te queda 1 intento antes de que se bloquee el acceso por 5 minutos.</span>
+                        </th:block>
+                    </div>
+                    <div th:if="${param.logout}" class="alert alert-energy-success py-2 px-3 text-xs mb-3 d-flex align-items-center gap-2" role="status">
                         <i class="fa-solid fa-circle-check fs-6" aria-hidden="true"></i>
                         <span>Has cerrado sesión correctamente. ¡Vuelve pronto a entrenar!</span>
                     </div>
 
                     <form th:action="@{/login}" method="post" id="loginForm">
                         <input type="hidden" name="role" id="loginRoleInput" value="cliente">
+                        <fieldset id="loginFields" th:disabled="${loginLockSeconds != null and loginLockSeconds > 0}">
                         <div class="mb-3">
                             <label for="username" class="form-label text-xs">CORREO ELECTRÓNICO</label>
                             <input type="email" class="form-control" id="username" name="username" placeholder="tucorreo@ejemplo.com" autocomplete="email" required>
@@ -69,16 +108,19 @@
                             <label for="password" class="form-label text-xs">CONTRASEÑA</label>
                             <div class="input-group">
                                 <input type="password" class="form-control" id="password" name="password" placeholder="••••••••••" autocomplete="current-password" required>
-                                <button class="btn btn-outline px-3" type="button" id="togglePasswordBtn" title="Mostrar/Ocultar contraseña" aria-label="Mostrar contraseña" aria-pressed="false">
-                                    <i class="fa-regular fa-eye" aria-hidden="true"></i>
-                                </button>
+                                <button th:replace="~{fragments/password-toggle :: toggle('password')}"></button>
                             </div>
                         </div>
 
+                        <div class="text-start mb-3">
+                            <a id="passwordRecoveryLink" class="text-primary" th:href="@{/recuperar-contrasena}">¿Olvidaste tu contraseña?</a>
+                        </div>
                         <button type="submit" class="btn btn-primary w-100 d-flex justify-content-between align-items-center mb-3 py-3">
                             <span class="font-anton tracking-wide text-md">INGRESAR AL SISTEMA</span>
                             <i class="fa-solid fa-arrow-right"></i>
                         </button>
+
+                        </fieldset>
 
                         <!-- Opción de Crear Cuenta Nueva (Faltaba en el flujo original) -->
                         <div class="text-center p-3 rounded border border-secondary bg-elevated mb-4">
@@ -101,6 +143,21 @@
                             </a>
                         </div>
                     </form>
+                    <form id="passwordRecoverySnapshot" th:action="@{/recuperar-contrasena/correo}" method="post" hidden>
+                        <input type="hidden" name="correo">
+                    </form>
+                    <script>
+                        document.getElementById('passwordRecoveryLink').addEventListener('click', event => {
+                            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                            const email = document.getElementById('username').value;
+                            if (!email) return;
+                            event.preventDefault();
+                            const snapshot = document.getElementById('passwordRecoverySnapshot');
+                            snapshot.elements.namedItem('correo').value = email;
+                            snapshot.requestSubmit();
+                        });
+                    </script>
+                    </th:block>
                 </div>
             </div>
         </main>

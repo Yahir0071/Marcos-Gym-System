@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/base :: layout(~{::title}, ~{::section})}">
+<head><title>Verificación en dos pasos - Energy Gym</title></head>
+<body><section class="client-wrapper">
+    <div th:replace="~{fragments/cliente-sidebar :: sidebar('seguridad')}"></div>
+    <div class="client-main">
+        <div th:replace="~{fragments/cliente-topbar :: topbar}"></div>
+        <main class="client-content text-light d-flex flex-column" id="main-content">
+            <article class="bg-elevated rounded border border-secondary p-3 p-md-4 m-auto w-100" style="max-width:34rem">
+                <h1 class="h3">Verificación en dos pasos</h1>
+                <p class="text-muted" th:text="${pending ? 'Paso 2 de 2: confirma el código' : 'Paso 1 de 2: confirma tu contraseña'}"></p>
+                <p th:if="${errorCodigo}" th:text="${errorCodigo}" class="alert text-light py-2 px-3"
+                   role="alert" style="background-color:#3b1420; border-color:#ff3366;"></p>
+                <form th:unless="${pending}" th:action="@{/cliente/seguridad/dos-pasos/{action}/codigo(action=${enabled ? 'desactivar' : 'activar'})}" method="post">
+                    <p>Confirma tu contraseña actual para recibir el código en el correo de tu cuenta.</p>
+                    <label for="actual" class="form-label">Contraseña actual</label>
+                    <div class="input-group mb-3">
+                        <input class="form-control" id="actual" name="actual" type="password" autocomplete="current-password" required>
+                        <button th:replace="~{fragments/password-toggle :: toggle('actual')}"></button>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Continuar</button>
+                </form>
+                <th:block th:if="${pending}">
+                    <p>Ingresa el código de 6 dígitos enviado al correo de tu cuenta. Vence en 5 minutos.</p>
+                    <form th:action="@{/cliente/seguridad/dos-pasos/{action}/confirmar(action=${enabled ? 'desactivar' : 'activar'})}" method="post">
+                        <label for="codigo" class="form-label">Código de verificación</label>
+                        <input class="form-control mb-3" id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code"
+                               pattern="[0-9]{6}" maxlength="6" required>
+                        <button class="btn btn-primary" type="submit"
+                                th:text="${enabled ? 'Desactivar verificación' : 'Activar verificación'}"></button>
+                    </form>
+                    <form th:action="@{/cliente/seguridad/dos-pasos/volver}" method="post" class="mt-3">
+                        <button class="btn btn-outline" type="submit">Volver al paso anterior</button>
+                    </form>
+                </th:block>
+                <form th:action="@{/cliente/seguridad/dos-pasos/cancelar}" method="post" class="mt-3">
+                    <button class="btn btn-outline" type="submit">Volver a Mi perfil</button>
+                </form>
+            </article>
+        </main>
+    </div>
+</section></body></html>

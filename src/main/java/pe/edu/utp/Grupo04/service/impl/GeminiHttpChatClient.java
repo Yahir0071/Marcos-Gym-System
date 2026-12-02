@@ -48,22 +48,42 @@ public class GeminiHttpChatClient implements GeminiChatClient {
 
     @Override
     public Optional<String> generarRespuesta(String systemPrompt, String contextoGym, String mensajeUsuario) {
+        return generarRespuesta(systemPrompt, contextoGym, List.of(), mensajeUsuario);
+    }
+
+    @Override
+    public Optional<String> generarRespuesta(String systemPrompt,
+                                             String contextoGym,
+                                             List<Map<String, String>> historial,
+                                             String mensajeUsuario) {
         if (!estaConfigurado()) {
             return Optional.empty();
         }
         try {
             String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+            java.util.ArrayList<Map<String, Object>> contents = new java.util.ArrayList<>();
+            if (historial != null) {
+                for (Map<String, String> turno : historial) {
+                    String role = turno.get("role");
+                    String text = turno.get("text");
+                    if (("user".equals(role) || "model".equals(role)) && text != null && !text.isBlank()) {
+                        contents.add(Map.of("role", role, "parts", List.of(Map.of("text", text))));
+                    }
+                }
+            }
+            contents.add(Map.of(
+                    "role", "user",
+                    "parts", List.of(Map.of("text", mensajeUsuario))
+            ));
+
             Map<String, Object> body = Map.of(
                     "system_instruction", Map.of(
                             "parts", List.of(Map.of("text", systemPrompt + "\n\nContexto real de Energy Gym:\n" + contextoGym))
                     ),
-                    "contents", List.of(Map.of(
-                            "role", "user",
-                            "parts", List.of(Map.of("text", mensajeUsuario))
-                    )),
+                    "contents", contents,
                     "generationConfig", Map.of(
-                            "temperature", 0.4,
-                            "maxOutputTokens", 350
+                            "temperature", 0.55,
+                            "maxOutputTokens", 750
                     )
             );
 

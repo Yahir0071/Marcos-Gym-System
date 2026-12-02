@@ -143,6 +143,7 @@ public class OrdenCompraServiceTest {
         assertEquals("PAGADO", orden.get("estadoPago"));
         assertEquals("ACTIVADA", orden.get("estadoEntrega"));
         assertEquals(119.00, ((Number) orden.get("total")).doubleValue());
+        assertEquals("4242", orden.get("cardLast4"));
 
         verify(membresiaService, times(1)).asignarPlanASocio(eq(10L), eq(2L), any(LocalDate.class),
                 eq("MENSUAL"), eq(1));
