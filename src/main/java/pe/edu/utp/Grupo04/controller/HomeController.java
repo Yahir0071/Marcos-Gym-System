@@ -44,6 +44,7 @@ public class HomeController {
     private final MembresiaService membresiaService;
     private final OrdenCompraService ordenCompraService;
     private final TransactionTemplate transacciones;
+    private final RegistrationEmailVerification emailVerification;
 
     public HomeController(PlanService planService,
                           PromocionService promocionService,
@@ -51,7 +52,8 @@ public class HomeController {
                           SocioService socioService,
                           MembresiaService membresiaService,
                           OrdenCompraService ordenCompraService,
-                          TransactionTemplate transacciones) {
+                          TransactionTemplate transacciones,
+                          RegistrationEmailVerification emailVerification) {
         this.planService = planService;
         this.promocionService = promocionService;
         this.productoService = productoService;
@@ -59,6 +61,7 @@ public class HomeController {
         this.membresiaService = membresiaService;
         this.ordenCompraService = ordenCompraService;
         this.transacciones = transacciones;
+        this.emailVerification = emailVerification;
     }
 
     @GetMapping({"/", "/inicio"})
@@ -92,7 +95,8 @@ public class HomeController {
     }
 
     @PostMapping({"/registrarse", "/registro"})
-    public String procesarRegistro(@ModelAttribute RegistroForm datos, Model model, RedirectAttributes flash) {
+    public String procesarRegistro(@ModelAttribute RegistroForm datos, Model model, RedirectAttributes flash,
+                                    HttpServletRequest request) {
         var planes = planService.listarActivos();
         Plan elegido = planes.stream().filter(p -> p.getId().toString().equals(datos.planId()))
                 .findFirst().orElse(null);
@@ -105,6 +109,7 @@ public class HomeController {
         prepararResumen(model, planValido ? elegido : null,
                 PERIODOS.contains(periodo) ? periodo : "MENSUAL", cuponValido ? cupon : "");
         preservarCampos(model, datos, metodo, comprobante);
+        model.addAttribute("correoVerificado", emailVerification.verified(request.getSession(false), texto(datos.email())));
 
         if (!planValido || !PERIODOS.contains(periodo)) {
             return volverAlRegistro(model, 1, "Selecciona un plan disponible y una duración válida.");
@@ -138,7 +143,7 @@ public class HomeController {
         }
 
         String password = datos.password();
-        if (email.length() > 120 || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+        if (!RegistrationEmailVerification.validAddress(email)) {
             return volverAlRegistro(model, 2, "Ingresa un correo válido de hasta 120 caracteres.");
         }
         if (password == null || password.strip().length() < 6 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
@@ -155,6 +160,12 @@ public class HomeController {
         if (!"true".equals(datos.aceptaTerminos())) {
             return volverAlRegistro(model, 4, "Confirma que aceptas las condiciones para completar la inscripción.");
         }
+
+        if (!emailVerification.claim(request.getSession(false), email)) {
+            model.addAttribute("correoVerificado", false);
+            return volverAlRegistro(model, 2, "Verifica tu correo antes de completar el registro.");
+        }
+        model.addAttribute("correoVerificado", false);
 
         Socio nuevo = new Socio();
         nuevo.setNombres(nombres);

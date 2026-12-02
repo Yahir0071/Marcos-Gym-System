@@ -17,6 +17,8 @@ import java.util.Optional;
 @Repository
 public interface MembresiaRepository extends JpaRepository<Membresia, Long> {
     List<Membresia> findBySocioId(Long socioId);
+
+    java.util.Optional<Membresia> findFirstBySocioIdOrderByIdDesc(Long socioId);
     List<Membresia> findByEstado(EstadoMembresia estado);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

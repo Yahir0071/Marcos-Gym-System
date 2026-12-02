@@ -49,7 +49,9 @@ public class SessionValidityFilter extends OncePerRequestFilter {
         boolean inactivo = usuario == null || !Boolean.TRUE.equals(usuario.getActivo());
         boolean rolVigente = !inactivo && auth.getAuthorities().stream()
                 .anyMatch(permiso -> permiso.getAuthority().equals("ROLE_" + usuario.getRol().name()));
-        if (rolVigente) {
+        boolean versionVigente = !(auth.getPrincipal() instanceof VersionedUserDetails principal)
+                || (!inactivo && principal.tokenVersion() == usuario.getTokenVersion());
+        if (rolVigente && versionVigente) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -66,7 +68,7 @@ public class SessionValidityFilter extends OncePerRequestFilter {
         } else if (ApiSecurityError.esApi(request)) {
             ApiSecurityError.UNAUTHORIZED.responder(response, HttpServletResponse.SC_UNAUTHORIZED);
         } else {
-            String causa = inactivo ? "inactivo" : "rol_actualizado";
+            String causa = inactivo ? "inactivo" : !rolVigente ? "rol_actualizado" : "sesion_actualizada";
             response.sendRedirect(request.getContextPath() + "/login?error=" + causa);
         }
     }

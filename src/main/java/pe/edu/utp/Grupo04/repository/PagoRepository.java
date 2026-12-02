@@ -17,6 +17,8 @@ import java.util.Optional;
 public interface PagoRepository extends JpaRepository<Pago, Long> {
     List<Pago> findByMembresiaId(Long membresiaId);
 
+    Optional<Pago> findFirstByMembresiaSocioIdAndFechaPagoIsNotNullOrderByFechaPagoDescIdDesc(Long socioId);
+
     Optional<Pago> findByReferencia(String referencia);
 
     boolean existsByMembresiaId(Long membresiaId);

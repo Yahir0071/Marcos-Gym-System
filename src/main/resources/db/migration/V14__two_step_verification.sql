@@ -1,0 +1,16 @@
+BEGIN;
+
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS two_step_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS two_step_challenges (
+    id UUID PRIMARY KEY,
+    username VARCHAR(255) NOT NULL REFERENCES usuarios(username) ON DELETE CASCADE ON UPDATE CASCADE,
+    purpose VARCHAR(32) NOT NULL,
+    digest VARCHAR(64) NOT NULL,
+    version BIGINT NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    failures INTEGER NOT NULL CHECK (failures BETWEEN 0 AND 5),
+    UNIQUE (username, purpose)
+);
+
+COMMIT;

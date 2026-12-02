@@ -185,6 +185,9 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
                     aplicarEfectos(o, socio);
                 }
                 o.setEstadoEntrega(entregaPagado(tipo));
+                if ("MEMBRESIA".equals(tipo)) {
+                    registrarPagoSimuladoMembresia(o);
+                }
             }
             case "EN_PROCESO" -> {
                 reservarStock(o);
@@ -209,9 +212,17 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
         if ("EN_PROCESO".equals(o.getEstadoPago())) {   // solo si sigue pendiente: repetir no hace nada
             aplicarEfectos(o, o.getSocio());
             o.setEstadoPago("PAGADO");
+            if ("MEMBRESIA".equals(o.getTipoConcepto())) {
+                registrarPagoSimuladoMembresia(o);
+            }
             o.setEstadoEntrega(entregaPagado(o.getTipoConcepto()));
         }
         return aMapa(o);
+    }
+
+    private static void registrarPagoSimuladoMembresia(Orden orden) {
+        orden.setFechaConfirmacionPago(java.time.LocalDateTime.now(TarifaInscripcion.ZONA_LIMA));
+        orden.setCardLast4("4242");
     }
 
     @Override
