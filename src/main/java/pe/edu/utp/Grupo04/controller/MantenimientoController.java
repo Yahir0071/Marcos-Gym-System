@@ -11,8 +11,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.edu.utp.Grupo04.dto.MantenimientoDTO;
 import pe.edu.utp.Grupo04.model.Mantenimiento;
 import pe.edu.utp.Grupo04.model.enums.EstadoEquipo;
+import pe.edu.utp.Grupo04.model.enums.EstadoMantenimiento;
 import pe.edu.utp.Grupo04.service.EquipoService;
 import pe.edu.utp.Grupo04.service.MantenimientoService;
+
+import java.util.stream.Collectors;
 
 @Controller
 public class MantenimientoController {
@@ -30,9 +33,20 @@ public class MantenimientoController {
     // LISTAR MANTENIMIENTOS
     @GetMapping("/admin/mantenimientos")
     public String mantenimientosAdmin(Model model) {
-        model.addAttribute("mantenimientos",
-                mantenimientoService.listarTodos());
-        model.addAttribute("equipos", equipoService.listarTodos());
+        var abiertas = mantenimientoService.listarTodos().stream()
+                .filter(m -> m.getEstado() != EstadoMantenimiento.COMPLETADO)
+                .toList();
+        var equiposConIntervencionAbierta = abiertas.stream()
+                .map(m -> m.getEquipo().getId())
+                .collect(Collectors.toSet());
+        var equipos = equipoService.listarTodos();
+
+        model.addAttribute("mantenimientos", abiertas);
+        model.addAttribute("equipos", equipos);
+        model.addAttribute("equiposPorAtender", equipos.stream()
+                .filter(equipo -> equipo.getEstado() == EstadoEquipo.FUERA_DE_SERVICIO)
+                .filter(equipo -> !equiposConIntervencionAbierta.contains(equipo.getId()))
+                .toList());
 
         return "admin/mantenimientos";
     }
@@ -148,13 +162,12 @@ public class MantenimientoController {
             @RequestParam(required = false) Long equipoId,
             Model model) {
 
-        if (equipoId != null) {
-            model.addAttribute("mantenimientos",
-                    mantenimientoService.listarPorEquipoId(equipoId));
-        } else {
-            model.addAttribute("mantenimientos",
-                    mantenimientoService.listarTodos());
-        }
+        var intervenciones = equipoId == null
+                ? mantenimientoService.listarTodos()
+                : mantenimientoService.listarPorEquipoId(equipoId);
+        model.addAttribute("mantenimientos", intervenciones.stream()
+                .filter(m -> m.getEstado() == EstadoMantenimiento.COMPLETADO)
+                .toList());
 
         model.addAttribute("equipos", equipoService.listarTodos());
 

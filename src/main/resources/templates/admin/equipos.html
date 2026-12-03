@@ -5,16 +5,15 @@
 <main class="admin-page" id="main-content">
     <div class="page-header">
         <div>
-            <small class="subtitle">ADMINISTRA LOS EQUIPOS DEL GIMNASIO</small>
-            <h1>EQUIPOS</h1>
-            <p>INVENTARIO DE MÁQUINAS, PESAS Y EQUIPOS BIOMECÁNICOS</p>
+            <h1>Equipos</h1>
+            <p>Consulta el inventario y actualiza qué equipos están disponibles para su uso.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a th:href="@{/admin/mantenimientos}" class="btn btn-outline">IR A MANTENIMIENTO</a>
-            <a th:href="@{/admin/reporte-mantenimiento}" class="btn btn-outline">VER REPORTE TÉCNICO</a>
             <button type="button" class="btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoEquipo">+ REGISTRAR EQUIPO</button>
         </div>
     </div>
+
+    <nav th:replace="~{admin/equipment-navigation :: navigation('equipos')}"></nav>
 
     <!-- Flash Messages -->
     <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show bg-dark text-success border border-success mb-4" role="alert">
@@ -51,7 +50,7 @@
                 <th>CÓDIGO</th>
                 <th>NOMBRE</th>
                 <th>ESTADO ACTUAL</th>
-                <th>DISPONIBILIDAD</th>
+                <th>CAMBIAR DISPONIBILIDAD</th>
                 <th>ACCIONES</th>
             </tr>
             </thead>
@@ -83,12 +82,17 @@
                     </form>
                 </td>
                 <td>
-                    <button type="button" class="btn-table-action btn-edit-equipo"
-                            th:data-id="${equipo.id}"
-                            th:data-codigo="${equipo.codigo}"
-                            th:data-nombre="${equipo.nombre}"
-                            th:data-estado="${equipo.estado != null ? equipo.estado.name() : 'OPERATIVO'}"
-                            data-bs-toggle="modal" data-bs-target="#modalNuevoEquipo">EDITAR</button>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/admin/reporte-mantenimiento(equipoId=${equipo.id})} + '#historial-equipo'"
+                           th:attr="aria-label=${'Ver historial de ' + equipo.nombre + ' (' + equipo.codigo + ')'}"
+                           class="btn-table-action">VER HISTORIAL</a>
+                        <button type="button" class="btn-table-action btn-edit-equipo"
+                                th:data-id="${equipo.id}"
+                                th:data-codigo="${equipo.codigo}"
+                                th:data-nombre="${equipo.nombre}"
+                                th:data-estado="${equipo.estado != null ? equipo.estado.name() : 'OPERATIVO'}"
+                                data-bs-toggle="modal" data-bs-target="#modalNuevoEquipo">EDITAR</button>
+                    </div>
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(equipos)}">

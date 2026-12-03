@@ -1,0 +1,23 @@
+<nav xmlns:th="http://www.thymeleaf.org" th:fragment="navigation(current)"
+     class="equipment-navigation mb-4 d-print-none" aria-label="Gestión de equipos">
+    <ul>
+        <li>
+            <a th:href="@{/admin/equipos}" th:attr="aria-current=${current == 'equipos' ? 'page' : null}">
+                <strong>Equipos</strong>
+                <span>Inventario y disponibilidad</span>
+            </a>
+        </li>
+        <li>
+            <a th:href="@{/admin/mantenimientos}" th:attr="aria-current=${current == 'mantenimiento' ? 'page' : null}">
+                <strong>Mantenimiento</strong>
+                <span>Registro y seguimiento de intervenciones</span>
+            </a>
+        </li>
+        <li>
+            <a th:href="@{/admin/reporte-mantenimiento}" th:attr="aria-current=${current == 'reporte' ? 'page' : null}">
+                <strong>Reporte técnico</strong>
+                <span>Resumen de estados e historial por equipo</span>
+            </a>
+        </li>
+    </ul>
+</nav>

@@ -588,6 +588,59 @@ video {
     padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--border-color);
 }
+.equipment-navigation ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.equipment-navigation li {
+    flex: 1 1 13rem;
+    min-inline-size: 0;
+    display: flex;
+}
+
+.equipment-navigation a {
+    display: grid;
+    align-content: start;
+    gap: 0.15rem;
+    inline-size: 100%;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.35rem;
+    background: var(--bg-card);
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.equipment-navigation a span {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.equipment-navigation a[aria-current="page"] {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.equipment-navigation a[aria-current="page"] strong,
+.equipment-navigation a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.equipment-navigation a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+#historial-equipo {
+    scroll-margin-block-start: var(--navbar-height);
+}
+
 .page-header .subtitle {
     display: block;
     font-size: 0.72rem;

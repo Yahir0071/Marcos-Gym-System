@@ -14,14 +14,20 @@ import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import pe.edu.utp.Grupo04.model.Equipo;
+import pe.edu.utp.Grupo04.model.Mantenimiento;
 import pe.edu.utp.Grupo04.model.Membresia;
 import pe.edu.utp.Grupo04.model.Plan;
 import pe.edu.utp.Grupo04.model.RegistroAfluencia;
 import pe.edu.utp.Grupo04.model.Socio;
 import pe.edu.utp.Grupo04.model.Usuario;
+import pe.edu.utp.Grupo04.model.enums.EstadoEquipo;
+import pe.edu.utp.Grupo04.model.enums.EstadoMantenimiento;
 import pe.edu.utp.Grupo04.model.enums.EstadoMembresia;
 import pe.edu.utp.Grupo04.model.enums.FranjaHoraria;
 import pe.edu.utp.Grupo04.model.enums.Rol;
+import pe.edu.utp.Grupo04.repository.EquipoRepository;
+import pe.edu.utp.Grupo04.repository.MantenimientoRepository;
 import pe.edu.utp.Grupo04.repository.MembresiaRepository;
 import pe.edu.utp.Grupo04.repository.PagoRepository;
 import pe.edu.utp.Grupo04.repository.PlanRepository;
@@ -73,6 +79,95 @@ public class InterfazRolesYSeguridadViewTest {
     private SolicitudCongelamientoRepository congelamientoRepository;
     @Autowired
     private ProductoRepository productoRepository;
+
+    @Test
+    void flujoDeEquiposIdentificaLaPaginaActualYConservaLasAccionesPrincipales() throws Exception {
+        var admin = sessionWithRole("admin-equipos", "ADMINISTRACION");
+        var urls = List.of("/admin/equipos", "/admin/mantenimientos", "/admin/reporte-mantenimiento");
+        var actions = List.of("data-bs-target=\"#modalNuevoEquipo\"",
+                "data-bs-target=\"#modalRegistrarMantenimiento\"", "onclick=\"window.print()\"");
+        for (int page = 0; page < urls.size(); page++) {
+            var html = mockMvc.perform(get(urls.get(page)).session(admin))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(actions.get(page))))
+                    .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            var nav = java.util.regex.Pattern.compile("<nav[^>]*aria-label=\"Gestión de equipos\"[^>]*>(.*?)</nav>",
+                    java.util.regex.Pattern.DOTALL).matcher(html);
+            org.junit.jupiter.api.Assertions.assertTrue(nav.find(), "Falta navegación en " + urls.get(page));
+            for (int link = 0; link < urls.size(); link++) {
+                var anchor = java.util.regex.Pattern.compile("<a\\b[^>]*href=\"" + urls.get(link) + "\"[^>]*>")
+                        .matcher(nav.group(1));
+                org.junit.jupiter.api.Assertions.assertTrue(anchor.find(), "Falta enlace a " + urls.get(link));
+                assertEquals(page == link, anchor.group().contains("aria-current=\"page\""));
+            }
+        }
+    }
+
+    @Autowired
+    private EquipoRepository equipoRepository;
+    @Autowired
+    private MantenimientoRepository mantenimientoRepository;
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void mantenimientoSeparaEquiposPorAtenderDeIntervencionesAbiertasYDelHistorial() throws Exception {
+        var admin = sessionWithRole("admin-equipos", "ADMINISTRACION");
+        var pendiente = equipoRepository.save(new Equipo(null, "Remo detenido", "EQ-FLUJO-01", EstadoEquipo.FUERA_DE_SERVICIO));
+        var activo = equipoRepository.save(new Equipo(null, "Banco en revisión", "EQ-FLUJO-02", EstadoEquipo.FUERA_DE_SERVICIO));
+        var operativo = equipoRepository.save(new Equipo(null, "Bicicleta operativa", "EQ-FLUJO-03", EstadoEquipo.OPERATIVO));
+        var fecha = LocalDate.now();
+        var cerrada = mantenimientoRepository.save(new Mantenimiento(null, pendiente, fecha,
+                "Correctivo", "Trabajo correctivo cerrado", null, EstadoMantenimiento.COMPLETADO, fecha));
+        var enProceso = mantenimientoRepository.save(new Mantenimiento(null, activo, fecha,
+                "Correctivo", "Trabajo correctivo abierto", null, EstadoMantenimiento.EN_PROCESO, null));
+        var programada = mantenimientoRepository.save(new Mantenimiento(null, operativo, fecha,
+                "Preventivo", "Revisión preventiva programada", null, EstadoMantenimiento.PROGRAMADO, null));
+        mantenimientoRepository.save(new Mantenimiento(null, pendiente, fecha,
+                "Preventivo", "Revisión histórica aún abierta", null, EstadoMantenimiento.PROGRAMADO, null));
+        var sinAbierta = equipoRepository.save(new Equipo(null, "Elíptica detenida", "EQ-FLUJO-04", EstadoEquipo.FUERA_DE_SERVICIO));
+        mantenimientoRepository.save(new Mantenimiento(null, sinAbierta, fecha,
+                "Correctivo", "Cierre sin retorno al servicio", null, EstadoMantenimiento.COMPLETADO, fecha));
+
+        var html = mockMvc.perform(get("/admin/mantenimientos").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trabajo correctivo abierto")))
+                .andExpect(content().string(containsString("Revisión preventiva programada")))
+                .andExpect(content().string(containsString("/admin/mantenimientos/" + enProceso.getId() + "/finalizar")))
+                .andExpect(content().string(containsString("/admin/mantenimientos/" + programada.getId() + "/editar")))
+                .andExpect(content().string(not(containsString("Trabajo correctivo cerrado"))))
+                .andExpect(content().string(not(containsString("Cierre sin retorno al servicio"))))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var porAtender = java.util.regex.Pattern.compile("<section id=\"equipos-por-atender\"[^>]*>(.*?)</section>",
+                java.util.regex.Pattern.DOTALL).matcher(html);
+        org.junit.jupiter.api.Assertions.assertTrue(porAtender.find(), "Falta la sección Por atender");
+        var cola = porAtender.group(1);
+        org.junit.jupiter.api.Assertions.assertTrue(cola.contains(sinAbierta.getCodigo()));
+        org.junit.jupiter.api.Assertions.assertFalse(cola.contains(activo.getCodigo()));
+        org.junit.jupiter.api.Assertions.assertFalse(cola.contains(pendiente.getCodigo()));
+        org.junit.jupiter.api.Assertions.assertFalse(cola.contains(operativo.getCodigo()));
+        mockMvc.perform(get("/admin/reporte-mantenimiento").param("equipoId", cerrada.getEquipo().getId().toString()).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trabajo correctivo cerrado")))
+                .andExpect(content().string(not(containsString("Revisión histórica aún abierta"))));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void inventarioAbreElHistorialDelEquipoEnElReporte() throws Exception {
+        var admin = sessionWithRole("admin-equipos", "ADMINISTRACION");
+        var equipo = equipoRepository.save(new Equipo(null, "Remo de prueba", "EQ-TEST-FLUJO", EstadoEquipo.OPERATIVO));
+        var report = "/admin/reporte-mantenimiento";
+        mockMvc.perform(get("/admin/equipos").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + report + "?equipoId=" + equipo.getId() + "#historial-equipo\"")));
+        mockMvc.perform(get(report).param("equipoId", equipo.getId().toString()).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"historial-equipo\"")))
+                .andExpect(content().string(containsString("href=\"" + report + "\" class=\"btn btn-outline\">VER REPORTE GENERAL")));
+        mockMvc.perform(get(report).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("id=\"historial-equipo\""))));
+    }
 
     @Test
     void guardadoYCatalogoResuelvenNombresDeArchivosYUrls() throws Exception {

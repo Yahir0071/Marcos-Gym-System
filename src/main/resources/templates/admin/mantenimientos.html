@@ -8,12 +8,10 @@
 <main class="admin-page" id="main-content">
     <div class="page-header">
         <div>
-            <small class="subtitle">REGISTRA INTERVENCIONES Y DA SEGUIMIENTO</small>
-            <h1>HISTORIAL DE MANTENIMIENTO</h1>
-            <p>CONSULTA EL ESTADO Y LAS INTERVENCIONES TÉCNICAS DE LOS EQUIPOS</p>
+            <h1>Mantenimiento</h1>
+            <p>Registra, actualiza y finaliza las intervenciones de los equipos.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a th:href="@{/admin/reporte-mantenimiento}" class="btn btn-outline">VER REPORTE</a>
             <button type="button" class="btn-primary"
                     data-bs-toggle="modal"
                     data-bs-target="#modalRegistrarMantenimiento">
@@ -21,6 +19,8 @@
             </button>
         </div>
     </div>
+
+    <nav th:replace="~{admin/equipment-navigation :: navigation('mantenimiento')}"></nav>
 
     <!-- Flash Messages -->
     <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show bg-dark text-success border border-success mb-4" role="alert">
@@ -31,6 +31,34 @@
         <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i> <span th:text="${mensajeError}"></span>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
     </div>
+
+    <section id="equipos-por-atender" class="mb-4" aria-labelledby="titulo-por-atender">
+        <h2 id="titulo-por-atender" class="h4">Por atender</h2>
+        <p class="text-muted">Equipos fuera de servicio sin una intervención abierta. Usá «Registrar intervención» para iniciar el seguimiento.</p>
+        <p th:if="${#lists.isEmpty(equiposPorAtender)}">No hay equipos por atender.</p>
+        <div th:unless="${#lists.isEmpty(equiposPorAtender)}" class="table-container"
+             tabindex="0" role="region" aria-labelledby="titulo-por-atender">
+            <table class="custom-table">
+                <thead>
+                <tr>
+                    <th scope="col">CÓDIGO</th>
+                    <th scope="col">EQUIPO</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="equipo : ${equiposPorAtender}">
+                    <td class="code-cell" th:text="${equipo.codigo}">EQP-001</td>
+                    <td class="fw-bold" th:text="${equipo.nombre}">Equipo</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <h2 class="h4" id="titulo-en-curso">En curso</h2>
+    <p class="text-muted">Intervenciones programadas o en proceso. Consultá las completadas en
+        <a th:href="@{/admin/reporte-mantenimiento}">Reporte técnico</a>.
+    </p>
 
     <!-- Filtros -->
     <div class="filters-bar">
@@ -51,7 +79,7 @@
     </div>
 
     <!-- Tabla de mantenimientos -->
-    <div class="table-container">
+    <div class="table-container" tabindex="0" role="region" aria-labelledby="titulo-en-curso">
         <table class="custom-table filterable-table" id="tablaMantenimientos">
             <thead>
             <tr>
@@ -103,32 +131,22 @@
                           class="badge bg-warning text-dark">
                         EN PROCESO
                     </span>
-                    <span th:if="${m.estado != null and m.estado.name() == 'COMPLETADO'}"
-                          class="badge bg-success">
-                        COMPLETADO
-                    </span>
                     <span th:if="${m.estado == null}" class="text-muted">
                         SIN ESTADO
                     </span>
 
-                    <small class="d-block text-muted mt-1"
-                           th:if="${m.fechaCierre != null}"
-                           th:text="'Cierre: ' + ${#temporals.format(m.fechaCierre, 'dd/MM/yyyy')}">
-                    </small>
                 </td>
 
                 <!-- Acciones -->
                 <td>
                     <div class="d-flex flex-wrap gap-1">
                         <button type="button" class="btn-table-action"
-                                th:if="${m.estado == null or m.estado.name() != 'COMPLETADO'}"
                                 data-bs-toggle="modal"
                                 th:attr="data-bs-target='#modalEditar' + ${m.id}">
                             EDITAR
                         </button>
 
-                        <form th:if="${m.estado == null or m.estado.name() != 'COMPLETADO'}"
-                              th:action="@{/admin/mantenimientos/{id}/finalizar(id=${m.id})}"
+                        <form th:action="@{/admin/mantenimientos/{id}/finalizar(id=${m.id})}"
                               method="post"
                               onsubmit="return confirm('¿Deseas finalizar esta intervención?');">
                             <button type="submit" class="btn-table-action">
@@ -149,7 +167,7 @@
 
             <tr th:if="${#lists.isEmpty(mantenimientos)}">
                 <td colspan="8" class="text-center text-muted py-4">
-                    No se han registrado intervenciones de mantenimiento.
+                    No hay intervenciones abiertas.
                 </td>
             </tr>
             </tbody>
