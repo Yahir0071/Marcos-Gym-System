@@ -164,6 +164,16 @@
                         <span th:text="${mensajeError}"></span>
                     </div>
 
+                    <!-- Resumen claro de campos obligatorios faltantes en la fase actual -->
+                    <div id="wizardValidationSummary" role="alert" tabindex="-1"
+                         class="alert alert-danger py-2 px-3 text-xs mb-3 d-none">
+                        <div class="d-flex align-items-center gap-2 fw-bold mb-1">
+                            <i class="fa-solid fa-circle-exclamation flex-shrink-0" aria-hidden="true"></i>
+                            <span>Para continuar, corrige o completa los campos obligatorios:</span>
+                        </div>
+                        <ul id="wizardValidationList" class="mb-0 ps-3"></ul>
+                    </div>
+
                     <form th:action="@{/registrarse}" method="post" id="enrollmentWizardForm" novalidate
                           class="register-phase-card p-3 p-sm-4"
                           th:attr="data-paso-error=${pasoError},
@@ -342,10 +352,13 @@
                             <!-- Teléfono, Género y Fecha de Nacimiento -->
                             <div class="row g-3 mb-4">
                                 <div class="col-md-4">
-                                    <label for="telefono" class="form-label text-xs">TELÉFONO (WHATSAPP)</label>
+                                    <label for="telefono" class="form-label text-xs">CELULAR (WHATSAPP) *</label>
                                     <input type="tel" class="form-control" id="telefono" name="telefono"
-                                           th:value="${telefono}" placeholder="987654321"
-                                           inputmode="numeric" maxlength="9" pattern="[0-9]{9}" autocomplete="tel">
+                                           th:value="${telefono}" placeholder="Ej. 987654321"
+                                           inputmode="numeric" maxlength="9" pattern="9[0-9]{8}"
+                                           title="Debe tener 9 dígitos y comenzar con 9 (ej. 987654321)"
+                                           autocomplete="tel" required>
+                                    <small class="text-muted text-2xs d-block mt-1">9 dígitos y comienza con 9.</small>
                                 </div>
                                 <div class="col-md-4">
                                     <label for="genero" class="form-label text-xs">GÉNERO</label>
@@ -358,9 +371,10 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="fechaNacimiento" class="form-label text-xs">FECHA DE NACIMIENTO</label>
+                                    <label for="fechaNacimiento" class="form-label text-xs">FECHA DE NACIMIENTO *</label>
                                     <input type="date" class="form-control" id="fechaNacimiento" name="fechaNacimiento"
-                                           th:value="${fechaNacimiento}" th:max="${fechaNacimientoMax}">
+                                           th:value="${fechaNacimiento}" th:max="${fechaNacimientoMax}" required>
+                                    <small class="text-muted text-2xs d-block mt-1">Solo mayores de 18 años.</small>
                                 </div>
                             </div>
 
@@ -540,12 +554,14 @@
                                         <label for="rucFactura" class="form-label text-xs">NÚMERO DE RUC (11 DÍGITOS) *</label>
                                         <div class="input-group">
                                             <input type="text" class="form-control" id="rucFactura" name="rucFactura"
-                                                   th:value="${rucFactura}" inputmode="numeric" pattern="[0-9]{11}"
+                                                   th:value="${rucFactura}" inputmode="numeric" pattern="(10|15|16|17|20)[0-9]{9}"
+                                                   title="Debe tener 11 dígitos y comenzar con 10 o 20 (ej. 20601234567)"
                                                    placeholder="20601234567" maxlength="11" aria-describedby="rucLookupStatus">
                                             <button type="button" class="btn btn-outline px-3 font-anton text-xs" id="btnValidarRuc">
                                                 VALIDAR RUC
                                             </button>
                                         </div>
+                                        <small class="text-muted text-2xs d-block mt-1">11 dígitos y comienza con 10 o 20.</small>
                                         <div id="rucLookupStatus" class="lookup-status-box d-none mt-2" role="status" aria-live="polite"></div>
                                     </div>
                                     <div class="col-md-6" id="boxRazonSocial">
@@ -812,10 +828,14 @@
                     });
                     const data = await res.json().catch(() => null);
                     if (res.ok && data && data.encontrado) {
-                        if (data.nombres) element("nombres").value = data.nombres;
-                        if (data.apellidos) element("apellidos").value = data.apellidos;
-                        element("nombres").setCustomValidity("");
-                        element("apellidos").setCustomValidity("");
+                        if (data.nombres) {
+                            element("nombres").value = data.nombres;
+                            element("nombres").dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                        if (data.apellidos) {
+                            element("apellidos").value = data.apellidos;
+                            element("apellidos").dispatchEvent(new Event("input", { bubbles: true }));
+                        }
                         mostrarEstadoLookup(
                             dniStatus,
                             data.mensaje || "Datos validados con RENIEC. Puedes editarlos si necesitas corregir algo.",
@@ -991,34 +1011,158 @@
                 actualizarCorreo();
             });
 
-            const mensajes = {
-                nombres: "Ingresa tus nombres.",
-                apellidos: "Ingresa tus apellidos.",
-                dni: "Ingresa un DNI de 8 dígitos.",
-                telefono: "Ingresa un teléfono de 9 dígitos.",
-                fechaNacimiento: "Ingresa una fecha de nacimiento válida.",
-                email: "Ingresa un correo electrónico válido.",
-                password: "Usa una contraseña de al menos 6 caracteres y hasta 72 bytes.",
-                confirmPassword: "Confirma la contraseña. Ambos campos deben coincidir.",
-                rucFactura: "Ingresa un RUC de 11 dígitos.",
-                razonSocialFactura: "Ingresa la razón social.",
-                termsCheck: "Acepta las condiciones para completar la inscripción."
-            };
+            const summaryBox = element("wizardValidationSummary");
+            const summaryList = element("wizardValidationList");
+
+            function limpiarResumenErrores() {
+                summaryBox.classList.add("d-none");
+                summaryList.innerHTML = "";
+            }
+
+            function mostrarResumenErrores(errores) {
+                summaryList.innerHTML = "";
+                errores.forEach(msg => {
+                    const li = document.createElement("li");
+                    li.textContent = msg;
+                    summaryList.appendChild(li);
+                });
+                summaryBox.classList.toggle("d-none", errores.length === 0);
+            }
+
+            function calcularEdad(fechaIso) {
+                const partes = fechaIso.split("-").map(Number);
+                if (partes.length !== 3 || partes.some(Number.isNaN)) return null;
+                const [anio, mes, dia] = partes;
+                const hoyPartes = (summary.dataset.fecha || new Date().toISOString().slice(0, 10)).split("-").map(Number);
+                const [hAnio, hMes, hDia] = hoyPartes;
+                let edad = hAnio - anio;
+                if (hMes < mes || (hMes === mes && hDia < dia)) edad--;
+                return edad;
+            }
 
             function validarCampo(campo) {
                 campo.setCustomValidity("");
+                if (campo.disabled) return true;
                 const texto = campo.value.trim();
-                if (["nombres", "apellidos", "razonSocialFactura"].includes(campo.id) && !texto) {
-                    campo.setCustomValidity(mensajes[campo.id]);
-                } else if (campo.id === "password"
-                           && (texto.length < 6 || new TextEncoder().encode(campo.value).length > 72)) {
-                    campo.setCustomValidity(mensajes.password);
-                } else if (campo.id === "confirmPassword" && campo.value !== element("password").value) {
-                    campo.setCustomValidity(mensajes.confirmPassword);
-                } else if (campo.id === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) {
-                    campo.setCustomValidity(mensajes.email);
-                } else if (!campo.validity.valid && mensajes[campo.id]) {
-                    campo.setCustomValidity(mensajes[campo.id]);
+
+                switch (campo.id) {
+                    case "dni":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu DNI (obligatorio, 8 dígitos numéricos).");
+                        } else if (!/^[0-9]+$/.test(texto)) {
+                            campo.setCustomValidity("El DNI solo debe contener números (8 dígitos).");
+                        } else if (texto.length < 8) {
+                            const faltan = 8 - texto.length;
+                            campo.setCustomValidity(`El DNI debe tener 8 dígitos (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (texto.length !== 8) {
+                            campo.setCustomValidity("El DNI debe tener exactamente 8 dígitos.");
+                        }
+                        break;
+
+                    case "nombres":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tus nombres completos (obligatorio).");
+                        } else if (texto.length < 2) {
+                            campo.setCustomValidity("Ingresa tus nombres completos (mínimo 2 caracteres).");
+                        } else if (/[0-9]/.test(texto)) {
+                            campo.setCustomValidity("Los nombres no deben contener números.");
+                        }
+                        break;
+
+                    case "apellidos":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tus apellidos completos (obligatorio).");
+                        } else if (texto.length < 2) {
+                            campo.setCustomValidity("Ingresa tus apellidos completos (mínimo 2 caracteres).");
+                        } else if (/[0-9]/.test(texto)) {
+                            campo.setCustomValidity("Los apellidos no deben contener números.");
+                        }
+                        break;
+
+                    case "telefono":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu número de celular (obligatorio: 9 dígitos y comienza con 9).");
+                        } else if (!texto.startsWith("9")) {
+                            campo.setCustomValidity("El número de celular debe comenzar con 9 (ej. 987654321).");
+                        } else if (texto.length < 9) {
+                            const faltan = 9 - texto.length;
+                            campo.setCustomValidity(`El celular debe tener 9 dígitos y comenzar con 9 (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (!/^9[0-9]{8}$/.test(texto)) {
+                            campo.setCustomValidity("Ingresa un celular válido de 9 dígitos que comience con 9 (ej. 987654321).");
+                        }
+                        break;
+
+                    case "fechaNacimiento":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu fecha de nacimiento (obligatorio, debes ser mayor de 18 años).");
+                        } else {
+                            const edad = calcularEdad(texto);
+                            if (edad === null || edad < 0 || edad > 120) {
+                                campo.setCustomValidity("Ingresa una fecha de nacimiento válida.");
+                            } else if (edad < 18) {
+                                campo.setCustomValidity(`Debes ser mayor de edad (mínimo 18 años) para inscribirte (tienes ${edad} años).`);
+                            }
+                        }
+                        break;
+
+                    case "email":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu correo electrónico (obligatorio, ej. nombre@correo.com).");
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) {
+                            campo.setCustomValidity("Ingresa un correo electrónico válido (ej. nombre@correo.com).");
+                        }
+                        break;
+
+                    case "password":
+                        if (!campo.value) {
+                            campo.setCustomValidity("Falta crear una contraseña (obligatorio, mínimo 6 caracteres).");
+                        } else if (texto.length < 6) {
+                            const faltan = 6 - texto.length;
+                            campo.setCustomValidity(`La contraseña debe tener al menos 6 caracteres (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (new TextEncoder().encode(campo.value).length > 72) {
+                            campo.setCustomValidity("La contraseña no puede superar los 72 caracteres.");
+                        }
+                        break;
+
+                    case "confirmPassword":
+                        if (!campo.value) {
+                            campo.setCustomValidity("Falta confirmar tu contraseña (obligatorio).");
+                        } else if (campo.value !== element("password").value) {
+                            campo.setCustomValidity("Las contraseñas no coinciden. Escribe exactamente la misma contraseña.");
+                        }
+                        break;
+
+                    case "rucFactura":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar el RUC (obligatorio: 11 dígitos, comienza con 10 o 20).");
+                        } else if (texto.length >= 2 && !/^(10|15|16|17|20)/.test(texto)) {
+                            campo.setCustomValidity("El RUC debe comenzar con 10 o 20 (ej. 20601234567).");
+                        } else if (texto.length < 11) {
+                            const faltan = 11 - texto.length;
+                            campo.setCustomValidity(`El RUC debe tener 11 dígitos y comenzar con 10 o 20 (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (!/^(10|15|16|17|20)[0-9]{9}$/.test(texto)) {
+                            campo.setCustomValidity("Ingresa un RUC válido de 11 dígitos que comience con 10 o 20.");
+                        }
+                        break;
+
+                    case "razonSocialFactura":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar la razón social de la empresa (obligatorio).");
+                        } else if (texto.length < 2) {
+                            campo.setCustomValidity("Ingresa una razón social válida (mínimo 2 caracteres).");
+                        }
+                        break;
+
+                    case "termsCheck":
+                        if (!campo.checked) {
+                            campo.setCustomValidity("Falta aceptar los términos y condiciones (obligatorio para finalizar).");
+                        }
+                        break;
+
+                    default:
+                        if (!campo.validity.valid) {
+                            campo.setCustomValidity("Completa este campo obligatorio.");
+                        }
                 }
                 return campo.validity.valid;
             }
@@ -1099,6 +1243,7 @@
             function mostrarPaso(paso, enfocar = true) {
                 pasoActual = paso;
                 maxPasoAlcanzado = Math.max(maxPasoAlcanzado, paso);
+                limpiarResumenErrores();
                 for (let i = 1; i <= 4; i++) {
                     element("wizardStep" + i).classList.toggle("d-none", i !== paso);
                     const btn = stepButtons[i - 1];
@@ -1120,25 +1265,53 @@
                 }
             }
 
-            function validarPaso(paso) {
+            function recolectarErroresPaso(paso) {
                 if (paso === 1) {
-                    if (!fieldPlanId.value || !periodos[fieldPeriodo.value]) {
-                        mostrarPaso(1, false);
-                        return false;
+                    const errores = [];
+                    if (!fieldPlanId.value) errores.push("Falta seleccionar un plan de membresía.");
+                    if (!periodos[fieldPeriodo.value]) errores.push("Falta seleccionar la duración (1, 3 o 12 meses).");
+                    return { invalidos: [], errores, faltaVerificarCorreo: false };
+                }
+                const campos = [...element("wizardStep" + paso).querySelectorAll("input, select")]
+                    .filter(campo => campo.willValidate && campo.id !== "correoCodigo");
+                const invalidos = [];
+                const errores = [];
+                campos.forEach(campo => {
+                    if (!validarCampo(campo)) {
+                        invalidos.push(campo);
+                        errores.push(campo.validationMessage);
                     }
+                });
+                const faltaVerificarCorreo = paso === 3
+                    && Boolean(inputCorreo.value.trim())
+                    && inputCorreo.validity.valid
+                    && correoVerificado !== inputCorreo.value.trim();
+                if (faltaVerificarCorreo) {
+                    errores.push("Falta verificar tu correo con el código de 6 dígitos.");
+                }
+                return { invalidos, errores, faltaVerificarCorreo };
+            }
+
+            function validarPaso(paso) {
+                const { invalidos, errores, faltaVerificarCorreo } = recolectarErroresPaso(paso);
+                if (errores.length === 0) {
+                    limpiarResumenErrores();
                     return true;
                 }
-                const campos = [...element("wizardStep" + paso).querySelectorAll("input, select")];
-                const invalido = campos.find(campo => campo.willValidate && !validarCampo(campo));
-                if (!invalido) {
-                    if (paso !== 3 || correoVerificado === inputCorreo.value.trim()) return true;
-                    mostrarPaso(3, false);
-                    publicarEstado("Verifica tu correo antes de completar el registro.", true);
-                    (codigoCorreo.disabled ? enviarCorreo : codigoCorreo).focus();
-                    return false;
+                if (pasoActual !== paso) mostrarPaso(paso, false);
+                mostrarResumenErrores(errores);
+                invalidos.forEach(campo => campo.checkValidity());
+                if (faltaVerificarCorreo) {
+                    publicarEstado("Falta verificar tu correo con el código de 6 dígitos antes de continuar.", true);
                 }
-                mostrarPaso(paso, false);
-                invalido.reportValidity();
+                if (invalidos.length > 0) {
+                    invalidos[0].focus();
+                } else if (faltaVerificarCorreo) {
+                    (codigoCorreo.disabled ? enviarCorreo : codigoCorreo).focus();
+                } else {
+                    summaryBox.focus();
+                }
+                summaryBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 return false;
             }
 
@@ -1156,9 +1329,33 @@
                 });
             });
 
-            form.querySelectorAll("input, select").forEach(campo =>
-                campo.addEventListener("input", () => campo.setCustomValidity(""))
-            );
+            function actualizarValidacionEnVivo(campo) {
+                if (campo.id === "correoCodigo") return;
+                const valido = validarCampo(campo);
+                if (!valido && campo.hasAttribute("data-inline-invalid")) {
+                    campo.checkValidity();
+                }
+                if (campo.id === "password" && element("confirmPassword").value) {
+                    const confirmCampo = element("confirmPassword");
+                    const confirmValido = validarCampo(confirmCampo);
+                    if (!confirmValido && confirmCampo.hasAttribute("data-inline-invalid")) {
+                        confirmCampo.checkValidity();
+                    }
+                }
+                if (!summaryBox.classList.contains("d-none")) {
+                    const { errores } = recolectarErroresPaso(pasoActual);
+                    mostrarResumenErrores(errores);
+                }
+            }
+
+            form.querySelectorAll("input, select").forEach(campo => {
+                campo.addEventListener("input", () => actualizarValidacionEnVivo(campo));
+                campo.addEventListener("change", () => actualizarValidacionEnVivo(campo));
+                campo.addEventListener("blur", () => {
+                    if (campo.id === "correoCodigo" || !campo.willValidate) return;
+                    if (!validarCampo(campo)) campo.checkValidity();
+                });
+            });
 
             for (let paso = 1; paso <= 3; paso++) {
                 element("btnNextToStep" + (paso + 1)).addEventListener("click", () => {

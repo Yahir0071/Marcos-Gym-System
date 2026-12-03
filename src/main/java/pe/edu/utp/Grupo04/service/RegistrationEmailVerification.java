@@ -1,11 +1,14 @@
 package pe.edu.utp.Grupo04.service;
 
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.WebUtils;
 
@@ -72,14 +75,26 @@ public class RegistrationEmailVerification {
             session.setAttribute(THROTTLE, now.plus(RESEND));
             String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
             UUID id = UUID.randomUUID();
-            var message = new SimpleMailMessage();
-            message.setFrom(from);
-            message.setTo(email);
-            message.setSubject("Energy Gym - Verifica tu correo");
-            message.setText("Tu código de registro es: " + code + ". Vence en 5 minutos. Si no lo solicitaste, ignora este correo.");
+            String plainText = "Tu código de registro en Energy Gym es: " + code
+                    + ". Vence en 5 minutos. Si no lo solicitaste, ignora este correo.";
             try {
-                sender.send(message);
-            } catch (MailException ex) {
+                MimeMessage mime = sender.createMimeMessage();
+                if (mime != null) {
+                    var helper = new MimeMessageHelper(mime, true, StandardCharsets.UTF_8.name());
+                    helper.setFrom(from);
+                    helper.setTo(email);
+                    helper.setSubject("⚡ Energy Gym — Código de verificación: " + code);
+                    helper.setText(plainText, RegistroEmailNotificacionService.construirHtmlCodigoVerificacion(code));
+                    sender.send(mime);
+                } else {
+                    var message = new SimpleMailMessage();
+                    message.setFrom(from);
+                    message.setTo(email);
+                    message.setSubject("Energy Gym - Verifica tu correo");
+                    message.setText(plainText);
+                    sender.send(message);
+                }
+            } catch (MailException | MessagingException ex) {
                 return Outcome.UNAVAILABLE;
             }
             session.setAttribute(STATE, new Proof(email, id, digest(id, email, code), clock.instant().plus(LIFETIME), 0, false));

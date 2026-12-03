@@ -45,6 +45,7 @@ public class HomeController {
     private final OrdenCompraService ordenCompraService;
     private final TransactionTemplate transacciones;
     private final RegistrationEmailVerification emailVerification;
+    private final RegistroEmailNotificacionService registroEmailNotificacionService;
 
     public HomeController(PlanService planService,
                           PromocionService promocionService,
@@ -53,7 +54,8 @@ public class HomeController {
                           MembresiaService membresiaService,
                           OrdenCompraService ordenCompraService,
                           TransactionTemplate transacciones,
-                          RegistrationEmailVerification emailVerification) {
+                          RegistrationEmailVerification emailVerification,
+                          RegistroEmailNotificacionService registroEmailNotificacionService) {
         this.planService = planService;
         this.promocionService = promocionService;
         this.productoService = productoService;
@@ -62,6 +64,7 @@ public class HomeController {
         this.ordenCompraService = ordenCompraService;
         this.transacciones = transacciones;
         this.emailVerification = emailVerification;
+        this.registroEmailNotificacionService = registroEmailNotificacionService;
     }
 
     @GetMapping({"/", "/inicio"})
@@ -125,11 +128,14 @@ public class HomeController {
         // Fase 2: Datos personales + DNI
         String nombres = texto(datos.nombres()), apellidos = texto(datos.apellidos()), dni = texto(datos.dni());
         String telefono = texto(datos.telefono()), genero = texto(datos.genero()), email = texto(datos.email());
-        if (nombres.isEmpty() || apellidos.isEmpty() || nombres.length() > 100 || apellidos.length() > 100) {
-            return volverAlRegistro(model, 2, "Ingresa nombres y apellidos de hasta 100 caracteres cada uno.");
+        if (!dni.matches("[0-9]{8}")) {
+            return volverAlRegistro(model, 2, "El DNI es obligatorio y debe tener exactamente 8 dígitos numéricos.");
         }
-        if (!dni.matches("[0-9]{8}") || (!telefono.isEmpty() && !telefono.matches("[0-9]{9}"))) {
-            return volverAlRegistro(model, 2, "El DNI debe tener 8 dígitos y el teléfono 9, si lo ingresas.");
+        if (nombres.isEmpty() || apellidos.isEmpty() || nombres.length() > 100 || apellidos.length() > 100) {
+            return volverAlRegistro(model, 2, "Faltan tus nombres o apellidos completos (obligatorios, hasta 100 caracteres cada uno).");
+        }
+        if (!telefono.isEmpty() && !telefono.matches("9[0-9]{8}")) {
+            return volverAlRegistro(model, 2, "El número de celular debe tener 9 dígitos y comenzar con 9 (ej. 987654321).");
         }
         if (!genero.isEmpty() && !GENEROS.contains(genero)) {
             return volverAlRegistro(model, 2, "Selecciona una opción de género válida.");
@@ -142,6 +148,9 @@ public class HomeController {
                 nacimiento = LocalDate.parse(datos.fechaNacimiento());
                 if (nacimiento.isAfter(hoy) || nacimiento.isBefore(hoy.minusYears(120))) {
                     return volverAlRegistro(model, 2, "Ingresa una fecha de nacimiento válida.");
+                }
+                if (nacimiento.isAfter(hoy.minusYears(18))) {
+                    return volverAlRegistro(model, 2, "Debes ser mayor de edad (mínimo 18 años) para inscribirte.");
                 }
             } catch (DateTimeParseException e) {
                 return volverAlRegistro(model, 2, "Ingresa una fecha de nacimiento válida.");
@@ -166,8 +175,8 @@ public class HomeController {
         }
         String ruc = texto(datos.rucFactura()), razonSocial = texto(datos.razonSocialFactura());
         if (!Set.of("BOLETA", "FACTURA").contains(comprobante)
-                || ("FACTURA".equals(comprobante) && (!ruc.matches("[0-9]{11}") || razonSocial.isEmpty() || razonSocial.length() > 120))) {
-            return volverAlRegistro(model, 4, "Para elegir factura, ingresa un RUC de 11 dígitos y una razón social de hasta 120 caracteres.");
+                || ("FACTURA".equals(comprobante) && (!ruc.matches("(10|15|16|17|20)[0-9]{9}") || razonSocial.isEmpty() || razonSocial.length() > 120))) {
+            return volverAlRegistro(model, 4, "Para constancia con RUC, ingresa un RUC válido de 11 dígitos (comienza con 10 o 20) y la razón social.");
         }
         if (!"true".equals(datos.aceptaTerminos())) {
             return volverAlRegistro(model, 4, "Confirma que aceptas las condiciones para completar la inscripción.");
@@ -193,9 +202,20 @@ public class HomeController {
                     Socio socio = socioService.registrarSocio(nuevo, email, password);
                     return membresiaService.crearPreinscripcion(socio, elegido, tarifa);
                 });
-                flash.addFlashAttribute("mensajeExito", "Tu preinscripción quedó registrada. La tarifa se conserva por 72 horas.");
+                String fechaLimiteTexto = reserva.getPreinscripcionVence().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+                registroEmailNotificacionService.enviarConstanciaPreinscripcion(
+                        email,
+                        nombres + " " + apellidos,
+                        dni,
+                        elegido,
+                        tarifa,
+                        reserva.getCodigoPreinscripcion(),
+                        fechaLimiteTexto,
+                        reserva.getMontoReservado()
+                );
+                flash.addFlashAttribute("mensajeExito", "Tu preinscripción quedó registrada. La tarifa se conserva por 72 horas y enviamos la constancia a tu correo.");
                 flash.addFlashAttribute("codigoInscripcion", reserva.getCodigoPreinscripcion());
-                flash.addFlashAttribute("fechaLimite", reserva.getPreinscripcionVence().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+                flash.addFlashAttribute("fechaLimite", fechaLimiteTexto);
                 flash.addFlashAttribute("montoPagar", reserva.getMontoReservado());
                 flash.addFlashAttribute("planNombre", elegido.getNombre());
                 return "redirect:/login?preinscrito=true";
@@ -205,10 +225,13 @@ public class HomeController {
             compra.setTipoConcepto("MEMBRESIA");
             compra.setPlanId(elegido.getId());
             compra.setPeriodo(periodo);
-            compra.setBuyerName("FACTURA".equals(comprobante) ? razonSocial : nombres + " " + apellidos);
+            String clienteComprobante = "FACTURA".equals(comprobante) ? razonSocial : nombres + " " + apellidos;
+            String docTipoComprobante = "FACTURA".equals(comprobante) ? "RUC" : "DNI";
+            String docNumComprobante = "FACTURA".equals(comprobante) ? ruc : dni;
+            compra.setBuyerName(clienteComprobante);
             compra.setBuyerEmail(email);
-            compra.setBuyerDocType("FACTURA".equals(comprobante) ? "RUC" : "DNI");
-            compra.setBuyerDocNum("FACTURA".equals(comprobante) ? ruc : dni);
+            compra.setBuyerDocType(docTipoComprobante);
+            compra.setBuyerDocNum(docNumComprobante);
             compra.setCardBrand("SIMULADO");
             compra.setEstado("PAGADO");
 
@@ -226,6 +249,18 @@ public class HomeController {
                 return ordenCompraService.registrarCompraDeInscripcion(compra, socio.getUsuario().getUsername(),
                         tarifa.total().doubleValue());
             });
+            int diasMensual = elegido.getDuracionDias() != null && elegido.getDuracionDias() > 0 ? elegido.getDuracionDias() : 30;
+            registroEmailNotificacionService.enviarComprobanteInscripcion(
+                    email,
+                    orden,
+                    elegido,
+                    tarifa,
+                    clienteComprobante,
+                    docTipoComprobante,
+                    docNumComprobante,
+                    hoy,
+                    tarifa.fechaFin(hoy, diasMensual)
+            );
             flash.addFlashAttribute("boleta", orden.get("boleta"));
             flash.addFlashAttribute("planNombre", elegido.getNombre());
             return "redirect:/login?activado=true";
@@ -253,7 +288,7 @@ public class HomeController {
         model.addAttribute("planId", plan == null ? null : plan.getId());
         model.addAttribute("cupon", cupon);
         model.addAttribute("periodo", periodo);
-        model.addAttribute("fechaNacimientoMax", LocalDate.now(TarifaInscripcion.ZONA_LIMA));
+        model.addAttribute("fechaNacimientoMax", LocalDate.now(TarifaInscripcion.ZONA_LIMA).minusYears(18));
         model.addAttribute("cuponesValidos", TarifaInscripcion.CUPONES_DEMO);
         if (plan == null || plan.getPrecio() == null || plan.getPrecio() < 1) {
             return;

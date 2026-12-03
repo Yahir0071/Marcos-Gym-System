@@ -124,6 +124,32 @@ class DocumentoConsultaYRegistroFasesTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-paso-error=\"2\"")));
 
+        // Error Fase 2 (celular no empieza con 9)
+        mvc.perform(post("/registrarse").session(session).with(csrf())
+                        .param("planId", plan.getId().toString())
+                        .param("periodo", "MENSUAL")
+                        .param("nombres", "Ana").param("apellidos", "Torres").param("dni", "74125896")
+                        .param("telefono", "887654321")
+                        .param("email", email).param("password", "ClaveSegura2026").param("confirmPassword", "ClaveSegura2026")
+                        .param("metodoPago", "ONLINE").param("tipoComprobante", "BOLETA").param("aceptaTerminos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-paso-error=\"2\"")))
+                .andExpect(content().string(containsString("comenzar con 9")));
+
+        // Error Fase 2 (menor de 18 años)
+        String fechaMenor = java.time.LocalDate.now(pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA).minusYears(16).toString();
+        mvc.perform(post("/registrarse").session(session).with(csrf())
+                        .param("planId", plan.getId().toString())
+                        .param("periodo", "MENSUAL")
+                        .param("nombres", "Ana").param("apellidos", "Torres").param("dni", "74125896")
+                        .param("telefono", "987654321")
+                        .param("fechaNacimiento", fechaMenor)
+                        .param("email", email).param("password", "ClaveSegura2026").param("confirmPassword", "ClaveSegura2026")
+                        .param("metodoPago", "ONLINE").param("tipoComprobante", "BOLETA").param("aceptaTerminos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-paso-error=\"2\"")))
+                .andExpect(content().string(containsString("mayor de edad")));
+
         // Error Fase 3 (contraseñas no coinciden)
         mvc.perform(post("/registrarse").session(session).with(csrf())
                         .param("planId", plan.getId().toString())
