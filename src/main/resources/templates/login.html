@@ -6,10 +6,11 @@
         <div th:replace="~{fragments/navbar :: navbar}"></div>
         <main class="row g-0 flex-grow-1" id="main-content">
             <!-- LADO IZQUIERDO: Imagen y mensaje motivacional -->
-            <div class="col-lg-7 d-flex flex-column justify-content-center p-4 p-lg-5 login-split-left position-relative">
+            <div class="col-lg-7 d-flex flex-column justify-content-center p-4 p-lg-5 login-split-left position-relative"
+                 style="padding-top: calc(var(--navbar-height) + 2rem) !important;">
                 <div class="login-split-divider"></div>
 
-                <div class="w-100 ms-auto pe-lg-5 mw-550px z-index-2 mr-2rem mt-5">
+                <div class="w-100 ms-auto pe-lg-5 mw-550px z-index-2 mr-2rem mt-3 mt-lg-4">
                     <div class="section-subtitle has-line mb-3 text-2xs">QUÉ BUENO VERTE DE NUEVO</div>
                     <h1 class="display-3 font-anton leading-none mb-4 text-light text-6xl">
                         TU DISCIPLINA<br><span class="text-primary">CONTINÚA AQUÍ</span>
@@ -19,8 +20,9 @@
             </div>
 
             <!-- LADO DERECHO: Formulario y Accesos Rápidos -->
-            <div class="col-lg-5 d-flex flex-column justify-content-center p-4 p-lg-5 bg-login-right">
-                <div class="w-100 mx-auto ps-lg-4 mw-420px mt-5">
+            <div class="col-lg-5 d-flex flex-column justify-content-center p-4 p-lg-5 bg-login-right"
+                 style="padding-top: calc(var(--navbar-height) + 2rem) !important;">
+                <div class="w-100 mx-auto ps-lg-4 mw-420px mt-2 mt-lg-3">
                     <th:block th:if="${pasoCodigoLogin == true}">
                         <h2 class="font-anton mb-2 text-light text-3xl">VERIFICACIÓN EN DOS PASOS</h2>
                         <p class="text-muted text-xs mb-4">Ingresa el código de 6 dígitos enviado al correo de tu cuenta. Vence en 5 minutos.</p>

@@ -9,62 +9,62 @@
             <i class="fa-solid fa-bars fs-4 text-primary" aria-hidden="true"></i>
         </button>
         <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-            <ul class="navbar-nav align-items-lg-center gap-2 gap-lg-3 mt-3 mt-lg-0">
+            <ul class="navbar-nav align-items-lg-center gap-2 gap-lg-2 gap-xl-3 mt-3 mt-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${activePage == 'inicio' ? 'active' : ''}"
+                    <a class="nav-link text-nowrap" th:classappend="${activePage == 'inicio' ? 'active' : ''}"
                        th:attr="aria-current=${activePage == 'inicio' ? 'page' : null}" th:href="@{/inicio}">INICIO</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${activePage == 'planes' ? 'active' : ''}"
+                    <a class="nav-link text-nowrap" th:classappend="${activePage == 'planes' ? 'active' : ''}"
                        th:attr="aria-current=${activePage == 'planes' ? 'page' : null}" th:href="@{/planes}">PLANES</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${activePage == 'promociones' ? 'active' : ''}"
+                    <a class="nav-link text-nowrap" th:classappend="${activePage == 'promociones' ? 'active' : ''}"
                        th:attr="aria-current=${activePage == 'promociones' ? 'page' : null}" th:href="@{/promociones}">PROMOCIONES</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${activePage == 'productos' ? 'active' : ''}"
+                    <a class="nav-link text-nowrap" th:classappend="${activePage == 'productos' ? 'active' : ''}"
                        th:attr="aria-current=${activePage == 'productos' ? 'page' : null}" th:href="@{/productos}">PRODUCTOS</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${activePage == 'afluencia' ? 'active' : ''}"
+                    <a class="nav-link text-nowrap d-inline-flex align-items-center gap-1" th:classappend="${activePage == 'afluencia' ? 'active' : ''}"
                        th:attr="aria-current=${activePage == 'afluencia' ? 'page' : null}" th:href="@{/afluencia}">
-                        <span class="pulse-dot me-1" style="width:7px;height:7px;" aria-hidden="true"></span> AFLUENCIA
+                        <span class="pulse-dot flex-shrink-0" style="width:7px;height:7px;" aria-hidden="true"></span> AFLUENCIA
                     </a>
                 </li>
 
                 <!-- Visitante anónimo -->
-                <li class="nav-item ms-lg-3" sec:authorize="isAnonymous()">
-                    <a class="nav-link nav-btn-login" th:href="@{/login}">
-                        <i class="fa-solid fa-bolt me-1" aria-hidden="true"></i> INICIAR SESIÓN
+                <li class="nav-item ms-lg-2 ms-xl-3" sec:authorize="isAnonymous()">
+                    <a class="nav-link nav-btn-login text-nowrap d-inline-flex align-items-center gap-1" th:href="@{/login}">
+                        <i class="fa-solid fa-bolt" aria-hidden="true"></i> INICIAR SESIÓN
                     </a>
                 </li>
 
                 <!-- Rol 1: Cliente -->
-                <li class="nav-item ms-lg-3" sec:authorize="hasRole('CLIENTE')">
-                    <a class="nav-link nav-btn-login" th:href="@{/cliente/mi-membresia}">
-                        <i class="fa-solid fa-id-card me-1" aria-hidden="true"></i> MI PORTAL
+                <li class="nav-item ms-lg-2 ms-xl-3" sec:authorize="hasRole('CLIENTE')">
+                    <a class="nav-link nav-btn-login text-nowrap d-inline-flex align-items-center gap-1" th:href="@{/cliente/mi-membresia}">
+                        <i class="fa-solid fa-id-card" aria-hidden="true"></i> MI PORTAL
                     </a>
                 </li>
 
                 <!-- Rol 2: Recepción -->
-                <li class="nav-item ms-lg-3" sec:authorize="hasRole('RECEPCION')">
-                    <a class="nav-link nav-btn-login" th:href="@{/admin/socios}">
-                        <i class="fa-solid fa-users me-1" aria-hidden="true"></i> RECEPCIÓN
+                <li class="nav-item ms-lg-2 ms-xl-3" sec:authorize="hasRole('RECEPCION')">
+                    <a class="nav-link nav-btn-login text-nowrap d-inline-flex align-items-center gap-1" th:href="@{/admin/socios}">
+                        <i class="fa-solid fa-users" aria-hidden="true"></i> RECEPCIÓN
                     </a>
                 </li>
 
                 <!-- Rol 3: Administración -->
-                <li class="nav-item ms-lg-3" sec:authorize="hasRole('ADMINISTRACION')">
-                    <a class="nav-link nav-btn-login" th:href="@{/admin/dashboard}">
-                        <i class="fa-solid fa-chart-pie me-1" aria-hidden="true"></i> PANEL ADMIN
+                <li class="nav-item ms-lg-2 ms-xl-3" sec:authorize="hasRole('ADMINISTRACION')">
+                    <a class="nav-link nav-btn-login text-nowrap d-inline-flex align-items-center gap-1" th:href="@{/admin/dashboard}">
+                        <i class="fa-solid fa-chart-pie" aria-hidden="true"></i> PANEL ADMIN
                     </a>
                 </li>
 
                 <!-- Rol 4: Gestor Técnico -->
-                <li class="nav-item ms-lg-3" sec:authorize="hasRole('GESTOR_TECNICO')">
-                    <a class="nav-link nav-btn-login" th:href="@{/tecnico/cuentas}">
-                        <i class="fa-solid fa-users-gear me-1" aria-hidden="true"></i> GESTOR TÉCNICO
+                <li class="nav-item ms-lg-2 ms-xl-3" sec:authorize="hasRole('GESTOR_TECNICO')">
+                    <a class="nav-link nav-btn-login text-nowrap d-inline-flex align-items-center gap-1" th:href="@{/tecnico/cuentas}">
+                        <i class="fa-solid fa-users-gear" aria-hidden="true"></i> GESTOR TÉCNICO
                     </a>
                 </li>
 
