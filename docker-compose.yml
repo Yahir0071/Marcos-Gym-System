@@ -1,5 +1,4 @@
 services:
-  services:
     marcos-gym:
       image: marcos-gym-system
       build: .
