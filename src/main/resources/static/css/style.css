@@ -2053,6 +2053,153 @@ video {
     bottom: 2.5rem;
 }
 
+/* ================== CUPONES & PROMOCIONES (TICKET DESIGN) ================== */
+.promo-hero-card {
+    background: radial-gradient(circle at 15% 20%, rgba(232, 255, 0, 0.14) 0%, transparent 50%),
+                linear-gradient(125deg, #131823 0%, #0b0e14 100%);
+    border: 1px solid rgba(232, 255, 0, 0.35);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+.promo-countdown-wrap {
+    background: rgba(8, 10, 14, 0.65);
+}
+.promo-countdown-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+.promo-countdown-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.65rem 0.35rem;
+    text-align: center;
+}
+.promo-countdown-box strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    line-height: 1.1;
+    color: var(--primary);
+}
+.promo-countdown-box span {
+    display: block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+}
+.coupon-code-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.45rem 0.75rem;
+    background: rgba(8, 10, 14, 0.75);
+    border: 1px dashed rgba(232, 255, 0, 0.55);
+    border-radius: 8px;
+}
+.coupon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 1.4rem;
+}
+.coupon-ticket {
+    display: flex;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.coupon-ticket:hover {
+    transform: translateY(-4px);
+    border-color: rgba(232, 255, 0, 0.45);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+.coupon-ticket-stub {
+    flex: 0 0 124px;
+    background: linear-gradient(165deg, rgba(232, 255, 0, 0.16) 0%, rgba(232, 255, 0, 0.04) 100%);
+    border-right: 2px dashed var(--border-color);
+    padding: 1.25rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+}
+.coupon-ticket-stub::before,
+.coupon-ticket-stub::after {
+    content: '';
+    position: absolute;
+    right: -9px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--bg-dark);
+    border: 1px solid var(--border-color);
+}
+.coupon-ticket-stub::before { top: -9px; }
+.coupon-ticket-stub::after { bottom: -9px; }
+.coupon-stub-label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+}
+.coupon-stub-value {
+    font-size: 1.85rem;
+    line-height: 1.05;
+    color: var(--primary);
+    margin: 0.25rem 0;
+}
+.coupon-stub-sub {
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-light);
+    background: rgba(8, 10, 14, 0.6);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+}
+.coupon-ticket-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+}
+.coupon-code-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    background: var(--bg-elevated);
+    border: 1px dashed rgba(232, 255, 0, 0.35);
+    border-radius: 7px;
+}
+@media (max-width: 575.98px) {
+    .coupon-ticket {
+        flex-direction: column;
+    }
+    .coupon-ticket-stub {
+        flex: 0 0 auto;
+        border-right: 0;
+        border-bottom: 2px dashed var(--border-color);
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 0.85rem 1.15rem;
+    }
+    .coupon-ticket-stub::before,
+    .coupon-ticket-stub::after {
+        display: none;
+    }
+}
+
 /* ================== ACCESIBILIDAD: REDUCED MOTION ================== */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
