@@ -25,7 +25,8 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.time.format.TextStyle;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -38,7 +39,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class DashboardServiceImpl implements DashboardService {
 
-    private static final Locale LOCALE_PE = Locale.forLanguageTag("es-PE");
+    private static final DateTimeFormatter FECHA_CORTA = DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT);
     private static final String[] DIAS_CORTOS = {"LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"};
 
     private final SocioService socioService;
@@ -87,14 +88,16 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public Map<String, Object> obtenerMetricasDashboard() {
-        Map<String, Object> metricas = new HashMap<>();
+        YearMonth mesActual = YearMonth.now(clock);
+        return obtenerMetricasDashboard(mesActual.atDay(1), mesActual.atEndOfMonth());
+    }
 
+    @Override
+    public Map<String, Object> obtenerMetricasDashboard(LocalDate desde, LocalDate hasta) {
+        Map<String, Object> metricas = new HashMap<>();
         LocalDate hoy = LocalDate.now(clock);
-        YearMonth mesActual = YearMonth.from(hoy);
-        LocalDate inicioMesDate = mesActual.atDay(1);
-        LocalDate finMesDate = mesActual.atEndOfMonth();
-        LocalDateTime inicioMes = inicioMesDate.atStartOfDay();
-        LocalDateTime inicioSiguienteMes = mesActual.plusMonths(1).atDay(1).atStartOfDay();
+        LocalDateTime inicio = desde.atStartOfDay();
+        LocalDateTime finExclusivo = hasta.plusDays(1).atStartOfDay();
 
         long totalSocios = socioService.contarTotalSocios();
         List<Membresia> membresiasActivasLista = membresiaRepository.findByEstado(EstadoMembresia.ACTIVA).stream()
@@ -109,17 +112,12 @@ public class DashboardServiceImpl implements DashboardService {
         long equiposFueraServicio = equipoService.contarPorEstado(EstadoEquipo.FUERA_DE_SERVICIO);
         long totalEquipos = equiposOperativos + equiposEnMantenimiento + equiposFueraServicio;
 
-        Double sumaCaja = pagoRepository.sumarMontoEnPeriodo(inicioMes, inicioSiguienteMes);
-        Double sumaOnline = ordenRepository.sumarTotalPagadoEnPeriodo(inicioMes, inicioSiguienteMes);
-        double ingresosMes = BigDecimal.valueOf(sumaCaja != null ? sumaCaja : 0.0)
-                .add(BigDecimal.valueOf(sumaOnline != null ? sumaOnline : 0.0))
-                .setScale(2, RoundingMode.HALF_UP)
-                .doubleValue();
-        long cantidadPagosMes = pagoRepository.countByFechaPagoGreaterThanEqualAndFechaPagoLessThan(inicioMes, inicioSiguienteMes)
-                + ordenRepository.contarPagadasEnPeriodo(inicioMes, inicioSiguienteMes);
-
-        String mesNombre = mesActual.getMonth().getDisplayName(TextStyle.FULL, LOCALE_PE);
-        String periodoMesLabel = Character.toUpperCase(mesNombre.charAt(0)) + mesNombre.substring(1) + " " + mesActual.getYear();
+        Double sumaCaja = pagoRepository.sumarMontoEnPeriodo(inicio, finExclusivo);
+        Double sumaOnline = ordenRepository.sumarTotalPagadoEnPeriodo(inicio, finExclusivo);
+        BigDecimal ingresosCaja = BigDecimal.valueOf(sumaCaja != null ? sumaCaja : 0.0).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal ingresosOnline = BigDecimal.valueOf(sumaOnline != null ? sumaOnline : 0.0).setScale(2, RoundingMode.HALF_UP);
+        long cantidadPagos = pagoRepository.countByFechaPagoGreaterThanEqualAndFechaPagoLessThan(inicio, finExclusivo)
+                + ordenRepository.contarPagadasEnPeriodo(inicio, finExclusivo);
 
         metricas.put("totalSocios", totalSocios);
         metricas.put("membresiasActivas", membresiasActivas);
@@ -131,32 +129,26 @@ public class DashboardServiceImpl implements DashboardService {
         metricas.put("equiposFueraServicio", equiposFueraServicio);
         metricas.put("totalEquipos", totalEquipos);
 
-        // M07: Sin pagos prefijados — solo suma real filtrada al mes calendario vigente
-        metricas.put("ingresosMes", ingresosMes);
-        metricas.put("cantidadPagosMes", cantidadPagosMes);
-        metricas.put("tienePagosMes", cantidadPagosMes > 0 && ingresosMes > 0.0);
-        metricas.put("periodoMesLabel", periodoMesLabel);
-        metricas.put("inicioMes", inicioMesDate);
-        metricas.put("finMes", finMesDate);
+        metricas.put("ingresosPeriodo", ingresosCaja.add(ingresosOnline));
+        metricas.put("ingresosCaja", ingresosCaja);
+        metricas.put("ingresosOnline", ingresosOnline);
+        metricas.put("cantidadPagosPeriodo", cantidadPagos);
+        metricas.put("desde", desde);
+        metricas.put("hasta", hasta);
+        metricas.put("hoy", hoy);
+        metricas.put("inicioSemana", hoy.with(DayOfWeek.MONDAY));
+        metricas.put("periodoLabel", FECHA_CORTA.format(desde)
+                + (desde.equals(hasta) ? "" : " al " + FECHA_CORTA.format(hasta)));
 
-        // M07 / M13: Afluencia semanal y mensual desde una sola consulta al rango más amplio
-        LocalDate inicioSemana = hoy.with(DayOfWeek.MONDAY);
-        LocalDate finSemana = inicioSemana.plusDays(6);
-        LocalDate rangoInicio = inicioSemana.isBefore(inicioMesDate) ? inicioSemana : inicioMesDate;
-        LocalDate rangoFin = finSemana.isAfter(finMesDate) ? finSemana : finMesDate;
-        List<RegistroAfluencia> registrosRango = afluenciaRepository.findByFechaBetweenOrderByFechaAsc(rangoInicio, rangoFin);
-
-        List<Map<String, Object>> flujoSemanal = construirBarrasPorDia(registrosRango, inicioSemana, finSemana);
-        List<Map<String, Object>> flujoMensual = construirBarrasPorDia(registrosRango, inicioMesDate, finMesDate);
-        boolean tieneAfluenciaSemana = flujoSemanal.stream().anyMatch(b -> ((Integer) b.get("valor")) > 0);
-        boolean tieneAfluenciaMes = flujoMensual.stream().anyMatch(b -> ((Integer) b.get("valor")) > 0);
-
-        metricas.put("flujoSemanal", flujoSemanal);
-        metricas.put("flujoMensual", flujoMensual);
-        metricas.put("flujoSemanalJson", serializarBarrasJson(flujoSemanal));
-        metricas.put("flujoMensualJson", serializarBarrasJson(flujoMensual));
-        metricas.put("tieneAfluenciaSemana", tieneAfluenciaSemana);
-        metricas.put("tieneAfluenciaMes", tieneAfluenciaMes);
+        List<RegistroAfluencia> registros = afluenciaRepository.findByFechaBetweenOrderByFechaAsc(desde, hasta)
+                .stream().filter(r -> r.getConcurrenciaAprox() != null).toList();
+        metricas.put("registrosAfluencia", registros.size());
+        metricas.put("picoAfluencia", registros.stream().mapToInt(RegistroAfluencia::getConcurrenciaAprox)
+                .map(valor -> Math.max(0, valor)).max().orElse(0));
+        metricas.put("flujoPeriodo", construirBarrasPorDia(registros, desde, hasta));
+        metricas.put("tendencias", construirTendencias(desde, hasta,
+                pagoRepository.resumirPagosPorFecha(inicio, finExclusivo),
+                ordenRepository.resumirPagadasPorFecha(inicio, finExclusivo)));
 
         // Distribución real de membresías activas por plan (sin porcentajes ficticios)
         metricas.put("distribucionPlanes", construirDistribucionPlanes(membresiasActivasLista));
@@ -166,13 +158,51 @@ public class DashboardServiceImpl implements DashboardService {
         return metricas;
     }
 
+    private List<Map<String, Object>> construirTendencias(LocalDate desde, LocalDate hasta,
+                                                          List<Object[]> caja, List<Object[]> online) {
+        int dias = Math.toIntExact(ChronoUnit.DAYS.between(desde, hasta) + 1);
+        int paso = dias <= 7 ? 1 : dias <= 49 ? 7 : Math.ceilDiv(dias, 7);
+        Map<LocalDate, BigDecimal> ingresos = new HashMap<>();
+        Map<LocalDate, Long> pagos = new HashMap<>();
+        for (List<Object[]> canal : List.of(caja, online)) {
+            for (Object[] fila : canal) {
+                LocalDate dia = (LocalDate) fila[0];
+                ingresos.merge(dia, BigDecimal.valueOf(((Number) fila[1]).doubleValue()), BigDecimal::add);
+                pagos.merge(dia, ((Number) fila[2]).longValue(), Long::sum);
+            }
+        }
+        List<Map<String, Object>> series = new ArrayList<>();
+        DateTimeFormatter corto = DateTimeFormatter.ofPattern("dd/MM", Locale.ROOT);
+        for (int offset = 0; offset < dias; offset += paso) {
+            LocalDate inicio = desde.plusDays(offset);
+            LocalDate fin = desde.plusDays(Math.min(offset + paso, dias) - 1L);
+            BigDecimal total = inicio.datesUntil(fin.plusDays(1)).map(d -> ingresos.getOrDefault(d, BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+            long cantidad = inicio.datesUntil(fin.plusDays(1)).mapToLong(d -> pagos.getOrDefault(d, 0L)).sum();
+            Map<String, Object> bloque = new LinkedHashMap<>();
+            bloque.put("desde", inicio);
+            bloque.put("hasta", fin);
+            bloque.put("label", corto.format(inicio));
+            bloque.put("intervalo", FECHA_CORTA.format(inicio) + (inicio.equals(fin) ? "" : " – " + FECHA_CORTA.format(fin)));
+            bloque.put("ingresos", total);
+            bloque.put("pagos", cantidad);
+            series.add(bloque);
+        }
+        double maxIngreso = series.stream().mapToDouble(b -> ((Number) b.get("ingresos")).doubleValue()).max().orElse(0);
+        long maxPagos = series.stream().mapToLong(b -> (long) b.get("pagos")).max().orElse(0);
+        for (Map<String, Object> bloque : series) {
+            bloque.put("alturaIngresos", maxIngreso > 0 ? Math.round(100 * ((Number) bloque.get("ingresos")).doubleValue() / maxIngreso) : 0);
+            bloque.put("alturaPagos", maxPagos > 0 ? Math.round(100.0 * (long) bloque.get("pagos") / maxPagos) : 0);
+        }
+        return series;
+    }
+
     private List<Map<String, Object>> construirBarrasPorDia(List<RegistroAfluencia> registros,
                                                             LocalDate desde,
                                                             LocalDate hasta) {
-        Map<DayOfWeek, Integer> acumulados = new EnumMap<>(DayOfWeek.class);
-        for (DayOfWeek day : DayOfWeek.values()) {
-            acumulados.put(day, 0);
-        }
+        List<DayOfWeek> dias = desde.datesUntil(hasta.plusDays(1)).limit(7).map(LocalDate::getDayOfWeek).toList();
+        Map<DayOfWeek, Long> acumulados = new EnumMap<>(DayOfWeek.class);
+        dias.forEach(dia -> acumulados.put(dia, 0L));
 
         for (RegistroAfluencia r : registros) {
             if (r.getFecha() != null
@@ -184,33 +214,18 @@ public class DashboardServiceImpl implements DashboardService {
             }
         }
 
-        int max = acumulados.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        long max = acumulados.values().stream().mapToLong(Long::longValue).max().orElse(0);
         List<Map<String, Object>> barras = new ArrayList<>();
-        DayOfWeek[] orden = DayOfWeek.values();
-        for (int i = 0; i < orden.length; i++) {
-            int val = acumulados.get(orden[i]);
+        for (DayOfWeek dia : dias) {
+            long val = acumulados.get(dia);
             int altura = (max > 0 && val > 0) ? Math.max(12, (int) Math.round((val * 100.0) / max)) : 0;
             Map<String, Object> item = new LinkedHashMap<>();
-            item.put("dia", DIAS_CORTOS[i]);
+            item.put("dia", DIAS_CORTOS[dia.ordinal()]);
             item.put("valor", val);
             item.put("altura", altura);
             barras.add(item);
         }
         return barras;
-    }
-
-    private String serializarBarrasJson(List<Map<String, Object>> barras) {
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < barras.size(); i++) {
-            Map<String, Object> b = barras.get(i);
-            if (i > 0) sb.append(',');
-            sb.append("{\"dia\":\"").append(b.get("dia"))
-              .append("\",\"valor\":").append(b.get("valor"))
-              .append(",\"altura\":").append(b.get("altura"))
-              .append('}');
-        }
-        sb.append(']');
-        return sb.toString();
     }
 
     private List<Map<String, Object>> construirDistribucionPlanes(List<Membresia> activas) {

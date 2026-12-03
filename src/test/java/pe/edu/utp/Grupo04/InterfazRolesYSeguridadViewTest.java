@@ -16,9 +16,11 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import pe.edu.utp.Grupo04.model.Membresia;
 import pe.edu.utp.Grupo04.model.Plan;
+import pe.edu.utp.Grupo04.model.RegistroAfluencia;
 import pe.edu.utp.Grupo04.model.Socio;
 import pe.edu.utp.Grupo04.model.Usuario;
 import pe.edu.utp.Grupo04.model.enums.EstadoMembresia;
+import pe.edu.utp.Grupo04.model.enums.FranjaHoraria;
 import pe.edu.utp.Grupo04.model.enums.Rol;
 import pe.edu.utp.Grupo04.repository.MembresiaRepository;
 import pe.edu.utp.Grupo04.repository.PagoRepository;
@@ -139,8 +141,61 @@ public class InterfazRolesYSeguridadViewTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("0.00")))
                 .andExpect(content().string(containsString("SIN PAGOS")))
+                .andExpect(content().string(containsString("Afluencia por día de la semana")))
+                .andExpect(content().string(containsString("LUN: 0")))
+                .andExpect(content().string(not(containsString("Sin registros de afluencia en este período"))))
                 .andExpect(content().string(not(containsString("16,450"))))
                 .andExpect(content().string(not(containsString("VISTA CLIENTE"))));
+    }
+
+    @Test
+    void dashboardRendersTheChosenDayAndTheCurrentSnapshot() throws Exception {
+        RegistroAfluencia registro = new RegistroAfluencia();
+        registro.setFecha(LocalDate.of(2026, 1, 5));
+        registro.setFranjaHoraria(FranjaHoraria.TARDE_NOCHE);
+        registro.setConcurrenciaAprox(17);
+        afluenciaRepository.save(registro);
+
+        mockMvc.perform(get("/admin/dashboard").param("desde", "2026-01-05")
+                        .session(sessionWithRole("admin@example.test", "ADMINISTRACION")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("05/01/2026")))
+                .andExpect(content().string(containsString("Ingresos del período")))
+                .andExpect(content().string(containsString("Pico en una franja")))
+                .andExpect(content().string(containsString("17 personas")))
+                .andExpect(content().string(containsString("Estado actual")))
+                .andExpect(content().string(containsString("Evolución de ingresos")))
+                .andExpect(content().string(containsString("Volumen de pagos")))
+                .andExpect(content().string(containsString("Exportar a Excel")));
+    }
+
+    @Test
+    void dashboardExportsTheSelectedPeriodAsAnExcelWorkbook() throws Exception {
+        byte[] content = mockMvc.perform(get("/admin/dashboard").param("desde", "2026-01-05").param("formato", "xlsx")
+                        .session(sessionWithRole("admin@example.test", "ADMINISTRACION")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=dashboard-2026-01-05-a-2026-01-05.xlsx"))
+                .andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .andReturn().getResponse().getContentAsByteArray();
+        var files = new java.util.HashMap<String, String>();
+        try (var zip = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(content))) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                files.put(entry.getName(), new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(files.get("xl/workbook.xml").contains("Estado actual"));
+        org.junit.jupiter.api.Assertions.assertTrue(files.get("xl/worksheets/sheet1.xml").contains("05/01/2026"));
+        org.junit.jupiter.api.Assertions.assertTrue(files.get("xl/worksheets/sheet1.xml").contains("<v>0.00</v>"));
+        org.junit.jupiter.api.Assertions.assertTrue(files.get("xl/worksheets/sheet2.xml").contains("2026-01-05"));
+    }
+
+    @Test
+    void dashboardRendersAnInvalidRangeWithoutMisleadingMetrics() throws Exception {
+        mockMvc.perform(get("/admin/dashboard").param("desde", "2026-01-06").param("hasta", "2026-01-05")
+                        .session(sessionWithRole("admin@example.test", "ADMINISTRACION")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("La fecha hasta no puede ser anterior")))
+                .andExpect(content().string(not(containsString("Ingresos del período"))));
     }
 
     @Test

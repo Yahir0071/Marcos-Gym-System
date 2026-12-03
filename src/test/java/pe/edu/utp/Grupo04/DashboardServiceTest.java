@@ -23,11 +23,9 @@ import pe.edu.utp.Grupo04.service.SocioService;
 import pe.edu.utp.Grupo04.service.TarifaInscripcion;
 import pe.edu.utp.Grupo04.service.impl.DashboardServiceImpl;
 
-import java.time.Clock;
-import java.time.Instant;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -58,13 +56,9 @@ public class DashboardServiceTest {
     private MembresiaRepository membresiaRepository;
 
     private DashboardServiceImpl dashboardService;
-    private Clock fixedClock;
 
     @BeforeEach
     void setUp() {
-        // 2026-11-18 (Miércoles) en zona America/Lima
-        ZoneId zone = ZoneId.of("America/Lima");
-        fixedClock = Clock.fixed(Instant.parse("2026-11-18T15:00:00Z"), zone);
         dashboardService = new DashboardServiceImpl(
                 socioService,
                 membresiaService,
@@ -93,11 +87,10 @@ public class DashboardServiceTest {
 
         Map<String, Object> metricas = dashboardService.obtenerMetricasDashboard();
 
-        assertEquals(0.0, metricas.get("ingresosMes"), "Sin pagos el ingreso mensual debe ser 0.0");
-        assertEquals(false, metricas.get("tienePagosMes"));
-        assertEquals(0L, metricas.get("cantidadPagosMes"));
+        assertEquals(new BigDecimal("0.00"), metricas.get("ingresosPeriodo"), "Sin pagos el ingreso mensual debe ser 0.0");
+        assertEquals(0L, metricas.get("cantidadPagosPeriodo"));
         assertEquals(0.0, metricas.get("tasaSociosActivos"));
-        assertEquals(false, metricas.get("tieneAfluenciaSemana"));
+        assertEquals(0, metricas.get("registrosAfluencia"));
         assertTrue(((List<?>) metricas.get("distribucionPlanes")).isEmpty());
         verify(pagoRepository, never()).findAll();
         verify(ordenRepository, never()).findAll();
@@ -140,17 +133,53 @@ public class DashboardServiceTest {
 
         Map<String, Object> metricas = dashboardService.obtenerMetricasDashboard();
 
-        assertEquals(506.0, metricas.get("ingresosMes"));
-        assertEquals(true, metricas.get("tienePagosMes"));
-        assertEquals(4L, metricas.get("cantidadPagosMes"));
+        assertEquals(new BigDecimal("506.00"), metricas.get("ingresosPeriodo"));
+        assertEquals(4L, metricas.get("cantidadPagosPeriodo"));
         assertEquals(10L, metricas.get("totalEquipos"));
         assertEquals(50.0, metricas.get("tasaSociosActivos"));
-        assertEquals(true, metricas.get("tieneAfluenciaSemana"));
+        assertEquals(1, metricas.get("registrosAfluencia"));
+        assertEquals(42, metricas.get("picoAfluencia"));
         assertEquals(1, ((List<?>) metricas.get("distribucionPlanes")).size());
 
         verify(pagoRepository, times(1)).sumarMontoEnPeriodo(eq(inicioEsperado), eq(finEsperado));
         verify(ordenRepository, times(1)).sumarTotalPagadoEnPeriodo(eq(inicioEsperado), eq(finEsperado));
-        verify(afluenciaRepository, times(1)).findByFechaBetweenOrderByFechaAsc(any(LocalDate.class), any(LocalDate.class));
+        verify(afluenciaRepository).findByFechaBetweenOrderByFechaAsc(inicioEsperado.toLocalDate(), finEsperado.toLocalDate().minusDays(1));
         verify(afluenciaRepository, never()).findAll();
+    }
+
+    @Test
+    void usesTheSameInclusiveRangeForRevenueAndAttendanceAcrossMonths() {
+        LocalDate start = LocalDate.of(2026, 10, 30);
+        LocalDate end = LocalDate.of(2026, 11, 2);
+        LocalDateTime from = start.atStartOfDay();
+        LocalDateTime until = end.plusDays(1).atStartOfDay();
+        RegistroAfluencia opening = new RegistroAfluencia();
+        opening.setFecha(start);
+        opening.setConcurrenciaAprox(0);
+        RegistroAfluencia closing = new RegistroAfluencia();
+        closing.setFecha(end);
+        closing.setConcurrenciaAprox(17);
+        when(afluenciaRepository.findByFechaBetweenOrderByFechaAsc(start, end)).thenReturn(List.of(opening, closing));
+        when(pagoRepository.sumarMontoEnPeriodo(from, until)).thenReturn(12.50);
+        when(ordenRepository.sumarTotalPagadoEnPeriodo(from, until)).thenReturn(8.75);
+        when(pagoRepository.countByFechaPagoGreaterThanEqualAndFechaPagoLessThan(from, until)).thenReturn(1L);
+        when(ordenRepository.contarPagadasEnPeriodo(from, until)).thenReturn(2L);
+        when(reservaService.contarPendientes()).thenReturn(4L);
+
+        Map<String, Object> metrics = dashboardService.obtenerMetricasDashboard(start, end);
+
+        assertEquals("30/10/2026 al 02/11/2026", metrics.get("periodoLabel"));
+        assertEquals(new BigDecimal("21.25"), metrics.get("ingresosPeriodo"));
+        assertEquals(new BigDecimal("12.50"), metrics.get("ingresosCaja"));
+        assertEquals(new BigDecimal("8.75"), metrics.get("ingresosOnline"));
+        assertEquals(3L, metrics.get("cantidadPagosPeriodo"));
+        assertEquals(2, metrics.get("registrosAfluencia"));
+        assertEquals(17, metrics.get("picoAfluencia"));
+        assertEquals(4L, metrics.get("reservasPendientes"));
+        assertEquals(List.of(
+                Map.of("dia", "VIE", "valor", 0L, "altura", 0),
+                Map.of("dia", "SÁB", "valor", 0L, "altura", 0),
+                Map.of("dia", "DOM", "valor", 0L, "altura", 0),
+                Map.of("dia", "LUN", "valor", 17L, "altura", 100)), metrics.get("flujoPeriodo"));
     }
 }

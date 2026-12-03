@@ -19,7 +19,7 @@ Aplicación web para la gestión integral de **Energy Gym** (Sede Av. Las Améri
 | :--- | :--- |
 | **`CLIENTE`** | Portal de socio: mi membresía, rutina semanal, carnet digital QR, congelamiento, reservas, tienda de suplementos, compras y Coach IA. |
 | **`RECEPCION`** | Registro y edición de socios, asignación de membresías, cobros presenciales, entrega de pedidos, atención de reservas y registro de afluencia. |
-| **`ADMINISTRACION`** | Dashboard ejecutivo, gestión de planes, promociones, inventario de productos, equipos y mantenimientos. |
+| **`ADMINISTRACION`** | Dashboard de tendencias con filtro por día o rango inclusivo (hasta 366 días, hora de Lima), gráficos de ingresos, pagos y afluencia, exportación Excel del período y estado operativo actual; gestión de planes, promociones, inventario, equipos y mantenimientos. |
 | **`GESTOR_TECNICO`** | Administración de cuentas internas, cambio de roles, revocación de accesos y auditoría (aislado de operaciones comerciales). |
 
 ---

@@ -7,7 +7,7 @@
         <div>
             <small class="subtitle">CENTRO DE CONTROL OPERATIVO Y COMERCIAL</small>
             <h1>DASHBOARD GENERAL</h1>
-            <p>MÉTRICAS REALES DEL PERIODO <span class="text-primary" th:text="${metricas != null and metricas['periodoMesLabel'] != null ? metricas['periodoMesLabel'].toUpperCase() : 'MES ACTUAL'}">MES ACTUAL</span></p>
+            <p>Actividad del período y estado actual del gimnasio.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a th:href="@{/admin/pagos}" class="btn btn-outline"><i class="fa-solid fa-money-bill-wave text-primary" aria-hidden="true"></i> VER PAGOS</a>
@@ -15,7 +15,103 @@
         </div>
     </div>
 
-    <!-- KPI Metric Cards -->
+    <section class="card p-3 mb-3" aria-labelledby="dashboard-periodo">
+        <form method="get" th:action="@{/admin/dashboard}" class="dashboard-period-form d-flex flex-wrap align-items-end justify-content-between gap-3">
+            <div class="align-self-center">
+                <h2 class="font-anton fs-6 mb-1" id="dashboard-periodo">Período de consulta</h2>
+                <small class="text-muted">Fechas inclusivas · Hora de Lima</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-self-center" aria-label="Atajos de período" role="group">
+                <a th:if="${metricas != null}" th:href="@{/admin/dashboard(desde=${metricas['hoy']})}" class="btn btn-outline">Hoy</a>
+                <a th:if="${metricas != null}" th:href="@{/admin/dashboard(desde=${metricas['inicioSemana']},hasta=${metricas['hoy']})}" class="btn btn-outline">Esta semana</a>
+                <a th:href="@{/admin/dashboard}" class="btn btn-outline">Mes actual</a>
+            </div>
+            <div class="d-flex flex-wrap align-items-end gap-2">
+                <div><label for="dashboard-desde" class="form-label mb-1">Desde</label>
+                    <input type="date" id="dashboard-desde" name="desde" class="form-control" style="color-scheme: dark" required
+                           th:value="${errorPeriodo != null ? desdeIngresado : metricas['desde']}"></div>
+                <div><label for="dashboard-hasta" class="form-label mb-1">Hasta (opcional)</label>
+                    <input type="date" id="dashboard-hasta" name="hasta" class="form-control" style="color-scheme: dark"
+                           th:value="${errorPeriodo != null ? hastaIngresado : (metricas['desde'] != metricas['hasta'] ? metricas['hasta'] : null)}"></div>
+                <button type="submit" class="btn btn-primary">Aplicar</button>
+            </div>
+        </form>
+        <p th:if="${errorPeriodo}" th:text="${errorPeriodo}" class="alert alert-warning mt-3 mb-0" role="alert"></p>
+    </section>
+
+    <th:block th:if="${metricas != null}">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="font-anton fs-5 mb-0">Actividad del período <span class="text-primary" th:text="${metricas['periodoLabel']}"></span></h2>
+        <a class="btn btn-outline" th:href="@{/admin/dashboard(desde=${metricas['desde']},hasta=${metricas['hasta']},formato='xlsx')}">
+            <i class="fa-solid fa-file-excel text-success me-1" aria-hidden="true"></i> Exportar a Excel
+        </a>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><section class="card p-3 h-100"><h3 class="fs-6">Ingresos del período</h3>
+            <p class="font-anton fs-4 text-primary mb-0" th:text="${'S/ ' + #numbers.formatDecimal(metricas['ingresosPeriodo'], 1, 'COMMA', 2, 'POINT')}"></p></section></div>
+        <div class="col-6 col-lg-3"><section class="card p-3 h-100"><h3 class="fs-6">Pagos registrados</h3>
+            <p class="font-anton fs-4 mb-0" th:text="${metricas['cantidadPagosPeriodo']}"></p>
+            <small th:if="${metricas['cantidadPagosPeriodo'] == 0}" class="text-muted">SIN PAGOS</small></section></div>
+        <div class="col-6 col-lg-3"><section class="card p-3 h-100"><h3 class="fs-6">Registros de afluencia</h3>
+            <p class="font-anton fs-4 mb-0" th:text="${metricas['registrosAfluencia']}"></p></section></div>
+        <div class="col-6 col-lg-3"><section class="card p-3 h-100"><h3 class="fs-6">Pico en una franja</h3>
+            <p class="font-anton fs-4 mb-0" th:text="${metricas['registrosAfluencia'] > 0 ? metricas['picoAfluencia'] + ' personas' : '—'}"></p></section></div>
+    </div>
+    <div class="dashboard-trends-frame mb-4">
+        <div class="dashboard-trends">
+            <figure class="card p-3 m-0">
+                <h3 class="font-anton fs-5">Evolución de ingresos</h3>
+                <figcaption>Importes en soles por bloque de fechas</figcaption>
+                <div class="dashboard-plot">
+                    <div class="dashboard-bar" th:each="p : ${metricas['tendencias']}" th:title="${p['intervalo'] + ': S/ ' + p['ingresos']}">
+                        <span class="visually-hidden" th:text="${p['intervalo'] + ': S/ ' + p['ingresos']}"></span>
+                        <span aria-hidden="true" th:text="${p['ingresos']}"></span>
+                        <i aria-hidden="true" th:style="${'--bar:' + p['alturaIngresos'] + '%'}" th:classappend="${p['alturaIngresos'] == 0 ? 'zero' : ''}"></i>
+                        <small aria-hidden="true" th:text="${p['label']}"></small>
+                    </div>
+                </div>
+            </figure>
+            <figure class="card p-3 m-0">
+                <h3 class="font-anton fs-5">Ingresos por canal</h3>
+                <figcaption>Caja y órdenes en línea pagadas</figcaption>
+                <div class="dashboard-channel my-3" th:classappend="${metricas['ingresosPeriodo'] <= 0 ? 'is-empty' : ''}" aria-hidden="true">
+                    <div th:if="${metricas['ingresosPeriodo'] > 0}" th:style="${'width:' + (metricas['ingresosCaja'] * 100.0 / metricas['ingresosPeriodo']) + '%'}"></div>
+                </div>
+                <dl class="mb-0">
+                    <div class="d-flex justify-content-between gap-2"><dt><span class="text-primary" aria-hidden="true">■</span> Caja</dt><dd th:text="${'S/ ' + metricas['ingresosCaja']}"></dd></div>
+                    <div class="d-flex justify-content-between gap-2"><dt><span class="text-info" aria-hidden="true">■</span> En línea</dt><dd th:text="${'S/ ' + metricas['ingresosOnline']}"></dd></div>
+                </dl>
+            </figure>
+            <figure class="card p-3 m-0">
+                <h3 class="font-anton fs-5">Afluencia por día de la semana</h3>
+                <figcaption>Conteos aproximados por franja, no visitas únicas.</figcaption>
+                <div class="dashboard-plot">
+                    <div class="dashboard-bar" th:each="p : ${metricas['flujoPeriodo']}">
+                        <span class="visually-hidden" th:text="${p['dia'] + ': ' + p['valor']}"></span>
+                        <span aria-hidden="true" th:text="${p['valor']}"></span>
+                        <i aria-hidden="true" th:style="${'--bar:' + p['altura'] + '%'}" th:classappend="${p['altura'] == 0 ? 'zero' : ''}"></i>
+                        <small aria-hidden="true" th:text="${p['dia']}"></small>
+                    </div>
+                </div>
+                <a th:href="@{/admin/afluencia}" class="text-primary mt-2">Ver historial de afluencia →</a>
+            </figure>
+            <figure class="card p-3 m-0">
+                <h3 class="font-anton fs-5">Volumen de pagos</h3>
+                <figcaption>Operaciones registradas por bloque de fechas</figcaption>
+                <div class="dashboard-plot">
+                    <div class="dashboard-bar" th:each="p : ${metricas['tendencias']}" th:title="${p['intervalo'] + ': ' + p['pagos']}">
+                        <span class="visually-hidden" th:text="${p['intervalo'] + ': ' + p['pagos']}"></span>
+                        <span aria-hidden="true" th:text="${p['pagos']}"></span>
+                        <i aria-hidden="true" th:style="${'--bar:' + p['alturaPagos'] + '%'}" th:classappend="${p['alturaPagos'] == 0 ? 'zero' : ''}"></i>
+                        <small aria-hidden="true" th:text="${p['label']}"></small>
+                    </div>
+                </div>
+            </figure>
+        </div>
+    </div>
+
+    <h2 class="font-anton fs-5 mb-1">Estado actual</h2>
+    <p class="text-muted mb-3">Socios, membresías, reservas, equipos y alertas no cambian con el filtro de fechas.</p>
     <div class="status-cards-grid">
         <div class="card-metric pending">
             <div class="d-flex justify-content-between align-items-start mb-2">
@@ -24,21 +120,6 @@
             </div>
             <span>TOTAL DE SOCIOS</span>
             <small class="text-muted text-2xs mt-2" th:text="${(metricas != null ? metricas['membresiasActivas'] : 0) + ' con membresía vigente'}">0 con membresía vigente</small>
-        </div>
-
-        <div class="card-metric operational">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <h2>S/ <span class="counter-value" id="dashboardIngresosMes"
-                             th:text="${metricas != null and metricas['ingresosMes'] != null ? #numbers.formatDecimal(metricas['ingresosMes'], 1, 'COMMA', 2, 'POINT') : '0.00'}">0.00</span></h2>
-                <span class="badge bg-dark border"
-                      th:classappend="${metricas != null and metricas['tienePagosMes'] == true ? 'text-success border-success' : 'text-muted border-secondary'}"
-                      th:text="${metricas != null and metricas['tienePagosMes'] == true ? (metricas['cantidadPagosMes'] + ' PAGO(S)') : 'SIN PAGOS'}">SIN PAGOS</span>
-            </div>
-            <span>INGRESOS DEL MES</span>
-            <small class="text-muted text-2xs mt-2"
-                   th:text="${metricas != null and metricas['tienePagosMes'] == true ? ('Periodo: ' + metricas['periodoMesLabel']) : ('Sin pagos registrados en ' + (metricas != null and metricas['periodoMesLabel'] != null ? metricas['periodoMesLabel'] : 'este mes'))}">
-                Sin pagos registrados en este mes
-            </small>
         </div>
 
         <div class="card-metric maintenance">
@@ -67,52 +148,7 @@
 
     <!-- Charts & Distribution Row -->
     <div class="row g-4 mb-4">
-        <div class="col-lg-8">
-            <div class="card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-                    <div>
-                        <small class="text-primary fw-bold text-2xs tracking-wider">REGISTROS REALES DE AFLUENCIA</small>
-                        <h5 class="font-anton m-0 text-light">AFLUENCIA POR DÍA DE LA SEMANA</h5>
-                    </div>
-                    <div class="d-flex gap-2" id="chartPeriodButtons" role="group" aria-label="Selector de periodo del gráfico">
-                        <button type="button" class="btn btn-primary py-1 px-3 text-2xs chart-period-btn active" data-period="semana" aria-pressed="true">ESTA SEMANA</button>
-                        <button type="button" class="btn btn-outline py-1 px-3 text-2xs chart-period-btn" data-period="mes" aria-pressed="false">MES ACTUAL</button>
-                    </div>
-                </div>
-
-                <!-- Interactive Bar Chart driven by real DB records -->
-                <div class="d-flex align-items-end justify-content-between gap-2 pt-3 pb-2 px-2"
-                     style="height: 210px; border-bottom: 1px solid var(--border-color);"
-                     id="dashboardBarChart"
-                     th:attr="data-semana=${metricas != null and metricas['flujoSemanalJson'] != null ? metricas['flujoSemanalJson'] : '[]'},
-                              data-mes=${metricas != null and metricas['flujoMensualJson'] != null ? metricas['flujoMensualJson'] : '[]'}">
-                    <div class="d-flex flex-column align-items-center flex-grow-1 h-100 justify-content-end"
-                         th:each="bar : ${metricas != null ? metricas['flujoSemanal'] : {}}">
-                        <span th:class="${bar['valor'] > 0 ? 'text-xs fw-bold text-primary mb-1 bar-val' : 'text-xs fw-bold text-muted mb-1 bar-val'}"
-                              th:text="${bar['valor']}">0</span>
-                        <div class="w-100 rounded-top bar-fill"
-                             th:classappend="${bar['valor'] > 0 ? 'bg-primary' : ''}"
-                             th:style="${'max-width: 44px; height: ' + (bar['valor'] > 0 ? bar['altura'] : 4) + '%; transition: height 0.5s ease;' + (bar['valor'] > 0 ? '' : ' background-color: #2c3548;')}"></div>
-                        <small class="text-muted text-2xs mt-2 fw-bold" th:text="${bar['dia']}">LUN</small>
-                    </div>
-                </div>
-
-                <div id="dashboardChartEmptyNotice"
-                     class="alert alert-secondary bg-elevated border-secondary text-muted text-xs mt-3 mb-0 py-2 px-3"
-                     th:classappend="${metricas != null and metricas['tieneAfluenciaSemana'] == true ? 'd-none' : ''}"
-                     role="status">
-                    <i class="fa-solid fa-circle-info text-primary me-1" aria-hidden="true"></i>
-                    Sin registros de afluencia en el periodo seleccionado. Registra conteos desde el módulo de Afluencia.
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 text-xs text-muted">
-                    <span>Franjas activas: <strong class="text-light">06:00–11:00 · 11:00–16:00 · 16:00–23:00</strong></span>
-                    <a th:href="@{/admin/afluencia}" class="text-primary text-decoration-none fw-bold">VER HISTORIAL COMPLETO →</a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
+        <div class="col-12">
             <div class="card p-4 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <small class="text-primary fw-bold text-2xs tracking-wider">DISTRIBUCIÓN REAL</small>
@@ -223,6 +259,7 @@
             </div>
         </div>
     </div>
+    </th:block>
 </main>
 </body>
 </html>

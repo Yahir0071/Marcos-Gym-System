@@ -70,4 +70,13 @@ public interface OrdenRepository extends JpaRepository<Orden, Long> {
               and coalesce(o.fechaConfirmacionPago, o.fecha) < :fin
             """)
     long contarPagadasEnPeriodo(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
+
+    @Query("""
+            select cast(coalesce(o.fechaConfirmacionPago, o.fecha) as LocalDate), coalesce(sum(o.total), 0.0), count(o)
+            from Orden o where o.estadoPago = 'PAGADO'
+              and coalesce(o.fechaConfirmacionPago, o.fecha) >= :inicio
+              and coalesce(o.fechaConfirmacionPago, o.fecha) < :fin
+            group by cast(coalesce(o.fechaConfirmacionPago, o.fecha) as LocalDate)
+            """)
+    List<Object[]> resumirPagadasPorFecha(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
 }
