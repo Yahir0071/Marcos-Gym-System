@@ -228,6 +228,28 @@
             </div>
         </div>
 
+        <div class="container-fluid px-4 px-lg-5 pb-5" role="region" aria-labelledby="homeProductsTitle"
+                 th:if="${!#lists.isEmpty(productos)}">
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+                <h2 id="homeProductsTitle" class="font-anton text-light text-3xl m-0">PRODUCTOS <span class="text-primary">ENERGY GYM</span></h2>
+                <a th:href="@{/productos}" class="btn btn-outline">VER TODOS</a>
+            </div>
+            <div class="grid-products">
+                <article th:each="prod, iteration : ${productos}" th:if="${iteration.index < 4}"
+                         class="card d-flex flex-column overflow-hidden product-item-card">
+                    <th:block th:insert="~{fragments/product-card :: card(${prod}, ~{:: .home-product-status}, ~{:: .home-product-actions})}"></th:block>
+                    <th:block th:remove="all">
+                    <span class="home-product-status badge border"
+                          th:classappend="${prod.stock > 0 ? 'text-success border-success' : 'text-danger border-danger'}"
+                          th:text="${prod.stock > 0 ? 'DISPONIBLE' : 'AGOTADO'}">DISPONIBLE</span>
+                    <div class="home-product-actions">
+                        <a th:href="@{/detalle-producto(id=${prod.id})}" class="btn btn-outline w-100">VER DETALLE</a>
+                    </div>
+                    </th:block>
+                </article>
+            </div>
+        </div>
+
         <!-- CARRUSEL DE INSTALACIONES Y EXPERIENCIA (Bootstrap Carousel) -->
         <div class="container-fluid px-4 px-lg-5 pb-5">
             <div class="card p-4 p-lg-5">

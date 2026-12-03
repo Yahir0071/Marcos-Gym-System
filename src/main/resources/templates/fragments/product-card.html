@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="card(prod, status, actions)">
+    <div class="product-card-media">
+        <div class="product-img-stage">
+            <img th:src="@{${prod.imagenSrc ?: '/img/productos/whey.webp'}}" alt="" loading="lazy">
+        </div>
+    </div>
+    <div class="p-3 pt-2 d-flex flex-column flex-grow-1">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <th:block th:replace="${status}"></th:block>
+            <small class="text-muted text-2xs fw-bold ms-auto" th:text="${prod.categoria}">SUPLEMENTOS</small>
+        </div>
+        <h3 class="font-anton mb-1 text-light product-card-title" th:text="${prod.nombre}">PRODUCTO</h3>
+        <p class="text-muted text-xs mb-3 product-card-desc" th:text="${prod.descripcion ?: 'Sin descripción'}"></p>
+        <div class="font-anton text-primary text-xl mb-3 mt-auto"
+             th:text="${'S/ ' + #numbers.formatDecimal(prod.precio, 1, 2, 'POINT')}">S/ 149.00</div>
+        <th:block th:replace="${actions}"></th:block>
+    </div>
+</th:block>
+</body>
+</html>

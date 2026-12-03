@@ -35,7 +35,7 @@
         </div>
         <div class="filter-group">
             <label for="filtroStockProducto">ESTADO DE STOCK</label>
-            <select id="filtroStockProducto" class="table-filter-select" data-filter-col="5">
+            <select id="filtroStockProducto" class="table-filter-select">
                 <option value="">TODOS LOS ESTADOS</option>
                 <option value="ACTIVO">ACTIVO</option>
                 <option value="STOCK BAJO">STOCK BAJO</option>
@@ -45,42 +45,20 @@
         </div>
     </div>
 
-    <!-- Table -->
-    <div class="table-container">
-        <table class="custom-table filterable-table" id="tablaProductos">
-            <thead>
-            <tr>
-                <th>IMAGEN</th>
-                <th>NOMBRE</th>
-                <th>DESCRIPCIÓN</th>
-                <th>PRECIO</th>
-                <th>STOCK</th>
-                <th>ESTADO</th>
-                <th>ACCIÓN</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="prod : ${productos}">
-                <td>
-                    <div class="image-placeholder">
-                        <img th:src="@{${prod.imagenSrc ?: '/img/productos/whey.webp'}}" th:alt="${prod.nombre}">
-                    </div>
-                </td>
-                <td class="fw-bold" th:text="${prod.nombre}">Whey Protein 2 LB</td>
-                <td class="text-muted text-xs" th:text="${prod.descripcion != null ? prod.descripcion : 'Sin descripción'}">Descripción</td>
-                <td class="text-primary fw-bold" th:text="${'S/ ' + #numbers.formatDecimal(prod.precio, 1, 2)}">S/ 149.00</td>
-                <td>
-                    <span th:class="${prod.stock > 5 ? 'fw-bold' : (prod.stock > 0 ? 'text-warning fw-bold' : 'text-danger fw-bold')}"
-                          th:text="${prod.stock + ' un.'}">12 un.</span>
-                </td>
-                <td>
-                    <span th:if="${!prod.activo}" class="status-inactive">INACTIVO</span>
-                    <span th:if="${prod.activo and prod.stock <= 5 and prod.stock > 0}" class="status-warning">STOCK BAJO</span>
-                    <span th:if="${prod.activo and prod.stock == 0}" class="status-inactive">AGOTADO</span>
-                    <span th:if="${prod.activo and prod.stock > 5}">ACTIVO</span>
-                </td>
-                <td>
-                    <div sec:authorize="hasRole('ADMINISTRACION')" class="d-flex gap-2">
+    <div id="inventarioProductos" class="grid-products">
+        <article th:each="prod : ${productos}"
+                 th:with="estado=${!prod.activo ? 'INACTIVO' : (prod.stock == 0 ? 'AGOTADO' : (prod.stock <= 5 ? 'STOCK BAJO' : 'ACTIVO'))}"
+                 th:data-estado="${estado}" th:data-producto="${prod.nombre + ' ' + (prod.descripcion ?: '')}"
+                 class="card d-flex flex-column overflow-hidden product-item-card">
+            <th:block th:insert="~{fragments/product-card :: card(${prod}, ~{:: .inventory-status}, ~{:: .inventory-actions})}"></th:block>
+            <th:block th:remove="all">
+            <div class="inventory-status d-flex flex-wrap gap-2 align-items-center text-2xs">
+                <span class="badge border" th:classappend="${estado == 'ACTIVO' ? 'text-success border-success' : (estado == 'STOCK BAJO' ? 'text-warning border-warning' : 'text-danger border-danger')}"
+                      th:text="${estado}">ACTIVO</span>
+                <span class="text-muted" th:text="${prod.stock + ' un.'}">12 un.</span>
+            </div>
+            <div class="inventory-actions">
+                    <div sec:authorize="hasRole('ADMINISTRACION')" class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn-table-action btn-edit-producto"
                                 th:data-id="${prod.id}"
                                 th:data-nombre="${prod.nombre}"
@@ -100,14 +78,14 @@
                         </form>
                     </div>
                     <span sec:authorize="hasRole('RECEPCION')" class="text-muted text-2xs fw-bold">SOLO LECTURA</span>
-                </td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(productos)}">
-                <td colspan="7" class="text-center text-muted py-4">No hay productos registrados en el inventario.</td>
-            </tr>
-            </tbody>
-        </table>
+            </div>
+            </th:block>
+        </article>
     </div>
+    <p id="inventarioVacio" class="text-center text-muted py-4" role="status"
+       th:hidden="${!#lists.isEmpty(productos)}"
+       th:text="${#lists.isEmpty(productos) ? 'No hay productos registrados en el inventario.' : 'No hay productos que coincidan con los filtros.'}"></p>
+    <script type="module" th:src="@{/js/admin/product-catalog.js}"></script>
 
     <!-- Modal Nuevo / Editar Producto -->
     <div class="modal fade" id="modalNuevoProducto" tabindex="-1" aria-labelledby="modalProdTitle" aria-hidden="true">

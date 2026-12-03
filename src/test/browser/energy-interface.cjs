@@ -27,3 +27,13 @@ test('receipt uses its own theme and labels its four column headers', () => {
     assert.doesNotMatch(markup, /table-dark/);
     assert.equal((markup.match(/<th scope="col"/g) ?? []).length, 4);
 });
+
+test('staff inventory and public home reuse product cards without replacing role-specific actions', () => {
+    const staff = read('templates/admin/productos.html');
+    const home = read('templates/public/inicio.html');
+    for (const markup of [staff, home]) assert.match(markup, /fragments\/product-card :: card\(/);
+    assert.doesNotMatch(staff, /filterable-table/);
+    assert.ok(staff.includes("/admin/productos/cambiar-estado") && staff.includes("btn-edit-producto"));
+    assert.match(staff, /hasRole\('RECEPCION'\)[^>]+>SOLO LECTURA/);
+    assert.match(home, /\/detalle-producto\(id=\$\{prod.id\}\)/);
+});

@@ -196,6 +196,15 @@ public class InterfazRolesYSeguridadViewTest {
             mockMvc.perform(get("/admin/productos").session(admin))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("data-imagen=\"Muñequera.webp\"")));
+            mockMvc.perform(get("/admin/productos").session(sessionWithRole("recepcion-inventario", "RECEPCION")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("product-item-card")))
+                    .andExpect(content().string(containsString("SOLO LECTURA")))
+                    .andExpect(content().string(not(containsString("btn-edit-producto"))));
+            mockMvc.perform(get("/inicio"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"homeProductsTitle\"")))
+                    .andExpect(content().string(containsString("home-product-actions")));
             mockMvc.perform(get("/img/productos/{archivo}", "Muñequera.webp"))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType("image/webp"));
