@@ -428,7 +428,7 @@ video {
 .product-img-stage {
     height: 210px;
     border-radius: 10px;
-    background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f4f8 78%, #e4e9f0 100%);
+    background: #000000;
     border: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
