@@ -1,0 +1,23 @@
+services:
+  services:
+    marcos-gym:
+      image: marcos-gym-system
+      build: .
+      container_name: marcos-gym
+      restart: unless-stopped
+      env_file:
+        - .env
+      environment:
+        # Hace que Java 21 respete el límite de RAM del contenedor sin colapsar
+        - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75.0
+      networks:
+        - cliente-marcos-gym-net
+      deploy:
+        resources:
+          limits:
+            cpus: "0.75"
+            memory: 768M
+
+  networks:
+    cliente-marcos-gym-net:
+      external: true
