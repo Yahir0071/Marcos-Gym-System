@@ -25,6 +25,7 @@ import pe.edu.utp.Grupo04.model.enums.Rol;
 import pe.edu.utp.Grupo04.repository.MembresiaRepository;
 import pe.edu.utp.Grupo04.repository.PagoRepository;
 import pe.edu.utp.Grupo04.repository.PlanRepository;
+import pe.edu.utp.Grupo04.repository.ProductoRepository;
 import pe.edu.utp.Grupo04.repository.RegistroAfluenciaRepository;
 import pe.edu.utp.Grupo04.repository.SocioRepository;
 import pe.edu.utp.Grupo04.repository.SolicitudCongelamientoRepository;
@@ -35,6 +36,7 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -69,6 +71,52 @@ public class InterfazRolesYSeguridadViewTest {
     private RegistroAfluenciaRepository afluenciaRepository;
     @Autowired
     private SolicitudCongelamientoRepository congelamientoRepository;
+    @Autowired
+    private ProductoRepository productoRepository;
+
+    @Test
+    void guardadoYCatalogoResuelvenNombresDeArchivosYUrls() throws Exception {
+        var admin = sessionWithRole("admin-imagenes", "ADMINISTRACION");
+        mockMvc.perform(post("/admin/productos/guardar").session(admin).with(csrf())
+                        .param("nombre", "Producto con archivo").param("precio", "20").param("stock", "4")
+                        .param("categoria", "OTROS").param("imagenUrl", "/img/Muñequera.webp"))
+                .andExpect(redirectedUrl("/admin/productos"))
+                .andExpect(flash().attributeExists("mensajeExito"));
+        mockMvc.perform(post("/admin/productos/guardar").session(admin).with(csrf())
+                        .param("nombre", "Producto con URL").param("precio", "20").param("stock", "4")
+                        .param("categoria", "OTROS").param("imagenUrl", "https://example.com/foto.webp"))
+                .andExpect(redirectedUrl("/admin/productos"))
+                .andExpect(flash().attributeExists("mensajeExito"));
+
+        var productos = productoRepository.findAll().stream()
+                .filter(producto -> producto.getNombre().startsWith("Producto con "))
+                .toList();
+        try {
+            assertEquals(List.of("Muñequera.webp", "https://example.com/foto.webp"),
+                    productos.stream().map(producto -> producto.getImagenUrl()).sorted().toList());
+            mockMvc.perform(get("/productos"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("/img/productos/Muñequera.webp")))
+                    .andExpect(content().string(containsString("https://example.com/foto.webp")));
+            mockMvc.perform(get("/admin/productos").session(admin))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("data-imagen=\"Muñequera.webp\"")));
+            mockMvc.perform(get("/img/productos/{archivo}", "Muñequera.webp"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("image/webp"));
+            mockMvc.perform(get("/img/productos/{archivo}", "Barra de Vainilla.webp"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("image/webp"));
+            mockMvc.perform(get("/img/{archivo}", "Guantes de Entrenamiento.jpeg"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("image/webp"));
+            mockMvc.perform(get("/img/login-bg.jpg"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("image/jpeg"));
+        } finally {
+            productoRepository.deleteAll(productos);
+        }
+    }
 
     @BeforeEach
     void cleanDb() {

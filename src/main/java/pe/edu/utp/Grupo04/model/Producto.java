@@ -45,4 +45,8 @@ public class Producto {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private CategoriaProducto categoria = CategoriaProducto.OTROS;
+
+    public String getImagenSrc() {
+        return ImagenProducto.paraMostrar(imagenUrl);
+    }
 }

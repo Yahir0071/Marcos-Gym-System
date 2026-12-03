@@ -9,7 +9,7 @@
         <div class="client-content">
             <div th:if="${reservaCheckout != null}" id="reservationCheckout" hidden
                  th:attr="data-reservation-id=${reservaCheckout.id},data-product-id=${reservaCheckout.producto.id},
-                          data-name=${reservaCheckout.producto.nombre},data-img=${reservaCheckout.producto.imagenUrl},
+                          data-name=${reservaCheckout.producto.nombre},data-img=${reservaCheckout.producto.imagenSrc},
                           data-category=${reservaCheckout.producto.categoria},data-price=${reservaCheckout.producto.precio},
                           data-qty=${reservaCheckout.cantidad}"></div>
             <div th:if="${planCheckout != null}" id="planCheckout" hidden

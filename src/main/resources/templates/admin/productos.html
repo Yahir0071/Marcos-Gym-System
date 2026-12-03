@@ -63,7 +63,7 @@
             <tr th:each="prod : ${productos}">
                 <td>
                     <div class="image-placeholder">
-                        <img th:src="${prod.imagenUrl != null and !#strings.isEmpty(prod.imagenUrl) ? prod.imagenUrl : '/img/whey.jpg'}" th:alt="${prod.nombre}">
+                        <img th:src="@{${prod.imagenSrc ?: '/img/productos/whey.webp'}}" th:alt="${prod.nombre}">
                     </div>
                 </td>
                 <td class="fw-bold" th:text="${prod.nombre}">Whey Protein 2 LB</td>
@@ -88,6 +88,7 @@
                                 th:data-precio="${prod.precio}"
                                 th:data-stock="${prod.stock}"
                                 th:data-imagen="${prod.imagenUrl}"
+                                th:data-imagen-src="${prod.imagenSrc != null} ? @{${prod.imagenSrc}} : ''"
                                 th:data-descripcion="${prod.descripcion}"
                                 th:data-activo="${prod.activo}"
                                 data-bs-toggle="modal" data-bs-target="#modalNuevoProducto">EDITAR</button>
@@ -145,13 +146,13 @@
                             <label for="prodImagenFile" class="form-label">IMAGEN DEL PRODUCTO (SUBIR ARCHIVO)</label>
                             <input type="file" id="prodImagenFile" name="imagenFile" accept="image/jpeg,image/png,image/webp" class="form-control mb-2">
                             <div class="d-flex align-items-center gap-3 p-2 rounded border border-secondary bg-black mb-2" style="min-height: 76px;">
-                                <img id="prodImagenPreview" src="" alt="Vista previa" class="d-none rounded" style="width: 64px; height: 64px; object-fit: contain; background: #000;">
+                                <img id="prodImagenPreview" th:data-ruta-archivos="@{/img/productos/}" alt="Vista previa" class="d-none rounded" style="width: 64px; height: 64px; object-fit: contain; background: #000;">
                                 <div id="prodImagenPreviewEmpty" class="text-muted text-xs">
                                     <i class="fa-regular fa-image me-1" aria-hidden="true"></i> Sin imagen seleccionada (JPG, PNG o WEBP, máx. 5 MB).
                                 </div>
                             </div>
-                            <label for="prodImagen" class="form-label text-2xs text-muted">O USA UNA RUTA / URL EXISTENTE (OPCIONAL)</label>
-                            <input type="text" id="prodImagen" name="imagenUrl" class="form-control form-control-sm" placeholder="https://... o /img/creatina.jpg">
+                            <label for="prodImagen" class="form-label text-2xs text-muted">O USA UN NOMBRE DE ARCHIVO O URL COMPLETA (OPCIONAL)</label>
+                            <input type="text" id="prodImagen" name="imagenUrl" class="form-control form-control-sm" maxlength="255" placeholder="creatina.webp o https://...">
                         </div>
                         <div class="mb-3">
                             <label for="prodDescripcion" class="form-label">DESCRIPCIÓN</label>

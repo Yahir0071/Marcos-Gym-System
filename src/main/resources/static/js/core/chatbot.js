@@ -46,7 +46,13 @@ export function initChatbot() {
     }
 
     function esImagenSegura(url) {
-        return typeof url === "string" && url.startsWith("/") && !url.startsWith("//");
+        if (esUrlInternaSegura(url)) return true;
+        try {
+            const imagen = new URL(url);
+            return ["https:", "http:"].includes(imagen.protocol) && !imagen.username && !imagen.password;
+        } catch {
+            return false;
+        }
     }
 
     function renderTextoSeguro(container, texto) {

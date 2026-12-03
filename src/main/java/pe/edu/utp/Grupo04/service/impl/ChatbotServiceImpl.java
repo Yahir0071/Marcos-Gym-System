@@ -496,8 +496,9 @@ public class ChatbotServiceImpl implements ChatbotService {
             card.put("precio", String.format(Locale.ROOT, "S/ %.2f", p.getPrecio()));
             card.put("subtitulo", stock > 0 ? stock + " en stock" : "Consultar disponibilidad");
             card.put("badge", p.getCategoria() != null ? p.getCategoria().name().replace('_', ' ') : "TIENDA");
-            if (p.getImagenUrl() != null && !p.getImagenUrl().isBlank()) {
-                card.put("imagenUrl", p.getImagenUrl().trim());
+            String imagenSrc = p.getImagenSrc();
+            if (imagenSrc != null) {
+                card.put("imagenUrl", imagenSrc);
             }
             String url = p.getId() != null
                     ? (autenticado ? "/cliente/detalle-producto?id=" + p.getId() : "/detalle-producto?id=" + p.getId())

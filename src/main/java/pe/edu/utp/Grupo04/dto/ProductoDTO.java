@@ -34,7 +34,7 @@ public class ProductoDTO {
     @Min(value = 0, message = "El stock no puede ser negativo")
     private Integer stock;
 
-    @Size(max = 500, message = "La URL de la imagen no puede exceder los 500 caracteres")
+    @Size(max = 255, message = "La referencia de la imagen admite hasta 255 caracteres")
     private String imagenUrl;
 
     private Boolean activo = true;

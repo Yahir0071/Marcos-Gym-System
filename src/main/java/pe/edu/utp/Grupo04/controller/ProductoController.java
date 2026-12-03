@@ -10,6 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.ModelAndView;
 import pe.edu.utp.Grupo04.dto.ProductoDTO;
+import pe.edu.utp.Grupo04.model.ImagenProducto;
 import pe.edu.utp.Grupo04.model.Producto;
 import pe.edu.utp.Grupo04.model.enums.CategoriaProducto;
 import pe.edu.utp.Grupo04.service.ProductoService;
@@ -101,7 +102,7 @@ public class ProductoController {
             if (imagenFile != null && !imagenFile.isEmpty()) {
                 imagenFinal = guardarImagenSubida(imagenFile);
             } else {
-                imagenFinal = validarImagenUrl(productoDTO.getImagenUrl());
+                imagenFinal = ImagenProducto.paraGuardar(productoDTO.getImagenUrl());
             }
         } catch (IllegalArgumentException | IOException e) {
             flash.addFlashAttribute("mensajeError", e.getMessage());
@@ -138,22 +139,7 @@ public class ProductoController {
         String nombreArchivo = UUID.randomUUID().toString().replace("-", "") + ext;
         Path destino = dir.resolve(nombreArchivo).normalize();
         Files.copy(archivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
-        return "/uploads/productos/" + nombreArchivo;
-    }
-
-    private String validarImagenUrl(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        String url = raw.strip();
-        String lower = url.toLowerCase(Locale.ROOT);
-        boolean valida = (lower.startsWith("https://") || lower.startsWith("http://")
-                || lower.startsWith("/img/") || lower.startsWith("/uploads/"))
-                && !url.contains("..");
-        if (!valida) {
-            throw new IllegalArgumentException("Ingresa una URL válida (https://..., /img/... o /uploads/...) o sube un archivo de imagen.");
-        }
-        return url;
+        return nombreArchivo;
     }
 
     @PostMapping("/admin/productos/cambiar-estado")

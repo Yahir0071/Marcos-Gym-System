@@ -450,6 +450,23 @@ export function initAdminCrudModals() {
     const prodImagenUrlInput = document.getElementById("prodImagen");
     const prodImagenPreview = document.getElementById("prodImagenPreview");
     const prodImagenPreviewEmpty = document.getElementById("prodImagenPreviewEmpty");
+    let prodImagenObjectUrl;
+    const imagenEscrita = () => {
+        const valor = prodImagenUrlInput?.value.trim() || "";
+        const archivoValido = /^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_. -]*\.(webp|jpe?g|png)$/iu;
+        if (archivoValido.test(valor) && !valor.includes("..")) {
+            return prodImagenPreview.dataset.rutaArchivos + encodeURIComponent(valor);
+        }
+        try {
+            const url = new URL(valor);
+            if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) {
+                return url.href;
+            }
+        } catch {
+            // El campo puede estar incompleto mientras se escribe.
+        }
+        return "";
+    };
     const updateProdPreview = (src) => {
         if (!prodImagenPreview || !prodImagenPreviewEmpty) return;
         const limpio = (src || "").trim();
@@ -468,18 +485,16 @@ export function initAdminCrudModals() {
     }
     if (prodImagenFileInput) {
         prodImagenFileInput.addEventListener("change", () => {
+            if (prodImagenObjectUrl) URL.revokeObjectURL(prodImagenObjectUrl);
             const file = prodImagenFileInput.files && prodImagenFileInput.files[0];
-            if (file) {
-                updateProdPreview(URL.createObjectURL(file));
-            } else {
-                updateProdPreview(prodImagenUrlInput ? prodImagenUrlInput.value : "");
-            }
+            prodImagenObjectUrl = file ? URL.createObjectURL(file) : null;
+            updateProdPreview(prodImagenObjectUrl || imagenEscrita());
         });
     }
     if (prodImagenUrlInput) {
         prodImagenUrlInput.addEventListener("input", () => {
             if (!prodImagenFileInput || !prodImagenFileInput.files || !prodImagenFileInput.files.length) {
-                updateProdPreview(prodImagenUrlInput.value);
+                updateProdPreview(imagenEscrita());
             }
         });
     }
@@ -504,7 +519,7 @@ export function initAdminCrudModals() {
             if (categoriaInput) categoriaInput.value = btn.dataset.categoria || "OTROS";
             if (imagenInput) imagenInput.value = btn.dataset.imagen || "";
             if (prodImagenFileInput) prodImagenFileInput.value = "";
-            updateProdPreview(btn.dataset.imagen || "");
+            updateProdPreview(btn.dataset.imagenSrc || "");
             if (descInput) descInput.value = btn.dataset.descripcion || "";
             if (activoInput) activoInput.value = btn.dataset.activo || "true";
             if (title) title.textContent = "EDITAR PRODUCTO";

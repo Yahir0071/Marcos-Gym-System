@@ -14,7 +14,9 @@ WORKDIR /app
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 COPY --from=build /app/target/*.jar /app/app.jar
-RUN chown appuser:appgroup /app/app.jar
+RUN mkdir -p /app/uploads/productos \
+    && chown -R appuser:appgroup /app/uploads \
+    && chown appuser:appgroup /app/app.jar
 
 USER appuser
 

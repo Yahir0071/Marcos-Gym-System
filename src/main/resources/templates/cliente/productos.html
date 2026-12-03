@@ -58,11 +58,11 @@
                         <div class="product-card-media">
                             <div class="product-img-stage">
                                 <span th:if="${prod.stock != null and prod.stock > 10}" class="badge bg-primary text-dark font-anton product-featured-badge">DESTACADO</span>
-                                <img th:if="${prod.imagenUrl != null and !#strings.isEmpty(prod.imagenUrl)}"
+                                <img th:if="${prod.imagenSrc != null}"
                                      th:attr="loading=${estado.index >= 4 ? 'lazy' : 'eager'}"
-                                     th:src="@{${prod.imagenUrl}}" th:alt="${prod.nombre}"
-                                     onerror="this.onerror=null;this.src='/img/whey.jpg';">
-                                <div th:if="${prod.imagenUrl == null or #strings.isEmpty(prod.imagenUrl)}"
+                                     th:src="@{${prod.imagenSrc}}" th:alt="${prod.nombre}"
+                                     onerror="this.onerror=null;this.src='/img/productos/whey.webp';">
+                                <div th:if="${prod.imagenSrc == null}"
                                      class="flex-column gap-2 d-flex align-items-center justify-content-center text-dark">
                                     <i class="fa-solid fa-jar text-secondary" style="font-size: 3.5rem;" aria-hidden="true"></i>
                                     <span class="font-anton text-secondary text-xs tracking-wider" th:text="${prod.nombre}">PRODUCTO</span>
@@ -89,7 +89,7 @@
                                     </button>
                                     <button type="button" class="btn btn-outline px-3 py-2 btn-quick-add-cart" title="Agregar al carrito" aria-label="Agregar al carrito"
                                             th:disabled="${prod.stock == null or prod.stock <= 0}"
-                                            th:attr="data-id=${prod.id}, data-name=${prod.nombre}, data-price=${prod.precio}, data-stock=${prod.stock != null ? prod.stock : 0}, data-img=${prod.imagenUrl != null ? prod.imagenUrl : '/img/whey.jpg'}, data-category=${prod.categoria}">
+                                            th:attr="data-id=${prod.id}, data-name=${prod.nombre}, data-price=${prod.precio}, data-stock=${prod.stock != null ? prod.stock : 0}, data-img=${prod.imagenSrc != null ? prod.imagenSrc : '/img/productos/whey.webp'}, data-category=${prod.categoria}">
                                         <i class="fa-solid fa-cart-plus text-primary" aria-hidden="true"></i>
                                     </button>
                                 </div>

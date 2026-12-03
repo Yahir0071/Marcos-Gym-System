@@ -174,7 +174,7 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
                     throw new StockInsuficienteException(p.getNombre(), stock);   // se rechaza TODO
                 }
                 o.agregarDetalle(p.getId(), p.getNombre(), p.getCategoria().name(),
-                        p.getImagenUrl() != null ? p.getImagenUrl() : "/img/whey.jpg",
+                        p.getImagenUrl() != null ? p.getImagenUrl() : ImagenProducto.SIN_IMAGEN,
                         p.getPrecio(), e.getValue());
             }
         }
@@ -481,7 +481,7 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
             it.put("id", d.getProductoId());
             it.put("name", d.getNombre());
             it.put("category", d.getCategoria());
-            it.put("img", d.getImagenUrl());
+            it.put("img", ImagenProducto.paraMostrar(d.getImagenUrl()));
             it.put("price", d.getPrecioUnitario());
             it.put("priceFormatted", String.format(Locale.US, "%.2f", d.getPrecioUnitario()));
             it.put("qty", d.getCantidad());
