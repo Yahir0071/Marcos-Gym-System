@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/base :: layout(~{::title}, ~{::section})}">
+<head><title>Libro de Reclamaciones - Energy Gym</title></head>
+<body>
+    <section>
+        <div th:replace="~{fragments/navbar :: navbar}"></div>
+        <main class="container page-container" id="main-content" style="max-width: 920px;">
+            <div class="pt-2 mb-4">
+                <div class="section-subtitle has-line mb-2">LEY N.° 29571 · CÓDIGO DE PROTECCIÓN AL CONSUMIDOR</div>
+                <h1 class="display-4 font-anton leading-none text-light mb-2">
+                    LIBRO DE <span class="text-primary">RECLAMACIONES</span>
+                </h1>
+                <p class="text-muted text-sm mb-0">
+                    Energy Gym S.A.C. · RUC 20601234567 · Av. Las Américas, Ate — Lima. Completa la hoja de reclamación virtual para recibir tu constancia de registro.
+                </p>
+            </div>
+
+            <!-- Constancia de Registro -->
+            <div th:if="${constanciaRegistrada}" class="card p-4 p-md-5 border-success mb-4">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+                    <div>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success font-anton px-3 py-1 mb-2">
+                            <i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i> HOJA REGISTRADA
+                        </span>
+                        <h2 class="font-anton text-light m-0">CONSTANCIA DE RECLAMACIÓN</h2>
+                        <small class="text-muted" th:text="'Fecha y hora (Lima): ' + ${fechaReclamo}">Fecha</small>
+                    </div>
+                    <div class="p-3 rounded bg-elevated border border-primary text-center">
+                        <small class="text-2xs text-muted d-block fw-bold">N.° DE HOJA</small>
+                        <strong class="font-anton fs-4 text-primary tracking-wider" th:text="${codigoReclamo}">LR-2026-00000</strong>
+                    </div>
+                </div>
+
+                <div class="row g-3 text-sm mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-elevated border border-secondary h-100">
+                            <div class="text-2xs font-anton text-primary mb-2">DATOS DEL CONSUMIDOR</div>
+                            <p class="mb-1 text-light"><strong class="text-muted">Nombre:</strong> <span th:text="${nombresReclamo}"></span></p>
+                            <p class="mb-1 text-light"><strong class="text-muted">Documento:</strong> <span th:text="${documentoReclamo}"></span></p>
+                            <p class="mb-1 text-light"><strong class="text-muted">Correo:</strong> <span th:text="${emailReclamo}"></span></p>
+                            <p class="mb-0 text-light"><strong class="text-muted">Teléfono:</strong> <span th:text="${telefonoReclamo}"></span></p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-elevated border border-secondary h-100">
+                            <div class="text-2xs font-anton text-primary mb-2">CLASIFICACIÓN</div>
+                            <p class="mb-1 text-light"><strong class="text-muted">Tipo:</strong> <span th:text="${tipoReclamo}"></span></p>
+                            <p class="mb-1 text-light"><strong class="text-muted">Bien contratado:</strong> <span th:text="${bienReclamo}"></span></p>
+                            <p class="mb-0 text-muted text-xs mt-2">
+                                Plazo máximo de respuesta: 15 días hábiles conforme al Reglamento del Libro de Reclamaciones.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="p-3 rounded bg-elevated border border-secondary">
+                            <div class="text-2xs font-anton text-primary mb-1">DETALLE</div>
+                            <p class="text-light mb-2" th:text="${detalleReclamo}"></p>
+                            <div class="text-2xs font-anton text-primary mb-1">PEDIDO DEL CONSUMIDOR</div>
+                            <p class="text-light mb-0" th:text="${pedidoReclamo}"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary" onclick="window.print()">
+                        <i class="fa-solid fa-print me-1" aria-hidden="true"></i> IMPRIMIR CONSTANCIA
+                    </button>
+                    <a th:href="@{/libro-reclamaciones}" class="btn btn-outline">REGISTRAR OTRA HOJA</a>
+                    <a th:href="@{/inicio}" class="btn btn-outline">VOLVER AL INICIO</a>
+                </div>
+            </div>
+
+            <!-- Formulario -->
+            <div th:unless="${constanciaRegistrada}" class="card p-4 p-md-5 border-secondary">
+                <div th:if="${errorReclamo}" class="alert alert-danger bg-dark text-danger border border-danger mb-4" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>
+                    <span th:text="${errorReclamo}"></span>
+                </div>
+
+                <form th:action="@{/libro-reclamaciones}" method="post">
+                    <h2 class="font-anton text-primary fs-5 mb-3">1. IDENTIFICACIÓN DEL CONSUMIDOR</h2>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-7">
+                            <label for="lrNombres" class="form-label">NOMBRES Y APELLIDOS *</label>
+                            <input type="text" id="lrNombres" name="nombres" class="form-control"
+                                   th:value="${valNombres}" minlength="3" maxlength="120"
+                                   placeholder="Ej. Juan Carlos Pérez López" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="lrDocumento" class="form-label">DNI / CE / RUC *</label>
+                            <input type="text" id="lrDocumento" name="documento" class="form-control"
+                                   th:value="${valDocumento}" minlength="8" maxlength="15"
+                                   placeholder="Ej. 74589632" required>
+                        </div>
+                        <div class="col-md-7">
+                            <label for="lrEmail" class="form-label">CORREO ELECTRÓNICO *</label>
+                            <input type="email" id="lrEmail" name="email" class="form-control"
+                                   th:value="${valEmail}" maxlength="120"
+                                   placeholder="Ej. usuario@correo.com" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="lrTelefono" class="form-label">TELÉFONO (OPCIONAL)</label>
+                            <input type="tel" id="lrTelefono" name="telefono" class="form-control"
+                                   th:value="${valTelefono}" maxlength="20"
+                                   placeholder="Ej. 987654321">
+                        </div>
+                    </div>
+
+                    <h2 class="font-anton text-primary fs-5 mb-3">2. DETALLE DE LA RECLAMACIÓN</h2>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="lrTipo" class="form-label">TIPO *</label>
+                            <select id="lrTipo" name="tipo" class="form-select" required>
+                                <option value="RECLAMO" th:selected="${valTipo == null or valTipo == 'RECLAMO'}">RECLAMO (disconformidad con el producto o servicio)</option>
+                                <option value="QUEJA" th:selected="${valTipo == 'QUEJA'}">QUEJA (malestar respecto a la atención al público)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="lrBien" class="form-label">BIEN CONTRATADO *</label>
+                            <select id="lrBien" name="bien" class="form-select" required>
+                                <option value="SERVICIO" th:selected="${valBien == null or valBien == 'SERVICIO'}">SERVICIO (Membresía / Instalaciones)</option>
+                                <option value="PRODUCTO" th:selected="${valBien == 'PRODUCTO'}">PRODUCTO (Tienda / Suplementos)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="lrDetalle" class="form-label">DETALLE DEL RECLAMO O QUEJA *</label>
+                            <textarea id="lrDetalle" name="detalle" class="form-control" rows="4"
+                                      minlength="15" maxlength="1000" required
+                                      placeholder="Describe los hechos ocurridos, fecha aproximada y número de boleta o reserva si aplica..."
+                                      th:text="${valDetalle}"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label for="lrPedido" class="form-label">PEDIDO DEL CONSUMIDOR</label>
+                            <textarea id="lrPedido" name="pedido" class="form-control" rows="2"
+                                      maxlength="500"
+                                      placeholder="Indica la solución o respuesta que solicitas..."
+                                      th:text="${valPedido}"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2 border-top border-secondary">
+                        <small class="text-muted text-xs">
+                            La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante INDECOPI.
+                        </small>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i> ENVIAR HOJA DE RECLAMACIÓN
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+        <div th:replace="~{fragments/footer :: footer}"></div>
+    </section>
+</body>
+</html>

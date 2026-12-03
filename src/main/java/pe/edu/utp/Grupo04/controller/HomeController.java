@@ -80,6 +80,63 @@ public class HomeController {
         return "login";
     }
 
+    @GetMapping("/libro-reclamaciones")
+    public String libroReclamaciones() {
+        return "public/libro-reclamaciones";
+    }
+
+    @PostMapping("/libro-reclamaciones")
+    public String registrarReclamacion(@RequestParam(defaultValue = "") String tipo,
+                                       @RequestParam(defaultValue = "") String bien,
+                                       @RequestParam(defaultValue = "") String nombres,
+                                       @RequestParam(defaultValue = "") String documento,
+                                       @RequestParam(defaultValue = "") String email,
+                                       @RequestParam(defaultValue = "") String telefono,
+                                       @RequestParam(defaultValue = "") String detalle,
+                                       @RequestParam(defaultValue = "") String pedido,
+                                       Model model) {
+        String tipoNorm = "QUEJA".equalsIgnoreCase(tipo.trim()) ? "QUEJA" : "RECLAMO";
+        String bienNorm = "PRODUCTO".equalsIgnoreCase(bien.trim()) ? "PRODUCTO" : "SERVICIO";
+        String nombresLimpio = nombres.trim();
+        String docLimpio = documento.trim();
+        String emailLimpio = email.trim();
+        String telLimpio = telefono.trim();
+        String detalleLimpio = detalle.trim();
+        String pedidoLimpio = pedido.trim();
+
+        if (nombresLimpio.length() < 3 || docLimpio.length() < 8
+                || !RegistrationEmailVerification.validAddress(emailLimpio)
+                || detalleLimpio.length() < 15) {
+            model.addAttribute("errorReclamo", "Revisa los campos obligatorios: nombre completo, documento (mín. 8 dígitos), correo válido y detalle (mín. 15 caracteres).");
+            model.addAttribute("valTipo", tipoNorm);
+            model.addAttribute("valBien", bienNorm);
+            model.addAttribute("valNombres", nombresLimpio);
+            model.addAttribute("valDocumento", docLimpio);
+            model.addAttribute("valEmail", emailLimpio);
+            model.addAttribute("valTelefono", telLimpio);
+            model.addAttribute("valDetalle", detalleLimpio);
+            model.addAttribute("valPedido", pedidoLimpio);
+            return "public/libro-reclamaciones";
+        }
+
+        String codigo = String.format("LR-2026-%05d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10000, 99999));
+        String fechaHora = java.time.ZonedDateTime.now(TarifaInscripcion.ZONA_LIMA)
+                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+        model.addAttribute("constanciaRegistrada", true);
+        model.addAttribute("codigoReclamo", codigo);
+        model.addAttribute("fechaReclamo", fechaHora);
+        model.addAttribute("tipoReclamo", tipoNorm);
+        model.addAttribute("bienReclamo", bienNorm);
+        model.addAttribute("nombresReclamo", nombresLimpio);
+        model.addAttribute("documentoReclamo", docLimpio);
+        model.addAttribute("emailReclamo", emailLimpio);
+        model.addAttribute("telefonoReclamo", telLimpio.isEmpty() ? "No indicado" : telLimpio);
+        model.addAttribute("detalleReclamo", detalleLimpio);
+        model.addAttribute("pedidoReclamo", pedidoLimpio.isEmpty() ? "Atención y respuesta conforme a ley." : pedidoLimpio);
+        return "public/libro-reclamaciones";
+    }
+
     private static final Set<String> PERIODOS = Set.of("MENSUAL", "TRIMESTRAL", "ANUAL");
     private static final Set<String> GENEROS = Set.of("MASCULINO", "FEMENINO", "OTRO", "PREFIERO_NO_DECIR");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
