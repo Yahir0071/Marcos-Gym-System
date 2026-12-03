@@ -39,7 +39,6 @@ data/
 *.md
 !README.md
 !docs/**/data/
-*.md
 HELP.md
 
 .env
