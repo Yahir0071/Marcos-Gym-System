@@ -17,6 +17,6 @@ services:
             cpus: "0.75"
             memory: 768M
 
-  networks:
-    cliente-marcos-gym-net:
-      external: true
+networks:
+  cliente-marcos-gym-net:
+    external: true
