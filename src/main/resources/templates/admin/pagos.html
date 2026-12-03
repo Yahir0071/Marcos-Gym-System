@@ -307,8 +307,8 @@
     </div>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    function postOrdenAction(url, confirmMsg, fallbackError) {
-        if (!confirm(confirmMsg)) return;
+    async function postOrdenAction(url, confirmMsg, fallbackError) {
+        if (!await window.energyConfirm(confirmMsg)) return;
         var csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute("content");
         var csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute("content");
         var headers = {};

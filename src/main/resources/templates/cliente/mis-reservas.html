@@ -83,7 +83,7 @@
                                                 th:data-socio="${socio != null ? socio.nombre + ' ' + socio.apellido + ' (' + socio.dni + ')' : #authentication.name}">CONSTANCIA</button>
                                         <form th:if="${res.estado.name() == 'PENDIENTE'}"
                                               th:action="@{/cliente/reservas/cancelar}" method="post" class="m-0 p-0"
-                                              onsubmit="return confirm('¿Estás seguro de cancelar esta reserva?');">
+                                              data-confirm="¿Estás seguro de cancelar esta reserva?">
                                             <input type="hidden" name="reservaId" th:value="${res.id}"/>
                                             <button type="submit" class="btn-table-action text-danger">CANCELAR</button>
                                         </form>

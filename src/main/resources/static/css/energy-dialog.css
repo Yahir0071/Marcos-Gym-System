@@ -1,0 +1,13 @@
+.energy-dialog {
+    width: min(28rem, calc(100% - 2rem));
+    padding: 1.5rem;
+    border: 1px solid #373e4a;
+    border-radius: .75rem;
+    background: #141821;
+    color: #fff;
+    box-shadow: 0 1rem 3rem #0008;
+}
+.energy-dialog::backdrop { background: #080a0dd9; }
+.energy-dialog h2 { color: #e5ff00; font-size: 1.35rem; }
+.energy-dialog p { color: #c7cfdb; }
+.energy-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }

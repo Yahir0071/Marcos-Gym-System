@@ -113,15 +113,15 @@ export async function initWorkoutTracker() {
         busy = false; render();
     }
     form.addEventListener("input", () => { dirty = true; saveStatus.textContent = "Cambios sin guardar"; });
-    document.querySelectorAll(".routine-template").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(".routine-template").forEach(btn => btn.addEventListener("click", async () => {
         if (!state || busy) return;
-        if (dirty && !window.confirm("¿Reemplazar los cambios sin guardar con esta plantilla?")) return;
+        if (dirty && !await window.energyConfirm("¿Reemplazar los cambios sin guardar con esta plantilla?")) return;
         edit(templates[btn.dataset.template].map(([dia, sesion, descripcion]) => ({dia, sesion, descripcion})));
         dirty = true; saveStatus.textContent = "Plantilla cargada. Puedes editarla antes de guardar.";
     }));
-    document.getElementById("newCustomRoutine").addEventListener("click", () => {
+    document.getElementById("newCustomRoutine").addEventListener("click", async () => {
         if (!state || busy) return;
-        if (dirty && !window.confirm("¿Descartar los cambios sin guardar y empezar una rutina propia?")) return;
+        if (dirty && !await window.energyConfirm("¿Descartar los cambios sin guardar y empezar una rutina propia?")) return;
         edit([]); dirty = true; saveStatus.textContent = "Selecciona al menos un día y escribe su sesión.";
     });
     document.getElementById("restoreRoutine").addEventListener("click", () => { if (!state || busy) return; edit(state.rutina); dirty = false; saveStatus.textContent = "Cambios descartados."; });

@@ -17,6 +17,8 @@
     <!-- Spring Security CSRF Meta Tags -->
     <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
     <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
+    <link rel="stylesheet" th:href="@{/css/energy-dialog.css}">
+    <script defer th:src="@{/js/core/energy-dialog.js}"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Saltar al contenido principal</a>

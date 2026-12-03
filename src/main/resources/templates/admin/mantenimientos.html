@@ -148,7 +148,7 @@
 
                         <form th:action="@{/admin/mantenimientos/{id}/finalizar(id=${m.id})}"
                               method="post"
-                              onsubmit="return confirm('¿Deseas finalizar esta intervención?');">
+                              data-confirm="¿Deseas finalizar esta intervención?">
                             <button type="submit" class="btn-table-action">
                                 FINALIZAR
                             </button>
@@ -156,7 +156,7 @@
 
                         <form th:action="@{/admin/mantenimientos/{id}/eliminar(id=${m.id})}"
                               method="post"
-                              onsubmit="return confirm('¿Estás seguro de eliminar este mantenimiento?');">
+                              data-confirm="¿Estás seguro de eliminar este mantenimiento?">
                             <button type="submit" class="btn-table-action">
                                 ELIMINAR
                             </button>

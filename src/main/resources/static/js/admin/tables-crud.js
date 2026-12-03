@@ -352,7 +352,7 @@ export function initSocioEditModal() {
                 feedbackBox.replaceChildren();
                 const targetActivo = btn.dataset.activo === "false";
                 const accionTxt = targetActivo ? "activar" : "desactivar";
-                if (!window.confirm(`¿Confirmas ${accionTxt} la cuenta del socio?`)) {
+                if (!await window.energyConfirm(`¿Confirmas ${accionTxt} la cuenta del socio?`)) {
                     return;
                 }
 
