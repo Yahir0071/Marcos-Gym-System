@@ -16,6 +16,12 @@ document.addEventListener("DOMContentLoaded", () => {
     initQrPass();
     initDataToastTriggers();
 
+    if (window.bootstrap?.Popover) {
+        document.querySelectorAll('[data-bs-toggle="popover"]').forEach((el) => {
+            new window.bootstrap.Popover(el);
+        });
+    }
+
     if (document.getElementById("gymChatbotToggle")) {
         cargar(import("./core/chatbot.js"), m => m.initChatbot());
     }

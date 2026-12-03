@@ -1,0 +1,274 @@
+@startuml
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #2B579A
+  HeaderBackgroundColor #D9E2F3
+  FontSize 10
+}
+
+entity "usuarios" as usuarios {
+  * **id** : BIGINT <<PK>>
+  --
+  * username : VARCHAR <<UQ>>
+  * password : VARCHAR
+  * rol : VARCHAR <<CHECK>>
+  activo : BOOLEAN
+  token_version : BIGINT
+  * intentos_fallidos : INTEGER
+  bloqueado_hasta : TIMESTAMP
+  * two_step_enabled : BOOLEAN
+}
+
+entity "socios" as socios {
+  * **id** : BIGINT <<PK>>
+  --
+  * dni : VARCHAR(8) <<UQ>>
+  * nombres : VARCHAR
+  * apellidos : VARCHAR
+  telefono : VARCHAR
+  genero : VARCHAR
+  fecha_nacimiento : DATE
+  usuario_id : BIGINT <<FK, UQ>>
+}
+
+entity "planes" as planes {
+  * **id** : BIGINT <<PK>>
+  --
+  * nombre : VARCHAR
+  descripcion : VARCHAR
+  beneficios : VARCHAR(1000)
+  * duracion_dias : INTEGER
+  * precio : DOUBLE
+  activo : BOOLEAN
+}
+
+entity "membresias" as membresias {
+  * **id** : BIGINT <<PK>>
+  --
+  * socio_id : BIGINT <<FK>>
+  * plan_id : BIGINT <<FK>>
+  fecha_inicio : DATE
+  fecha_fin : DATE
+  estado : VARCHAR
+  codigo_preinscripcion : VARCHAR(40) <<UQ>>
+  preinscripcion_vence : TIMESTAMP
+  monto_reservado : NUMERIC(12,2)
+  periodo_reservado : VARCHAR(12)
+}
+
+entity "pagos" as pagos {
+  * **id** : BIGINT <<PK>>
+  --
+  * membresia_id : BIGINT <<FK>>
+  * monto : DOUBLE
+  fecha_pago : TIMESTAMP
+  metodo_pago : VARCHAR
+  referencia : VARCHAR(80) <<UQ>>
+}
+
+entity "solicitudes_congelamiento" as congelamientos {
+  * **id** : BIGINT <<PK>>
+  --
+  * socio_id : BIGINT <<FK>>
+  * membresia_id : BIGINT <<FK>>
+  * dias_solicitados : INTEGER
+  * fecha_inicio_solicitada : DATE
+  * motivo : VARCHAR(300)
+  * estado : VARCHAR(20)
+  * fecha_solicitud : TIMESTAMP
+  fecha_resolucion : TIMESTAMP
+  resuelto_por : VARCHAR
+}
+
+entity "productos" as productos {
+  * **id** : BIGINT <<PK>>
+  --
+  * nombre : VARCHAR
+  descripcion : VARCHAR
+  * precio : DOUBLE
+  * stock : INTEGER
+  imagen_url : VARCHAR
+  activo : BOOLEAN
+  * categoria : VARCHAR(20)
+}
+
+entity "reservas" as reservas {
+  * **id** : BIGINT <<PK>>
+  --
+  * socio_id : BIGINT <<FK>>
+  * producto_id : BIGINT <<FK>>
+  * cantidad : INTEGER
+  fecha_reserva : TIMESTAMP
+  estado : VARCHAR
+}
+
+entity "ordenes" as ordenes {
+  * **id** : BIGINT <<PK>>
+  --
+  * referencia : VARCHAR(60) <<UQ>>
+  * socio_id : BIGINT <<FK>>
+  * tipo_concepto : VARCHAR(15)
+  * estado_pago : VARCHAR(15)
+  estado_entrega : VARCHAR(40)
+  * stock_reservado : BOOLEAN
+  plan_id : BIGINT
+  duracion_dias : INTEGER
+  periodo_membresia : VARCHAR(15)
+  reserva_id : BIGINT
+  * comprador_nombre : VARCHAR(511)
+  * comprador_doc_tipo : VARCHAR(15)
+  * comprador_doc_num : VARCHAR(15)
+  * comprador_email : VARCHAR(255)
+  card_brand : VARCHAR(12)
+  card_last4 : VARCHAR(4)
+  * total : DOUBLE
+  * fecha : TIMESTAMP
+  fecha_confirmacion_pago : TIMESTAMP
+  * demo : BOOLEAN
+}
+
+entity "orden_detalles" as orden_detalles {
+  * **id** : BIGINT <<PK>>
+  --
+  * orden_id : BIGINT <<FK>>
+  producto_id : BIGINT
+  * nombre : VARCHAR(512)
+  categoria : VARCHAR(40)
+  imagen_url : VARCHAR(255)
+  * precio_unitario : DOUBLE
+  * cantidad : INTEGER
+}
+
+entity "registros_acceso" as registros_acceso {
+  * **id** : BIGINT <<PK>>
+  --
+  * socio_id : BIGINT <<FK>>
+  * qr_token : VARCHAR(80) <<UQ>>
+  * estado : VARCHAR(20)
+  franja_horaria : VARCHAR(20)
+  * fecha_emision : TIMESTAMP
+  * fecha_expiracion : TIMESTAMP
+  fecha_uso : TIMESTAMP
+  fecha_salida : TIMESTAMP
+  motivo : VARCHAR(255)
+}
+
+entity "equipos" as equipos {
+  * **id** : BIGINT <<PK>>
+  --
+  * nombre : VARCHAR
+  codigo : VARCHAR
+  estado : VARCHAR
+}
+
+entity "mantenimientos" as mantenimientos {
+  * **id** : BIGINT <<PK>>
+  --
+  * equipo_id : BIGINT <<FK>>
+  fecha_mantenimiento : DATE
+  tipo : VARCHAR
+  descripcion : VARCHAR
+  observaciones : VARCHAR
+}
+
+entity "promociones" as promociones {
+  * **id** : BIGINT <<PK>>
+  --
+  * titulo : VARCHAR
+  descripcion : VARCHAR
+  porcentaje_descuento : DOUBLE
+  fecha_inicio : DATE
+  fecha_fin : DATE
+  activa : BOOLEAN
+}
+
+entity "registros_afluencia" as afluencia {
+  * **id** : BIGINT <<PK>>
+  --
+  fecha : DATE <<UQ>>
+  franja_horaria : VARCHAR <<UQ>>
+  concurrencia_aprox : INTEGER
+  fecha_registro : TIMESTAMP
+}
+
+entity "rutina_dias" as rutina_dias {
+  * **id** : BIGINT <<PK>>
+  --
+  * username : VARCHAR <<UQ1>>
+  * vigente_desde : DATE <<UQ1>>
+  * dia : INTEGER <<UQ1>>
+  * sesion : VARCHAR(100)
+  * descripcion : VARCHAR(4000)
+}
+
+entity "entrenamiento_registros" as entrenamiento_registros {
+  * **id** : BIGINT <<PK>>
+  --
+  * username : VARCHAR <<UQ2>>
+  * fecha : DATE <<UQ2>>
+}
+
+entity "estados_notificaciones" as notificaciones {
+  * **id** : BIGINT <<PK>>
+  --
+  * usuario_id : BIGINT <<UQ>>
+  * aviso_clave : VARCHAR(80) <<UQ>>
+  * leida : BOOLEAN
+  * archivada : BOOLEAN
+}
+
+entity "auditoria_cuentas" as auditoria {
+  * **id** : BIGINT <<PK>>
+  --
+  * autor : VARCHAR
+  * accion : VARCHAR
+  * usuario_afectado : VARCHAR
+  detalle : VARCHAR(500)
+  * fecha_hora : TIMESTAMP
+}
+
+entity "two_step_challenges" as two_step {
+  * **id** : UUID <<PK>>
+  --
+  * username : VARCHAR <<UQ>>
+  * purpose : VARCHAR(32) <<UQ>>
+  * digest : VARCHAR(64)
+  * version : BIGINT
+  * expires_at : TIMESTAMP
+  * failures : INTEGER
+}
+
+entity "password_recovery_tokens" as pwd_recovery {
+  * **user_id** : BIGINT <<PK>>
+  --
+  * digest : VARCHAR(64) <<UQ>>
+  * username : VARCHAR
+  * account_version : BIGINT
+  * expires_at : TIMESTAMP
+}
+
+entity "password_change_challenges" as pwd_change {
+  * **user_id** : BIGINT <<PK>>
+  --
+  * digest : VARCHAR(64)
+  * expires_at : TIMESTAMP
+  * failures : INTEGER
+}
+
+usuarios ||--o| socios : "0..1"
+socios ||--o{ membresias : "1..N"
+planes ||--o{ membresias : "1..N"
+membresias ||--o{ pagos : "1..N"
+socios ||--o{ congelamientos : "1..N"
+membresias ||--o{ congelamientos : "1..N"
+socios ||--o{ reservas : "1..N"
+productos ||--o{ reservas : "1..N"
+socios ||--o{ ordenes : "1..N"
+ordenes ||--o{ orden_detalles : "1..N"
+socios ||--o{ registros_acceso : "1..N"
+equipos ||--o{ mantenimientos : "1..N"
+@enduml
