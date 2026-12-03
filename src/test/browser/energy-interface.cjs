@@ -15,3 +15,15 @@ test('first-party confirmations do not call native browser prompts', () => {
     }
     assert.match(read('templates/cliente/mis-reservas.html'), /data-confirm=/);
 });
+
+test('registration keeps the required checkbox and label in the same layout row', () => {
+    const markup = read('templates/register.html');
+    assert.match(markup, /class="form-check d-flex align-items-start gap-2[^>]+>\s*<input[^>]+id="termsCheck"[^>]+required[^>]*>\s*<label[^>]+for="termsCheck"/);
+});
+
+test('receipt uses its own theme and labels its four column headers', () => {
+    const markup = read('templates/cliente/boleta-venta.html');
+    assert.match(markup, /class="table receipt-items /);
+    assert.doesNotMatch(markup, /table-dark/);
+    assert.equal((markup.match(/<th scope="col"/g) ?? []).length, 4);
+});
