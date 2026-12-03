@@ -1,0 +1,69 @@
+@startuml
+top to bottom direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam componentStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam rectangle {
+  BackgroundColor #F8FAFC
+  BorderColor #2B579A
+}
+
+package "Capa de Presentación (Front-End)" as P1 {
+  [Thymeleaf + HTML5 + CSS3] as UI
+  [Bootstrap 5.3\n(Modals, Tables, Alerts, Navbar,\nAccordion, Carousel, Popovers)] as BS
+  [JavaScript Modular + Validación\n+ Escáner QR + Widget Chatbot] as JS
+}
+
+package "Capa de Seguridad (Spring Security + JWT)" as P2 {
+  [SecurityConfig & @PreAuthorize\n(4 Roles RBAC)] as SEC
+  [JwtAuthenticationFilter & JwtService\n(HS256 + token_version persistente)] as JWT
+  [SessionValidityFilter\n(Revocación inmediata en APIs)] as SVF
+  [LoginAttemptService & TwoStepService\n(Bloqueo temporal + 2FA por correo)] as SEC2
+}
+
+package "Capa Web & Validación (Spring Web MVC)" as P3 {
+  [Controladores MVC y REST\n(AuthRest, CompraCliente, Acceso, Rutina,\nChatbot, GestorTecnico, Admin...)] as CTRL
+  [DTOs + Bean Validation (@Valid)\n+ CompraValidator] as VAL
+}
+
+package "Capa de Negocio e Integraciones" as P4 {
+  [Servicios de Dominio\n(Socio, Membresia, Pago, Reserva,\nCongelamiento, AccesoService, RutinaService)] as SRV
+  [OrdenCompraServiceImpl\n(Pasarela Tarjeta/Yape/Recepción + Boletas PDF/TXT)] as ORD
+  [ChatbotServiceImpl + GeminiHttpChatClient\n(Modo Freemium + IA Gemini)] as BOT
+  [JavaMailSender (Brevo / Mailpit)\n(Verificación correo, 2FA, Recuperación)] as MAIL
+}
+
+package "Capa de Persistencia (Spring Data JPA)" as P5 {
+  [21 Repositorios JPA / Hibernate] as REPO
+  database "PostgreSQL (Supabase)\n22 Entidades Persistentes\n(incluye ordenes, orden_detalles,\nauditoria_cuentas, registros_acceso)" as DB
+}
+
+UI -[hidden]right- BS
+BS -[hidden]right- JS
+SEC -[hidden]right- JWT
+JWT -[hidden]right- SVF
+SVF -[hidden]right- SEC2
+CTRL -[hidden]right- VAL
+SRV -[hidden]right- ORD
+ORD -[hidden]right- BOT
+BOT -[hidden]right- MAIL
+
+BS --> SEC
+JS --> CTRL
+SEC --> JWT
+SEC --> SVF
+SEC --> SEC2
+SEC --> CTRL
+CTRL --> VAL
+VAL --> SRV
+CTRL --> ORD
+CTRL --> BOT
+SRV --> MAIL
+SEC2 --> MAIL
+SRV --> REPO
+ORD --> REPO
+BOT --> REPO
+REPO --> DB
+@enduml

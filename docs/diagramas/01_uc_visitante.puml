@@ -1,0 +1,32 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #222222
+  ArrowColor #222222
+}
+
+actor Visitante
+
+rectangle "Plataforma web Energy Gym — Área Pública" {
+  usecase "RF01 Consultar planes, beneficios y tarifas" as RF01
+  usecase "RF04 Consultar catálogo de productos" as RF04
+  usecase "RF07 Consultar afluencia aproximada" as RF07
+  usecase "RF27 Consultar asistente Chatbot IA (Gemini)" as RF27
+  usecase "RF02 Iniciar sesión (Sesión / 2FA)" as RF02
+  usecase "RF28 Recuperar contraseña por correo" as RF28
+  usecase "RF23 Registrar cuenta con verificación\nde correo y seleccionar plan" as RF23
+}
+
+Visitante --> RF01
+Visitante --> RF04
+Visitante --> RF07
+Visitante --> RF27
+Visitante --> RF02
+Visitante --> RF28
+Visitante --> RF23
+@enduml

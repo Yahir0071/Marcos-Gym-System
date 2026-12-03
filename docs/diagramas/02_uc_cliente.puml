@@ -1,0 +1,50 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #222222
+  ArrowColor #222222
+}
+
+actor "Cliente (Socio)" as Cliente
+
+rectangle "Plataforma web Energy Gym — Portal del Cliente" {
+  usecase "RF02 Iniciar / cerrar sesión y verificar 2FA" as RF02
+  usecase "RF03 Consultar membresía vigente y estado" as RF03
+  usecase "RF29 Visualizar pase digital QR de acceso" as RF29
+  usecase "RF30 Solicitar congelamiento de membresía" as RF30
+  usecase "RF05 Reservar producto para recojo" as RF05
+  usecase "RF06 Consultar historial de reservas" as RF06
+  usecase "RF24 Gestionar carrito de compras" as RF24
+  usecase "RF18 Pagar membresía o carrito\n(Tarjeta / Yape-Plin / Recepción)" as RF18
+  usecase "RF19 Completar y validar datos de pago" as RF19
+  usecase "RF20 Consultar pedidos persistentes" as RF20
+  usecase "RF21 Ver y descargar boleta (PDF / TXT)" as RF21
+  usecase "RF25 Configurar rutina semanal por vigencia" as RF25
+  usecase "RF26 Registrar entrenamientos y avance" as RF26
+  usecase "RF08 Gestionar notificaciones leídas/archivadas" as RF08
+  usecase "RF27 Consultar Chatbot IA (límite diario)" as RF27
+  usecase "RF31 Gestionar perfil, cambio de clave y 2FA" as RF31
+}
+
+Cliente --> RF02
+Cliente --> RF03
+Cliente --> RF29
+Cliente --> RF30
+Cliente --> RF05
+Cliente --> RF06
+Cliente --> RF24
+Cliente --> RF18
+Cliente --> RF19
+Cliente --> RF20
+Cliente --> RF21
+Cliente --> RF25
+Cliente --> RF26
+Cliente --> RF08
+Cliente --> RF27
+Cliente --> RF31
+@enduml

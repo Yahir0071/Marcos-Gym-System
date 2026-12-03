@@ -1,0 +1,56 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #222222
+  ArrowColor #222222
+}
+
+actor "Recepción" as Recep
+actor "Administración" as Admin
+actor "Gestor Técnico" as Tec
+
+rectangle "Plataforma web Energy Gym — Módulos Operativo, Administrativo y Técnico" {
+  usecase "RF09 Registrar y editar socios" as RF09
+  usecase "RF10 Asignar membresías y gestionar planes" as RF10
+  usecase "RF11 Registrar pagos presenciales en caja" as RF11
+  usecase "RF14 Gestionar reservas y entregar pedidos" as RF14
+  usecase "RF29 Escanear pase QR (entrada/salida anti-passback)" as RF29
+  usecase "RF30 Aprobar o rechazar congelamientos" as RF30
+  usecase "RF15 Registrar afluencia aproximada" as RF15
+
+  usecase "RF32 Consultar Dashboard de indicadores" as RF32
+  usecase "RF12 Crear y gestionar promociones" as RF12
+  usecase "RF13 Crear, editar y desactivar productos" as RF13
+  usecase "RF22 Auditar pagos, órdenes y boletas" as RF22
+  usecase "RF16 Gestionar equipos y estados operativos" as RF16
+  usecase "RF17 Registrar y reportar mantenimientos" as RF17
+
+  usecase "RF33 Gestionar cuentas, roles y estado activo" as RF33
+  usecase "RF34 Consultar bitácora de auditoría y revocar JWT" as RF34
+}
+
+Recep --> RF09
+Recep --> RF10
+Recep --> RF11
+Recep --> RF14
+Recep --> RF29
+Recep --> RF30
+Recep --> RF15
+
+Admin --> RF32
+Admin --> RF10
+Admin --> RF12
+Admin --> RF13
+Admin --> RF22
+Admin --> RF16
+Admin --> RF17
+Admin --> RF30
+
+Tec --> RF33
+Tec --> RF34
+@enduml
