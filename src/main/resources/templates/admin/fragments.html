@@ -60,6 +60,7 @@
         <!-- Menú exclusivo de GESTOR TÉCNICO (solo Cuentas y Roles) -->
         <nav sec:authorize="hasRole('GESTOR_TECNICO')"
              class="flex-grow-1 d-flex flex-column gap-1 px-3 py-3" aria-label="Menú de gestor técnico">
+            <a th:href="@{/tecnico/perfil}" th:class="'sidebar-link ' + (${activeItem == 'perfil' or activeItem == 'seguridad'} ? 'active' : '')" th:attr="aria-current=${activeItem == 'perfil' ? 'page' : null}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span></a>
             <div class="text-muted text-2xs fw-bold px-3 py-1 tracking-wider">SEGURIDAD Y ACCESOS</div>
             <a th:href="@{/tecnico/cuentas}"
                th:class="'sidebar-link ' + (${activeItem == 'cuentas'} ? 'active' : '')"
@@ -71,6 +72,7 @@
         <!-- Menú de ADMINISTRACIÓN y RECEPCIÓN (filtrado estrictamente por rol) -->
         <nav sec:authorize="hasAnyRole('ADMINISTRACION', 'RECEPCION')"
              class="flex-grow-1 d-flex flex-column gap-1 px-3 py-3" aria-label="Menú operativo y administrativo">
+            <a th:href="@{/admin/perfil}" th:class="'sidebar-link ' + (${activeItem == 'perfil' or activeItem == 'seguridad'} ? 'active' : '')" th:attr="aria-current=${activeItem == 'perfil' ? 'page' : null}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span></a>
             <div class="text-muted text-2xs fw-bold px-3 py-1 tracking-wider">PRINCIPAL</div>
             <a sec:authorize="hasRole('ADMINISTRACION')"
                th:href="@{/admin/dashboard}"
@@ -147,8 +149,6 @@
             </a>
         </nav>
 
-        <a sec:authorize="hasRole('GESTOR_TECNICO')" th:href="@{/tecnico/perfil}" th:class="'sidebar-link mx-3 ' + (${activeItem == 'perfil'} ? 'active' : '')" th:attr="aria-current=${activeItem == 'perfil' ? 'page' : null}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span></a>
-        <a sec:authorize="hasAnyRole('ADMINISTRACION', 'RECEPCION')" th:href="@{/admin/perfil}" th:class="'sidebar-link mx-3 ' + (${activeItem == 'perfil'} ? 'active' : '')" th:attr="aria-current=${activeItem == 'perfil' ? 'page' : null}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span></a>
         <div class="p-3 mt-auto border-top border-secondary">
             <form th:action="@{/logout}" method="post" class="m-0 p-0">
                 <button type="submit" class="sidebar-link text-danger border-0 bg-transparent w-100 text-start" style="cursor: pointer;">

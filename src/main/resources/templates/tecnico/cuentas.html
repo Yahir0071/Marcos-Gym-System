@@ -1,82 +1,8 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cuentas y Roles - Gestor Técnico | Energy Gym</title>
-    <link rel="icon" type="image/svg+xml" th:href="@{/img/logo.svg}" href="/img/logo.svg">
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
-          integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=14)}" href="/css/style.css">
-    <!-- FontAwesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-          integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
-    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
-    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
-</head>
-<body style="background-color: #0b0e14; color: #f3f4f6;">
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-
-<div class="admin-wrapper">
-    <!-- SIDEBAR GESTOR TECNICO -->
-    <aside class="admin-sidebar" id="adminSidebar" style="border-right: 1px solid rgba(255,255,255,0.08);">
-        <div class="p-4 border-bottom border-secondary d-flex align-items-center justify-content-between">
-            <a class="text-light text-decoration-none d-flex align-items-center gap-2" th:href="@{/tecnico/cuentas}">
-                <span class="text-primary fs-4" aria-hidden="true">⚙️</span>
-                <div>
-                    <div class="font-anton text-lg tracking-wide leading-none">ENERGY GYM</div>
-                    <small class="text-primary text-2xs fw-bold tracking-wider">GESTOR TÉCNICO</small>
-                </div>
-            </a>
-            <button type="button" class="btn btn-sm btn-outline d-lg-none px-2 py-1" id="closeSidebarBtn" aria-label="Cerrar menú lateral">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-        </div>
-
-        <div class="flex-grow-1 d-flex flex-column gap-1 px-3 py-3">
-            <div class="text-muted text-2xs fw-bold px-3 py-1 tracking-wider">SEGURIDAD & IDENTIDAD</div>
-            <a th:href="@{/tecnico/perfil}" class="sidebar-link"><i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span></a>
-            <a th:href="@{/tecnico/cuentas}" class="sidebar-link active">
-                <i class="fa-solid fa-users-gear"></i> <span>CUENTAS Y ROLES</span>
-            </a>
-        </div>
-
-        <div class="p-3 mt-auto border-top border-secondary">
-            <form th:action="@{/logout}" method="post" class="m-0 p-0">
-                <button type="submit" class="sidebar-link text-danger border-0 bg-transparent w-100 text-start" style="cursor: pointer;">
-                    <i class="fa-solid fa-right-from-bracket"></i> <span>CERRAR SESIÓN</span>
-                </button>
-            </form>
-        </div>
-    </aside>
-
-    <!-- MAIN AREA -->
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div class="d-flex align-items-center gap-3">
-                <button type="button" class="btn btn-sm btn-outline d-lg-none px-3 py-2" id="openSidebarBtn"
-                        aria-label="Abrir menú lateral" aria-controls="adminSidebar" aria-expanded="false">
-                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
-                </button>
-                <div class="d-flex align-items-center gap-2 text-xs text-muted">
-                    <span class="pulse-dot" aria-hidden="true"></span>
-                    <span>GESTIÓN TÉCNICA</span>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <form th:action="@{/logout}" method="post" class="d-lg-none">
-                    <button type="submit" class="btn btn-sm btn-outline">Cerrar sesión</button>
-                </form>
-                <div class="text-end d-none d-sm-block">
-                    <div class="font-anton text-light text-xs tracking-wide leading-none" th:text="${#authentication.name}">GESTOR_TECNICO</div>
-                    <small class="text-primary text-2xs fw-bold">GESTOR TÉCNICO</small>
-                </div>
-            </div>
-        </header>
-
-        <main class="admin-content p-3 p-md-4" id="main-content">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/fragments :: layout(~{::title}, 'cuentas', ~{::main})}">
+<head><title>Cuentas y roles - Energy Gym</title></head>
+<body>
+<main class="admin-page" id="main-content">
             <div class="mb-4">
                 <h1 class="font-anton text-light mb-1">Cuentas y roles</h1>
                 <p class="text-muted text-sm">Gestiona las cuentas del personal de Energy Gym.</p>
@@ -234,13 +160,5 @@
             </div>
 
         </main>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
-<script type="module" th:src="@{/js/main.js(v=11)}" src="/js/main.js"></script>
-<script defer th:src="@{/js/core/form-validation.js(v=2)}" src="/js/core/form-validation.js"></script>
-<script type="module" th:src="@{/js/auth/password-fields.js(v=2)}" src="/js/auth/password-fields.js"></script>
 </body>
 </html>

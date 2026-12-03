@@ -37,3 +37,13 @@ test('staff inventory and public home reuse product cards without replacing role
     assert.match(staff, /hasRole\('RECEPCION'\)[^>]+>SOLO LECTURA/);
     assert.match(home, /\/detalle-producto\(id=\$\{prod.id\}\)/);
 });
+
+test('profile is the first link of each role and technical pages use the shared sidebar', () => {
+    const staff = read('templates/admin/fragments.html');
+    for (const [label, route] of [['Menú de gestor técnico', '/tecnico/perfil'], ['Menú operativo y administrativo', '/admin/perfil']]) {
+        const nav = staff.split(`aria-label="${label}"`)[1].split('</nav>')[0];
+        assert.ok(nav.match(/<a\b[^>]+>/)?.[0].includes(route), label);
+    }
+    assert.match(read('templates/fragments/cliente-sidebar.html').match(/<nav\b[\s\S]*?<a\b[^>]+>/)[0], /\/cliente\/perfil/);
+    assert.match(read('templates/tecnico/cuentas.html'), /admin\/fragments :: layout\(.*'cuentas'/);
+});
