@@ -28,7 +28,9 @@ import java.util.UUID;
 @Controller
 public class TwoStepController {
     private static final String SETTINGS_ID = TwoStepController.class.getName();
-    private static final String SETTINGS_URL = "/cliente/seguridad/dos-pasos";
+    private static final String CLIENT_SETTINGS = ProfileSecurityPaths.CLIENT + "/dos-pasos";
+    private static final String ADMIN_SETTINGS = ProfileSecurityPaths.ADMIN + "/dos-pasos";
+    private static final String TECH_SETTINGS = ProfileSecurityPaths.TECH + "/dos-pasos";
     private final TwoStepService verification;
     private final AuthenticationSuccessHandler success;
 
@@ -60,42 +62,43 @@ public class TwoStepController {
         return null;
     }
 
-    @GetMapping(SETTINGS_URL)
+    @GetMapping({CLIENT_SETTINGS, ADMIN_SETTINGS, TECH_SETTINGS})
     public String settings(Authentication auth, HttpServletRequest request, Model model) {
         clearSettingsChallenge(request);
-        return settingsView(auth, model, false);
+        return settingsView(auth, request, model, false);
     }
 
-    @GetMapping(SETTINGS_URL + "/paso")
+    @GetMapping({CLIENT_SETTINGS + "/paso", ADMIN_SETTINGS + "/paso", TECH_SETTINGS + "/paso"})
     public String codeStep(Authentication auth, HttpServletRequest request, Model model) {
-        return settingsView(auth, model, request.getSession().getAttribute(SETTINGS_ID) != null);
+        return settingsView(auth, request, model, request.getSession().getAttribute(SETTINGS_ID) != null);
     }
 
-    private String settingsView(Authentication auth, Model model, boolean pending) {
+    private String settingsView(Authentication auth, HttpServletRequest request, Model model, boolean pending) {
         model.addAttribute("enabled", verification.enabled(auth.getName()));
         model.addAttribute("pending", pending);
-        return "settings-two-step";
+        model.addAttribute("twoStepPath", settingsPath(request));
+        return ProfileSecurityPaths.CLIENT.equals(ProfileSecurityPaths.security(request)) ? "settings-two-step" : "admin/seguridad-two-step";
     }
 
-    @PostMapping(SETTINGS_URL + "/{action}/codigo")
+    @PostMapping({CLIENT_SETTINGS + "/{action}/codigo", ADMIN_SETTINGS + "/{action}/codigo", TECH_SETTINGS + "/{action}/codigo"})
     public String start(@PathVariable String action, @RequestParam String actual, Authentication auth,
                         HttpServletRequest request, RedirectAttributes flash) {
-        if (!validAction(action)) return "redirect:" + SETTINGS_URL;
+        if (!validAction(action)) return "redirect:" + settingsPath(request);
         request.getSession().removeAttribute(SETTINGS_ID);
         try {
             UUID id = verification.startToggle(auth.getName(), actual, "activar".equals(action));
             if (id == null) flash.addFlashAttribute("errorCodigo", "No se pudo verificar la contraseña actual.");
             else {
                 request.getSession().setAttribute(SETTINGS_ID, id);
-                return "redirect:" + SETTINGS_URL + "/paso";
+                return "redirect:" + settingsPath(request) + "/paso";
             }
         } catch (InternalAuthenticationServiceException ex) {
             flash.addFlashAttribute("errorCodigo", "No pudimos enviar el código ahora. Intenta más tarde.");
         }
-        return "redirect:" + SETTINGS_URL;
+        return "redirect:" + settingsPath(request);
     }
 
-    @PostMapping(SETTINGS_URL + "/{action}/confirmar")
+    @PostMapping({CLIENT_SETTINGS + "/{action}/confirmar", ADMIN_SETTINGS + "/{action}/confirmar", TECH_SETTINGS + "/{action}/confirmar"})
     public String finish(@PathVariable String action, @RequestParam String codigo, Authentication auth,
                          HttpServletRequest request, HttpServletResponse response, RedirectAttributes flash) {
         var id = (UUID) request.getSession().getAttribute(SETTINGS_ID);
@@ -105,22 +108,26 @@ public class TwoStepController {
             request.getSession().removeAttribute(SETTINGS_ID);
             saveVerifiedSession(proof, request, response);
             flash.addFlashAttribute("dosPasosActualizado", "activar".equals(action) ? "Activada" : "Desactivada");
-            return "redirect:/cliente/perfil#seguridad";
+            return "redirect:" + ProfileSecurityPaths.profile(request) + "#seguridad";
         }
         flash.addFlashAttribute("errorCodigo", "El código es incorrecto, venció o superó el límite de intentos.");
-        return "redirect:" + SETTINGS_URL + (id == null ? "" : "/paso");
+        return "redirect:" + settingsPath(request) + (id == null ? "" : "/paso");
     }
 
-    @PostMapping(SETTINGS_URL + "/volver")
+    @PostMapping({CLIENT_SETTINGS + "/volver", ADMIN_SETTINGS + "/volver", TECH_SETTINGS + "/volver"})
     public String restart(HttpServletRequest request) {
         clearSettingsChallenge(request);
-        return "redirect:" + SETTINGS_URL;
+        return "redirect:" + settingsPath(request);
     }
 
-    @PostMapping(SETTINGS_URL + "/cancelar")
+    @PostMapping({CLIENT_SETTINGS + "/cancelar", ADMIN_SETTINGS + "/cancelar", TECH_SETTINGS + "/cancelar"})
     public String cancelSettings(HttpServletRequest request) {
         clearSettingsChallenge(request);
-        return "redirect:/cliente/perfil#seguridad";
+        return "redirect:" + ProfileSecurityPaths.profile(request) + "#seguridad";
+    }
+
+    private static String settingsPath(HttpServletRequest request) {
+        return ProfileSecurityPaths.security(request) + "/dos-pasos";
     }
 
     private static void clearSettingsChallenge(HttpServletRequest request) {

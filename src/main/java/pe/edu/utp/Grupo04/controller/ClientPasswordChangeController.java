@@ -12,7 +12,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.edu.utp.Grupo04.service.TwoStepService;
 
 @Controller
-@RequestMapping("/cliente/seguridad")
+@RequestMapping({ProfileSecurityPaths.CLIENT, ProfileSecurityPaths.ADMIN, ProfileSecurityPaths.TECH})
 public class ClientPasswordChangeController {
     private static final String STAGE = ClientPasswordChangeController.class.getName();
     private static final String FORM = "redirect:/cliente/seguridad/paso";
@@ -26,7 +26,7 @@ public class ClientPasswordChangeController {
     public String start(HttpServletRequest request, Model model) {
         clearStage(request);
         model.addAttribute("paso", "ACTUAL");
-        return "cliente/seguridad";
+        return view(request, model);
     }
 
     @GetMapping("/paso")
@@ -34,7 +34,7 @@ public class ClientPasswordChangeController {
         var stage = ownedStage(request, auth);
         model.addAttribute("paso", !security.isCurrent(stage) ? "ACTUAL"
                 : stage.challengeId() == null ? "NUEVA" : "CODIGO");
-        return "cliente/seguridad";
+        return view(request, model);
     }
 
     @PostMapping("/codigo")
@@ -52,7 +52,7 @@ public class ClientPasswordChangeController {
         } catch (InternalAuthenticationServiceException ex) {
             flash.addFlashAttribute("passwordChangeResult", "MAIL_UNAVAILABLE");
         }
-        return FORM;
+        return "redirect:" + ProfileSecurityPaths.security(request) + "/paso";
     }
 
     @PostMapping("/verificar")
@@ -61,7 +61,7 @@ public class ClientPasswordChangeController {
         var verified = security.verifyPasswordChange(auth.getName(), ownedStage(request, auth), codigo);
         if (verified != null) request.getSession().setAttribute(STAGE, new SessionStage(auth.getName(), verified));
         flash.addFlashAttribute("passwordChangeResult", verified == null ? "INVALID_CODE" : "PASSWORD_VERIFIED");
-        return FORM;
+        return "redirect:" + ProfileSecurityPaths.security(request) + "/paso";
     }
 
     @PostMapping("/confirmar")
@@ -73,13 +73,19 @@ public class ClientPasswordChangeController {
             return "redirect:/login?claveActualizada=true";
         }
         flash.addFlashAttribute("passwordChangeResult", result.name());
-        return FORM;
+        return "redirect:" + ProfileSecurityPaths.security(request) + "/paso";
     }
 
     @PostMapping("/cancelar")
     public String cancel(HttpServletRequest request) {
         clearStage(request);
-        return "redirect:/cliente/perfil#seguridad";
+        return "redirect:" + ProfileSecurityPaths.profile(request) + "#seguridad";
+    }
+
+    private String view(HttpServletRequest request, Model model) {
+        String securityPath = ProfileSecurityPaths.security(request);
+        model.addAttribute("securityPath", securityPath);
+        return ProfileSecurityPaths.CLIENT.equals(securityPath) ? "cliente/seguridad" : "admin/seguridad-password";
     }
 
     private static void clearStage(HttpServletRequest request) {

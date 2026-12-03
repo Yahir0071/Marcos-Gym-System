@@ -81,6 +81,8 @@ Si el envío con Brevo no está disponible, detén la aplicación, cambia solo `
 
 En **Mi perfil**, el cliente puede consultar los datos de su cuenta, actualizar su teléfono de nueve dígitos desde **Editar datos** y acceder al cambio de contraseña. En **Facturación**, puede consultar el plan y el último pago registrado de una membresía (pago en recepción o compra en línea simulada). Para órdenes anteriores a V13 sin fecha de confirmación guardada, se muestra la fecha de la orden, identificada como tal. Las nuevas compras en línea de membresía muestran una terminación ficticia de cuatro dígitos (`4242`); los pagos sin terminación registrada no muestran números. El perfil no guarda tarjetas ni modifica pagos; **Mis compras** conserva su propio historial.
 
+Administración, Recepción y Gestor Técnico también pueden cambiar su propia contraseña o configurar la verificación en dos pasos desde **Mi perfil → Seguridad**. La verificación requiere acceso al correo de la cuenta y que el servidor pueda enviar mensajes.
+
 ## Verificación en dos pasos
 
 La opción está desactivada inicialmente. En **Mi perfil → Seguridad**, confirma la contraseña actual y un código enviado al correo de la cuenta para activar o desactivar la opción. El código vence en cinco minutos. Al confirmar el cambio, la sesión actual continúa y se revocan los accesos anteriores. Volver a **Mi perfil** o abrir de nuevo la configuración descarta el paso pendiente: debes confirmar de nuevo tu contraseña.

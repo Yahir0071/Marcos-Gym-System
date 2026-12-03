@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/fragments :: layout(~{::title}, 'seguridad', ~{::main})}">
+<head><title>Verificación en dos pasos - Energy Gym</title></head>
+<body><main id="main-content" class="admin-page text-light">
+    <th:block th:replace="~{fragments/profile-security-two-step :: form}"></th:block>
+</main></body>
+</html>

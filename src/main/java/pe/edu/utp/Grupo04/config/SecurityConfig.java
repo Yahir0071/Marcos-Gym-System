@@ -148,6 +148,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager,
                                                    Clock loginClock) throws Exception {
         var feedback = new WebLoginFeedback(loginClock);
+        var staffRole = AuthorityAuthorizationManager.<RequestAuthorizationContext>hasAnyRole("ADMINISTRACION", "RECEPCION");
+        var techRole = AuthorityAuthorizationManager.<RequestAuthorizationContext>hasRole("GESTOR_TECNICO");
         var clientRole = AuthorityAuthorizationManager.<RequestAuthorizationContext>hasRole("CLIENTE");
         var login = new LoginUrlAuthenticationEntryPoint("/login");
         http
@@ -182,6 +184,12 @@ public class SecurityConfig {
 
                 // 5. Módulo exclusivo del GESTOR TÉCNICO (Cuentas y roles - RBAC)
                 // Criterio de aislamiento estricto: El Gestor Técnico NO accede a compras ni datos de negocio
+                .requestMatchers("/tecnico/perfil/seguridad", "/tecnico/perfil/seguridad/**").access((authentication, context) ->
+                        Boolean.TRUE.equals(context.getRequest().getAttribute(JwtAuthenticationFilter.JWT_VERIFICADO))
+                                ? new AuthorizationDecision(false) : techRole.authorize(authentication, context))
+                .requestMatchers("/admin/perfil/seguridad", "/admin/perfil/seguridad/**").access((authentication, context) ->
+                        Boolean.TRUE.equals(context.getRequest().getAttribute(JwtAuthenticationFilter.JWT_VERIFICADO))
+                                ? new AuthorizationDecision(false) : staffRole.authorize(authentication, context))
                 .requestMatchers("/tecnico/**").hasRole("GESTOR_TECNICO")
 
                 // Feedback #3: Bloquear al Gestor Técnico de realizar compras ficticias y módulos operativos

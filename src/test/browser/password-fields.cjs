@@ -5,8 +5,8 @@ const root = path.resolve(__dirname, '../../main/resources/templates');
 const expected = {
     'login.html': {password: [true, false]},
     'register.html': {password: [true, true], confirmPassword: [false, false]},
-    'cliente/seguridad.html': {'request-current': [true, false], 'password-new': [true, true], 'password-confirm': [false, false]},
-    'settings-two-step.html': {actual: [true, false]},
+    'fragments/profile-security-password.html': {'request-current': [true, false], 'password-new': [true, true], 'password-confirm': [false, false]},
+    'fragments/profile-security-two-step.html': {actual: [true, false]},
     'password-recovery/flow.html': {'new-password': [true, true], 'confirm-password': [false, false]},
     'admin/socios.html': {regSocioPassword: [true, true]},
     'tecnico/cuentas.html': {password: [true, true]}
@@ -21,5 +21,12 @@ for (const [file, fields] of Object.entries(expected)) {
         assert.equal(Boolean(target), meter, `${file}: ${id} meter`);
         if (target) assert.ok(html.includes(`password-strength :: strength('${target}')`));
     }
+}
+for (const [page, fragment] of Object.entries({
+    'cliente/seguridad.html': 'password', 'admin/seguridad-password.html': 'password',
+    'settings-two-step.html': 'two-step', 'admin/seguridad-two-step.html': 'two-step'
+})) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.ok(html.includes(`fragments/profile-security-${fragment} :: form`), page);
 }
 console.log('PASS: all rendered password-field declarations checked');

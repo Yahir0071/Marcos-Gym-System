@@ -1,4 +1,38 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{admin/fragments :: layout(~{::title}, 'perfil', ~{::main})}">
 <head><title>Mi perfil - Energy Gym</title></head>
-<body><main class="admin-page" id="main-content"><div class="page-header"><div><h1>MI PERFIL</h1></div></div><div class="card p-4"><p>Usuario: <span th:text="${#authentication.name}"></span></p><p>Rol: <span sec:authorize="hasRole('ADMINISTRACION')">ADMINISTRACIÓN</span><span sec:authorize="hasRole('RECEPCION')">RECEPCIÓN</span><span sec:authorize="hasRole('GESTOR_TECNICO')">GESTOR TÉCNICO</span></p></div></main></body></html>
+<body>
+<main class="admin-page" id="main-content">
+    <header class="page-header"><div><h1>MI PERFIL</h1><p>Consulta tu cuenta y protege tu acceso.</p></div></header>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <section class="card p-4 h-100" aria-labelledby="account-title">
+                <h2 class="h4 font-anton" id="account-title">Datos de la cuenta</h2>
+                <dl class="mb-0">
+                    <dt class="text-muted">Correo de acceso</dt>
+                    <dd class="text-break mb-3" th:text="${#authentication.name}"></dd>
+                    <dt class="text-muted">Rol</dt>
+                    <dd class="mb-0"><span sec:authorize="hasRole('ADMINISTRACION')">Administración</span><span sec:authorize="hasRole('RECEPCION')">Recepción</span><span sec:authorize="hasRole('GESTOR_TECNICO')">Gestor Técnico</span></dd>
+                </dl>
+            </section>
+        </div>
+        <div class="col-lg-8">
+            <section class="card p-4 h-100" id="seguridad" aria-labelledby="security-title">
+                <h2 class="h4 font-anton" id="security-title">Seguridad</h2>
+                <p th:if="${dosPasosActualizado}" class="alert alert-success" role="status"
+                   th:text="${'Verificación en dos pasos: ' + dosPasosActualizado}"></p>
+                <div class="py-3 border-bottom border-secondary d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div><h3 class="h6 mb-1">Contraseña</h3><p class="text-muted mb-0">Confirmá tu contraseña actual para elegir una nueva.</p></div>
+                    <a class="btn btn-outline" th:href="@{${securityPath}}">Cambiar contraseña</a>
+                </div>
+                <div class="pt-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div><h3 class="h6 mb-1">Verificación en dos pasos</h3>
+                        <p class="text-muted mb-0" th:text="${twoStepEnabled ? 'Activada · Se solicita un código al iniciar sesión.' : 'Desactivada · Agrega un código por correo al iniciar sesión.'}"></p></div>
+                    <a class="btn btn-primary" th:href="@{${securityPath + '/dos-pasos'}}">Configurar verificación</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+</body>
+</html>
