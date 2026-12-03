@@ -234,34 +234,41 @@
                 <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
                     <div>
                         <div class="section-subtitle has-line mb-2">EXPERIENCIA ENERGY GYM</div>
-                        <h2 class="font-anton text-light text-3xl leading-none m-0">ESPACIOS Y <span class="text-primary">SERVICIOS DESTACADOS</span></h2>
+                        <h2 id="gymHighlightsTitle" class="font-anton text-light text-3xl leading-none m-0">ESPACIOS Y <span class="text-primary">SERVICIOS DESTACADOS</span></h2>
                     </div>
                     <a th:href="@{/productos}" class="btn btn-outline py-2 px-3 text-xs">EXPLORAR TIENDA <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></a>
                 </div>
-                <div id="gymHighlightsCarousel" class="carousel slide rounded overflow-hidden border border-secondary" data-bs-ride="carousel">
+                <div id="gymHighlightsCarousel" class="carousel slide rounded overflow-hidden border border-secondary" data-bs-ride="carousel"
+                     role="region" aria-roledescription="carrusel" aria-labelledby="gymHighlightsTitle">
                     <div class="carousel-indicators">
-                        <button type="button" data-bs-target="#gymHighlightsCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
-                        <button type="button" data-bs-target="#gymHighlightsCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
-                        <button type="button" data-bs-target="#gymHighlightsCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+                        <button type="button" data-bs-target="#gymHighlightsCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Zona de fuerza y biomecánica"></button>
+                        <button type="button" data-bs-target="#gymHighlightsCarousel" data-bs-slide-to="1" aria-label="Acceso digital QR y rutina personal"></button>
+                        <button type="button" data-bs-target="#gymHighlightsCarousel" data-bs-slide-to="2" aria-label="Nutrición fit y reserva en línea"></button>
                     </div>
                     <div class="carousel-inner">
-                        <div class="carousel-item active">
-                            <img th:src="@{/img/inicio-bg.jpg}" src="../../static/img/inicio-bg.jpg" class="d-block w-100" alt="Área principal de musculación y peso libre" style="height: 360px; object-fit: cover; filter: brightness(0.6);">
-                            <div class="carousel-caption bg-glass-dark rounded p-3 border border-secondary">
+                        <div class="carousel-item active" role="group" aria-roledescription="diapositiva" aria-label="1 de 3">
+                            <img th:src="@{/img/destacados-fuerza.webp}" src="../../static/img/destacados-fuerza.webp"
+                                 class="gym-highlight-image d-block w-100" width="2160" height="720"
+                                 alt="Barras olímpicas, bancos y mancuernas en la zona de fuerza">
+                            <div class="carousel-caption bg-glass-dark rounded border border-secondary">
                                 <h5 class="font-anton text-primary m-0">ZONA DE FUERZA Y BIOMECÁNICA</h5>
                                 <p class="text-light text-sm m-0 mt-1">Equipamiento profesional, racks olímpicos y control de afluencia por franja horaria.</p>
                             </div>
                         </div>
-                        <div class="carousel-item">
-                            <img th:src="@{/img/login-bg.jpg}" src="../../static/img/login-bg.jpg" class="d-block w-100" alt="Ingreso digital con pase QR y seguimiento de rutina" style="height: 360px; object-fit: cover; filter: brightness(0.6);">
-                            <div class="carousel-caption bg-glass-dark rounded p-3 border border-secondary">
+                        <div class="carousel-item" role="group" aria-roledescription="diapositiva" aria-label="2 de 3">
+                            <img th:src="@{/img/destacados-acceso-qr.webp}" src="../../static/img/destacados-acceso-qr.webp"
+                                 class="gym-highlight-image d-block w-100" width="2160" height="720"
+                                 alt="Un socio presenta su pase QR desde el celular en recepción">
+                            <div class="carousel-caption bg-glass-dark rounded border border-secondary">
                                 <h5 class="font-anton text-primary m-0">ACCESO DIGITAL QR Y RUTINA PERSONAL</h5>
                                 <p class="text-light text-sm m-0 mt-1">Ingresa con tu pase QR en recepción y registra tu avance semanal desde tu portal.</p>
                             </div>
                         </div>
-                        <div class="carousel-item">
-                            <img th:src="@{/img/whey.jpg}" src="../../static/img/whey.jpg" class="d-block w-100" alt="Suplementos y tienda en línea para recojo presencial" style="height: 360px; object-fit: cover; filter: brightness(0.6);">
-                            <div class="carousel-caption bg-glass-dark rounded p-3 border border-secondary">
+                        <div class="carousel-item" role="group" aria-roledescription="diapositiva" aria-label="3 de 3">
+                            <img th:src="@{/img/destacados-nutricion.webp}" src="../../static/img/destacados-nutricion.webp"
+                                 class="gym-highlight-image d-block w-100" width="2160" height="720"
+                                 alt="Suplementos, un shaker e indumentaria en el mostrador del gimnasio">
+                            <div class="carousel-caption bg-glass-dark rounded border border-secondary">
                                 <h5 class="font-anton text-primary m-0">NUTRICIÓN FIT Y RESERVA EN LÍNEA</h5>
                                 <p class="text-light text-sm m-0 mt-1">Compra suplementos, accesorios e indumentaria con boleta digital y recojo inmediato.</p>
                             </div>

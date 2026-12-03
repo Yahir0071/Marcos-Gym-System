@@ -2049,8 +2049,36 @@ video {
     border-bottom-color: var(--border-color);
 }
 
+.gym-highlight-image {
+    height: auto;
+    aspect-ratio: 3 / 1;
+    min-height: 19rem;
+    object-fit: cover;
+}
+
 #gymHighlightsCarousel .carousel-caption {
     bottom: 2.5rem;
+    padding: 1rem;
+}
+
+@media (max-width: 767.98px) {
+    .gym-highlight-image {
+        aspect-ratio: 16 / 9;
+        min-height: 0;
+    }
+
+    #gymHighlightsCarousel .carousel-caption {
+        position: static;
+        min-height: 9rem;
+        padding-bottom: 2.75rem;
+    }
+
+    #gymHighlightsCarousel .carousel-control-prev,
+    #gymHighlightsCarousel .carousel-control-next {
+        top: auto;
+        width: 2.75rem;
+        height: 2.75rem;
+    }
 }
 
 /* ================== CUPONES & PROMOCIONES (TICKET DESIGN) ================== */
