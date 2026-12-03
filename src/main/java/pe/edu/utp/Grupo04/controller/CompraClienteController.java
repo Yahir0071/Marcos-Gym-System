@@ -21,8 +21,10 @@ import pe.edu.utp.Grupo04.service.ReservaService;
 import pe.edu.utp.Grupo04.model.enums.EstadoReserva;
 import pe.edu.utp.Grupo04.model.enums.PeriodoMembresia;
 import pe.edu.utp.Grupo04.service.PlanService;
+import pe.edu.utp.Grupo04.service.ProductoService;
 import pe.edu.utp.Grupo04.service.SocioService;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -39,16 +41,18 @@ public class CompraClienteController {
     private final CompraApiResponder responder;
     private final ReservaService reservaService;
     private final PlanService planService;
+    private final ProductoService productoService;
 
     public CompraClienteController(SocioService socioService,
                                    OrdenCompraService ordenCompraService,
                                    CompraApiResponder responder, ReservaService reservaService,
-                                   PlanService planService) {
+                                   PlanService planService, ProductoService productoService) {
         this.socioService = socioService;
         this.ordenCompraService = ordenCompraService;
         this.responder = responder;
         this.reservaService = reservaService;
         this.planService = planService;
+        this.productoService = productoService;
     }
 
     // ------------------------------------------------------------------ API
@@ -80,6 +84,15 @@ public class CompraClienteController {
             return ResponseEntity.status(401).build();
         }
         return ResponseEntity.ok(ordenCompraService.listarDeSocio(username));
+    }
+
+    @GetMapping("/api/productos/stock")
+    @ResponseBody
+    public ResponseEntity<Map<Long, Integer>> consultarStockVigente() {
+        Map<Long, Integer> stockPorProducto = new LinkedHashMap<>();
+        productoService.listarCatalogoActivo().forEach(p ->
+                stockPorProducto.put(p.getId(), p.getStock() != null ? Math.max(0, p.getStock()) : 0));
+        return ResponseEntity.ok(stockPorProducto);
     }
 
     @GetMapping("/boleta-venta/descargar")

@@ -1,450 +1,625 @@
 <!DOCTYPE html>
 <html th:replace="~{fragments/base :: layout(~{::title}, ~{::section})}">
-<head><title>Contratación de Membresía - Energy Gym</title></head>
+<head><title>Inscripción de Membresía - Energy Gym</title></head>
 <body>
-    <section class="d-flex flex-column min-vh-100 bg-dark">
+    <section class="d-flex flex-column min-vh-100 register-shell">
         <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-        <div class="row g-0 flex-grow-1">
-            <!-- ============================================================== -->
-            <!-- LADO IZQUIERDO: FONDO DEL ATLETA + LÍNEA NEÓN + RESUMEN DEL PLAN -->
-            <!-- ============================================================== -->
-            <div class="col-lg-5 col-xl-5 d-flex flex-column justify-content-center p-4 p-lg-5 login-split-left position-relative">
-                <div class="login-split-divider d-none d-lg-block"></div>
-
-                <div class="w-100 ms-auto pe-lg-4 mw-550px position-relative z-index-2 my-auto">
-                    <!-- Encabezado Motivacional de Marca -->
-                    <div class="mb-3">
-                        <div class="section-subtitle has-line mb-2 text-2xs">CONTRATACIÓN DE MEMBRESÍA</div>
-                        <h1 class="display-5 font-anton leading-none mb-2 text-light text-4xl">
-                            MEMBRESÍA<br><span class="text-primary">ENERGY GYM</span>
-                        </h1>
-                        <p class="font-anton text-muted tracking-wide text-xs mb-0">ENTRENA CON EQUIPOS BIOMECÁNICOS DE ÉLITE SIN FILAS</p>
-                    </div>
-
-                    <!-- Tarjeta Glassmorphic de Resumen de Contratación (Estilo Smart Fit) -->
-                    <div class="card p-3 p-xl-4 border-secondary bg-card shadow-lg position-relative"
-                         id="membershipSummaryCard" th:if="${selectedPlan != null}"
-                         style="backdrop-filter: blur(14px); background-color: rgba(17, 21, 30, 0.90);"
-                         th:attr="data-base-price=${baseMensual}, data-meses=${meses}, data-periodo=${periodo}, data-total=${precioTotal}, data-fecha=${fechaInicioIso}, data-dias-mensual=${diasPlanMensual}, data-cupones=${#strings.setJoin(cuponesValidos, ',')}">
-                        
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-2xs font-anton tracking-wide text-primary">RESUMEN DEL PLAN</span>
-                            <span class="badge bg-primary text-dark font-anton px-2 py-1">MATRÍCULA S/ 0</span>
-                        </div>
-
-                        <!-- Nombre del Plan Seleccionado -->
-                        <h2 class="font-anton text-light text-3xl mb-1" id="summaryPlanName"
-                            th:text="${selectedPlan.nombre.toUpperCase()}">PLAN PLUS</h2>
-                        
-                        <div class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded bg-elevated border border-secondary mb-3">
-                            <i class="fa-solid fa-clock-rotate-left text-primary text-xs"></i>
-                            <span class="font-anton text-primary text-xs" id="summaryPeriodBadge"
-                                  th:text="${periodo == 'TRIMESTRAL' ? 'MODALIDAD TRIMESTRAL (3 MESES)' : (periodo == 'ANUAL' ? 'MODALIDAD ANUAL (12 MESES)' : 'MODALIDAD MENSUAL (1 MES)')}">MODALIDAD TRIMESTRAL (3 MESES)</span>
-                        </div>
-
-                        <!-- Selector Interactivo de Duración (1 Mes, 3 Meses -10%, 1 Año -20%) -->
-                        <div class="mb-3">
-                            <span class="form-label text-2xs text-muted fw-bold mb-1 d-block">DURACIÓN Y MODALIDAD</span>
-                            <div class="d-flex flex-wrap gap-2">
-                                <button type="button" class="btn btn-sm flex-grow-1 duration-btn py-2" data-mode="MENSUAL" data-mult="1" data-disc="1"
-                                        th:classappend="${periodo == 'MENSUAL'} ? 'btn-primary' : 'btn-outline'">
-                                    1 MES
-                                </button>
-                                <button type="button" class="btn btn-sm flex-grow-1 duration-btn py-2" data-mode="TRIMESTRAL" data-mult="3" data-disc="0.9"
-                                        th:classappend="${periodo == 'TRIMESTRAL'} ? 'btn-primary' : 'btn-outline'">
-                                    3 MESES <span class="badge bg-dark text-primary ms-1" style="pointer-events: none;">-10%</span>
-                                </button>
-                                <button type="button" class="btn btn-sm flex-grow-1 duration-btn py-2" data-mode="ANUAL" data-mult="12" data-disc="0.8"
-                                        th:classappend="${periodo == 'ANUAL'} ? 'btn-primary' : 'btn-outline'">
-                                    1 AÑO <span class="badge bg-dark text-primary ms-1" style="pointer-events: none;">-20%</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <hr class="border-secondary my-2">
-
-                        <!-- Desglose Financiero Transparente -->
-                        <div class="d-flex flex-column gap-2 text-xs mb-3">
-                            <div class="d-flex justify-content-between text-muted">
-                                <span>Tarifa Base Mensual:</span>
-                                <span id="summaryBasePriceText" th:text="'S/ ' + ${#numbers.formatDecimal(baseMensual, 1, 'POINT', 2, 'POINT')}">S/ 229.90</span>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted">
-                                <span>Periodo de Cobertura:</span>
-                                <span id="summaryDurationText" th:text="${meses == 1 ? diasPlanMensual + ' días' : meses + ' meses'}">3 mes(es) · 90 días</span>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted" id="discountRow" th:classappend="${discPct == 0} ? 'd-none' : ''">
-                                <span class="text-success"><i class="fa-solid fa-tag me-1"></i> Descuento de Modalidad:</span>
-                                <span class="text-success fw-bold" id="summaryDiscountText" th:text="'-' + ${discPct} + '% (S/ ' + ${#numbers.formatDecimal(ahorroEstimado, 1, 'POINT', 2, 'POINT')} + ')'">-10%</span>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted d-none" id="couponDiscountRow" role="status">
-                                <span class="text-primary"><i class="fa-solid fa-gift me-1"></i> Cupón Promocional:</span>
-                                <span class="text-primary fw-bold" id="couponDiscountText">-S/ 0.00</span>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted">
-                                <span>Matrícula de Apertura:</span>
-                                <span class="text-success fw-bold">S/ 0.00 (GRATIS)</span>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted">
-                                <span>Fecha de Activación:</span>
-                                <span class="text-light fw-bold" id="summaryStartDateText" th:text="${fechaInicio}">Hoy</span>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted">
-                                <span>Fecha estimada de fin:</span>
-                                <span class="text-light fw-bold" id="summaryEndDateText" th:text="${fechaFinEstimada}">En 90 días</span>
-                            </div>
-                        </div>
-
-                        <!-- Cupón con Validación en Vivo -->
-                        <div class="p-2 p-xl-3 rounded bg-elevated border border-secondary mb-3">
-                            <label for="inputPromoCode" class="form-label text-2xs text-muted fw-bold mb-1">¿TIENES UN CUPÓN?</label>
-                            <div class="input-group input-group-sm">
-                                <input type="text" class="form-control text-uppercase text-xs" id="inputPromoCode" th:value="${cupon}" maxlength="24" aria-describedby="couponSuccessMsg couponErrorMsg" placeholder="Ej. ENERGY2X1, APERTURA10">
-                                <button class="btn btn-outline px-3 font-anton text-xs" type="button" id="btnApplyCoupon">APLICAR</button>
-                            </div>
-                            <small class="text-success text-2xs d-none mt-1" id="couponSuccessMsg" role="status"></small>
-                            <small class="text-danger text-2xs d-none mt-1" id="couponErrorMsg" role="alert">Cupón no válido.</small>
-                        </div>
-
-                        <!-- Total a Liquidar Destacado -->
-                        <div class="p-3 rounded bg-elevated border border-primary d-flex justify-content-between align-items-center">
-                            <div>
-                                <small class="text-muted text-2xs d-block fw-bold">TOTAL A LIQUIDAR</small>
-                                <h3 class="font-anton text-primary m-0 fs-3" id="summaryTotalText" aria-live="polite"
-                                    th:text="'S/ ' + ${#numbers.formatDecimal(precioTotal, 1, 'POINT', 2, 'POINT')}">S/ 621.00</h3>
-                            </div>
-                            <span class="badge bg-dark text-success border border-success font-anton text-2xs px-2 py-2">
-                                <i class="fa-solid fa-check me-1"></i> TOTAL ESTIMADO
-                            </span>
-                        </div>
-                    </div>
+        <main class="container-xl px-3 px-md-4 flex-grow-1" id="main-content">
+            <!-- Encabezado compacto -->
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 mb-lg-4">
+                <div>
+                    <div class="section-subtitle has-line mb-1 text-2xs">INSCRIPCIÓN DIGITAL</div>
+                    <h1 class="font-anton text-light m-0 fs-2">ACTIVA TU <span class="text-primary">MEMBRESÍA</span></h1>
+                </div>
+                <div class="text-muted text-xs d-flex align-items-center gap-2">
+                    <span>¿Ya eres socio?</span>
+                    <a th:href="@{/login}" class="text-primary font-anton text-xs text-decoration-none tracking-wide">
+                        INICIAR SESIÓN <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
                 </div>
             </div>
 
-            <!-- ============================================================== -->
-            <!-- LADO DERECHO: STEPPER Y FORMULARIO WIZARD POR PASOS            -->
-            <!-- ============================================================== -->
-            <div class="col-lg-7 col-xl-7 d-flex flex-column justify-content-center p-4 p-lg-5 bg-login-right">
-                <div class="w-100 mx-auto ps-lg-3 mw-650px my-auto">
-                    <!-- Stepper de Contratación por Pasos (Estilo Smart Fit) -->
-                    <div class="card p-2 p-sm-3 mb-4 border-secondary bg-card">
-                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 text-2xs font-anton tracking-wide">
-                            <div class="d-flex align-items-center gap-2 step-indicator" id="stepIndicator1">
-                                <span class="badge bg-primary text-dark rounded-circle px-2 py-1 fs-6">1</span>
-                                <span class="text-light fw-bold">DATOS DEL SOCIO</span>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-muted d-none d-sm-inline"></i>
-                            <div class="d-flex align-items-center gap-2 step-indicator" id="stepIndicator2">
-                                <span class="badge bg-dark text-muted border border-secondary rounded-circle px-2 py-1 fs-6">2</span>
-                                <span class="text-muted">CUENTA &amp; FACTURACIÓN</span>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-muted d-none d-sm-inline"></i>
-                            <div class="d-flex align-items-center gap-2 step-indicator" id="stepIndicator3">
-                                <span class="badge bg-dark text-muted border border-secondary rounded-circle px-2 py-1 fs-6">3</span>
-                                <span class="text-muted">MÉTODO DE PAGO</span>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-muted d-none d-sm-inline"></i>
-                            <div class="d-flex align-items-center gap-2 step-indicator" id="stepIndicator4">
-                                <span class="badge bg-dark text-muted border border-secondary rounded-circle px-2 py-1 fs-6">4</span>
-                                <span class="text-muted">REVISIÓN</span>
-                            </div>
-                        </div>
-                    </div>
+            <!-- Estado sin planes activos -->
+            <div th:unless="${selectedPlan}" class="card p-4 border-secondary bg-card text-center" role="status">
+                <i class="fa-solid fa-dumbbell text-primary fs-2 mb-2" aria-hidden="true"></i>
+                <p class="text-light mb-3">Por el momento no hay planes disponibles para inscripción en línea.</p>
+                <div>
+                    <a th:href="@{/planes}" class="btn btn-primary btn-sm">Ver planes</a>
+                </div>
+            </div>
 
-                    <!-- Alertas de Error del Backend -->
-                    <div th:if="${mensajeError}" id="mensajeErrorRegistro" role="alert" tabindex="-1" class="alert alert-danger py-2 px-3 text-xs mb-4 border-0 d-flex align-items-center gap-2"
-                         style="background-color: rgba(255, 51, 102, 0.2); color: #ff3366;">
-                        <i class="fa-solid fa-triangle-exclamation fs-6"></i>
-                        <span th:text="${mensajeError}"></span>
-                    </div>
+            <!-- Layout Principal: 4 Fases + Resumen Simplificado -->
+            <div th:if="${selectedPlan}" class="row g-3 g-lg-4 align-items-start">
 
-                    <div th:unless="${selectedPlan}" class="alert alert-info" role="status">
-                        Elige un plan disponible para comenzar la inscripción.
-                        <a th:href="@{/planes}" class="alert-link">Ver planes</a>
-                    </div>
-                    <form th:if="${selectedPlan}" th:action="@{/registrarse}" method="post" id="enrollmentWizardForm" novalidate
-                          th:attr="data-paso-error=${pasoError}">
-                        <!-- Campos Ocultos de Sincronización del Plan -->
-                        <input type="hidden" name="planId" id="fieldPlanId" th:value="${planId}">
-                        <input type="hidden" name="periodo" id="fieldPeriodo" th:value="${periodo}">
+                <!-- ============================================================== -->
+                <!-- PANEL RESUMEN SIMPLIFICADO (Compacto colapsable en móvil,      -->
+                <!-- sticky y limpio en escritorio)                                 -->
+                <!-- ============================================================== -->
+                <aside class="col-12 col-lg-4 order-1 order-lg-2 register-summary-sticky" aria-label="Resumen de tu membresía">
+                    <div class="register-summary-card p-3 p-lg-4 shadow-sm"
+                         id="membershipSummaryCard"
+                         th:attr="data-plan-id=${planId},
+                                  data-plan-name=${selectedPlan.nombre},
+                                  data-base-price=${baseMensual},
+                                  data-meses=${meses},
+                                  data-periodo=${periodo},
+                                  data-total=${precioTotal},
+                                  data-fecha=${fechaInicioIso},
+                                  data-dias-mensual=${diasPlanMensual},
+                                  data-cupones=${#strings.setJoin(cuponesValidos, ',')}">
 
-
-                        <input type="hidden" name="cupon" id="fieldCupon" th:value="${cupon}">
-
-                        <!-- ============================================== -->
-                        <!-- PASO 1: DATOS PERSONALES DEL SOCIO             -->
-                        <!-- ============================================== -->
-                        <div class="wizard-step" id="wizardStep1">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h3 class="font-anton text-light text-2xl m-0" tabindex="-1">1. DATOS DEL SOCIO</h3>
-                                <span class="badge bg-elevated text-muted border border-secondary">PASO 1 DE 4</span>
-                            </div>
-                            <p class="text-muted text-xs mb-4">Ingresa los datos personales del titular que entrenará en el gimnasio:</p>
-
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-6">
-                                    <label for="nombres" class="form-label text-xs">NOMBRES COMPLETOS *</label>
-                                    <input type="text" class="form-control" id="nombres" name="nombres" th:value="${nombres}" maxlength="100" placeholder="Ej. Carlos Eduardo" required>
+                        <!-- Barra superior siempre visible (en móvil funciona como botón desplegable) -->
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div class="min-w-0">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="text-2xs font-anton tracking-wide text-primary">TU RESUMEN</span>
+                                    <span class="badge bg-primary text-dark font-anton text-2xs px-2 py-0">MATRÍCULA S/ 0</span>
                                 </div>
-                                <div class="col-md-6">
-                                    <label for="apellidos" class="form-label text-xs">APELLIDOS COMPLETOS *</label>
-                                    <input type="text" class="form-control" id="apellidos" name="apellidos" th:value="${apellidos}" maxlength="100" placeholder="Ej. Mendoza Rojas" required>
+                                <div class="d-flex align-items-baseline flex-wrap gap-2">
+                                    <h2 class="font-anton text-light fs-5 m-0 text-truncate" id="summaryPlanName"
+                                        th:text="${selectedPlan.nombre.toUpperCase()}">PLAN PLUS</h2>
+                                    <span class="text-muted text-2xs fw-semibold" id="summaryPeriodBadge"
+                                          th:text="${periodo == 'TRIMESTRAL' ? '3 meses (-10%)' : (periodo == 'ANUAL' ? '12 meses (-20%)' : '1 mes')}">1 mes</span>
                                 </div>
                             </div>
 
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-6">
-                                    <label for="dni" class="form-label text-xs">DNI / DOCUMENTO (8 DÍGITOS) *</label>
-                                    <input type="text" class="form-control" id="dni" name="dni" th:value="${dni}" placeholder="72563123" maxlength="8" pattern="[0-9]{8}" required>
-                                    <small class="text-muted text-2xs">Obligatorio para la emisión del carnet biométrico.</small>
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="telefono" class="form-label text-xs">TELÉFONO MÓVIL (WHATSAPP)</label>
-                                    <input type="tel" class="form-control" id="telefono" name="telefono" th:value="${telefono}" placeholder="987654321" maxlength="9" pattern="[0-9]{9}">
-                                </div>
-                            </div>
-
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-6">
-                                    <label for="genero" class="form-label text-xs">GÉNERO</label>
-                                    <select class="form-select" id="genero" name="genero">
-                                        <option value="">Selecciona una opción</option><option value="MASCULINO" th:selected="${genero == 'MASCULINO'}">Masculino</option>
-                                        <option value="FEMENINO" th:selected="${genero == 'FEMENINO'}">Femenino</option>
-                                        <option value="OTRO" th:selected="${genero == 'OTRO'}">Prefiero no especificar</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="fechaNacimiento" class="form-label text-xs">FECHA DE NACIMIENTO</label>
-                                    <input type="date" class="form-control" id="fechaNacimiento" name="fechaNacimiento" th:value="${fechaNacimiento}" th:max="${fechaNacimientoMax}">
-                                </div>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary">
-                                <a th:href="@{/planes}" class="btn-link-white font-anton text-xs tracking-wide">
-                                    <i class="fa-solid fa-arrow-left me-1"></i> VOLVER A PLANES
-                                </a>
-                                <button type="button" class="btn btn-primary px-4 py-3 font-anton tracking-wide" id="btnNextToStep2">
-                                    SIGUIENTE: CUENTA &amp; FACTURACIÓN <i class="fa-solid fa-arrow-right ms-2"></i>
+                            <div class="text-end flex-shrink-0">
+                                <div class="font-anton text-primary fs-4 leading-none" id="summaryTotalText" aria-live="polite"
+                                     th:text="'S/ ' + ${#numbers.formatDecimal(precioTotal, 1, 'POINT', 2, 'POINT')}">S/ 119.00</div>
+                                <button type="button"
+                                        class="register-summary-toggle d-inline-flex d-lg-none align-items-center gap-1 text-2xs text-muted mt-1"
+                                        data-bs-toggle="collapse" data-bs-target="#summaryDetailsCollapse"
+                                        aria-expanded="false" aria-controls="summaryDetailsCollapse">
+                                    <span>Ver detalle</span>
+                                    <i class="fa-solid fa-chevron-down summary-chevron" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- ============================================== -->
-                        <!-- PASO 2: CUENTA Y DATOS DE FACTURACIÓN          -->
-                        <!-- ============================================== -->
-                        <div class="wizard-step d-none" id="wizardStep2">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h3 class="font-anton text-light text-2xl m-0" tabindex="-1">2. CUENTA &amp; FACTURACIÓN</h3>
-                                <span class="badge bg-elevated text-muted border border-secondary">PASO 2 DE 4</span>
-                            </div>
-                            <p class="text-muted text-xs mb-4">Crea tus credenciales de acceso al Portal del Cliente y define los datos para tu constancia:</p>
+                        <div class="text-2xs text-success mt-1 d-none" id="summaryMonthlyEquiv"></div>
 
-                            <!-- Credenciales del Portal -->
-                            <div class="card p-3 bg-elevated border-secondary mb-4">
-                                <div class="text-light font-anton text-xs mb-3 tracking-wide"><i class="fa-solid fa-key text-primary me-2" aria-hidden="true"></i>CREDENCIALES PARA EL PORTAL</div>
-                                <div class="mb-3">
-                                    <label for="email" class="form-label text-xs">CORREO ELECTRÓNICO *</label>
-                                    <input type="email" class="form-control" id="email" name="email" th:value="${email}" maxlength="120"
+                        <!-- Detalle colapsable en móvil, siempre visible en escritorio -->
+                        <div class="collapse d-lg-block" id="summaryDetailsCollapse">
+                            <hr class="border-secondary my-3">
+                            <div class="d-flex flex-column gap-2 text-xs">
+                                <div class="d-flex justify-content-between text-muted">
+                                    <span>Tarifa mensual</span>
+                                    <span class="text-light" id="summaryBasePriceText"
+                                          th:text="'S/ ' + ${#numbers.formatDecimal(baseMensual, 1, 'POINT', 2, 'POINT')}">S/ 119.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between text-muted">
+                                    <span>Cobertura</span>
+                                    <span class="text-light" id="summaryDurationText"
+                                          th:text="${meses == 1 ? diasPlanMensual + ' días' : meses + ' meses'}">30 días</span>
+                                </div>
+                                <div class="d-flex justify-content-between" id="discountRow"
+                                     th:classappend="${discPct == 0} ? 'd-none' : ''">
+                                    <span class="text-success"><i class="fa-solid fa-tag me-1" aria-hidden="true"></i>Ahorro modalidad</span>
+                                    <span class="text-success fw-semibold" id="summaryDiscountText"
+                                          th:text="'-' + ${discPct} + '% (S/ ' + ${#numbers.formatDecimal(ahorroEstimado, 1, 'POINT', 2, 'POINT')} + ')'">-10%</span>
+                                </div>
+                                <div class="d-flex justify-content-between d-none" id="couponDiscountRow" role="status">
+                                    <span class="text-primary"><i class="fa-solid fa-ticket me-1" aria-hidden="true"></i>Cupón <span id="summaryCouponCode"></span></span>
+                                    <span class="text-primary fw-semibold" id="couponDiscountText">-S/ 0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between text-muted">
+                                    <span>Activación</span>
+                                    <span class="text-light" id="summaryStartDateText" th:text="${fechaInicio}">Hoy</span>
+                                </div>
+                                <div class="d-flex justify-content-between text-muted">
+                                    <span>Vigencia estimada</span>
+                                    <span class="text-light" id="summaryEndDateText" th:text="${fechaFinEstimada}">En 30 días</span>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 pt-2 border-top border-secondary d-flex align-items-center justify-content-between text-2xs text-muted">
+                                <span><i class="fa-solid fa-shield-halved text-primary me-1" aria-hidden="true"></i>Sin cargos ocultos</span>
+                                <span id="summaryPaymentBadge" class="text-light fw-semibold">Pago simulado</span>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- ============================================================== -->
+                <!-- COLUMNA PRINCIPAL: STEPPER 4 FASES + FORMULARIO                -->
+                <!-- ============================================================== -->
+                <div class="col-12 col-lg-8 order-2 order-lg-1">
+                    <!-- Stepper estilo Smart Fit -->
+                    <nav class="register-stepper mb-3" aria-label="Fases de inscripción">
+                        <button type="button" class="register-step-btn is-active" id="stepIndicator1" data-step="1" aria-current="step">
+                            <span class="register-step-num">1</span>
+                            <span class="register-step-meta">
+                                <span class="register-step-kicker">Fase 1</span>
+                                <span class="register-step-label">Plan</span>
+                            </span>
+                        </button>
+                        <button type="button" class="register-step-btn" id="stepIndicator2" data-step="2">
+                            <span class="register-step-num">2</span>
+                            <span class="register-step-meta">
+                                <span class="register-step-kicker">Fase 2</span>
+                                <span class="register-step-label">Datos</span>
+                            </span>
+                        </button>
+                        <button type="button" class="register-step-btn" id="stepIndicator3" data-step="3">
+                            <span class="register-step-num">3</span>
+                            <span class="register-step-meta">
+                                <span class="register-step-kicker">Fase 3</span>
+                                <span class="register-step-label">Cuenta</span>
+                            </span>
+                        </button>
+                        <button type="button" class="register-step-btn" id="stepIndicator4" data-step="4">
+                            <span class="register-step-num">4</span>
+                            <span class="register-step-meta">
+                                <span class="register-step-kicker">Fase 4</span>
+                                <span class="register-step-label">Pago</span>
+                            </span>
+                        </button>
+                    </nav>
+
+                    <!-- Alerta de error devuelta por el backend -->
+                    <div th:if="${mensajeError}" id="mensajeErrorRegistro" role="alert" tabindex="-1"
+                         class="alert alert-danger py-2 px-3 text-xs mb-3 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation fs-6 flex-shrink-0" aria-hidden="true"></i>
+                        <span th:text="${mensajeError}"></span>
+                    </div>
+
+                    <!-- Resumen claro de campos obligatorios faltantes en la fase actual -->
+                    <div id="wizardValidationSummary" role="alert" tabindex="-1"
+                         class="alert alert-danger py-2 px-3 text-xs mb-3 d-none">
+                        <div class="d-flex align-items-center gap-2 fw-bold mb-1">
+                            <i class="fa-solid fa-circle-exclamation flex-shrink-0" aria-hidden="true"></i>
+                            <span>Para continuar, corrige o completa los campos obligatorios:</span>
+                        </div>
+                        <ul id="wizardValidationList" class="mb-0 ps-3"></ul>
+                    </div>
+
+                    <form th:action="@{/registrarse}" method="post" id="enrollmentWizardForm" novalidate
+                          class="register-phase-card p-3 p-sm-4"
+                          th:attr="data-paso-error=${pasoError},
+                                   data-dni-api=@{/api/public/consulta-dni/},
+                                   data-ruc-api=@{/api/public/consulta-ruc/}">
+
+                        <!-- Campos ocultos sincronizados con Fase 1 -->
+                        <input type="hidden" name="planId" id="fieldPlanId" th:value="${planId}">
+                        <input type="hidden" name="periodo" id="fieldPeriodo" th:value="${periodo}">
+                        <input type="hidden" name="cupon" id="fieldCupon" th:value="${cupon}">
+
+                        <!-- ====================================================== -->
+                        <!-- FASE 1: SELECCIÓN DE PLAN + MODALIDAD + CUPÓN          -->
+                        <!-- ====================================================== -->
+                        <div class="wizard-step" id="wizardStep1">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h3 class="font-anton text-light fs-4 m-0" tabindex="-1">1. ELIGE TU PLAN Y MODALIDAD</h3>
+                                <span class="badge bg-elevated text-muted border border-secondary">FASE 1 DE 4</span>
+                            </div>
+                            <p class="text-muted text-xs mb-3">Selecciona tu plan, la duración que prefieras y aplica un cupón si tienes uno.</p>
+
+                            <!-- Selección de Plan -->
+                            <div class="mb-4">
+                                <div class="form-label text-2xs mb-2">SELECCIONA TU PLAN *</div>
+                                <div class="register-plan-grid" role="radiogroup" aria-label="Planes disponibles">
+                                    <button type="button"
+                                            th:each="plan : ${planesDisponibles}"
+                                            class="plan-select-card"
+                                            th:classappend="${plan.id == planId} ? 'is-selected' : ''"
+                                            role="radio"
+                                            th:attr="aria-checked=${plan.id == planId},
+                                                     data-plan-id=${plan.id},
+                                                     data-plan-name=${plan.nombre},
+                                                     data-base-price=${plan.precio},
+                                                     data-base-days=${plan.duracionDias != null and plan.duracionDias > 0 ? plan.duracionDias : 30}">
+                                        <div class="d-flex justify-content-between align-items-start gap-2 w-100">
+                                            <div>
+                                                <span th:if="${plan.nombre != null and plan.nombre.toUpperCase().contains('PLUS')}"
+                                                      class="badge bg-primary text-dark font-anton text-2xs mb-1">MÁS ELEGIDO</span>
+                                                <span th:if="${plan.nombre != null and plan.nombre.toUpperCase().contains('PREMIUM')}"
+                                                      class="badge bg-dark text-primary border border-secondary font-anton text-2xs mb-1">MÁXIMO NIVEL</span>
+                                                <div class="font-anton text-light fs-5 leading-none" th:text="${plan.nombre.toUpperCase()}">PLAN PLUS</div>
+                                            </div>
+                                            <span class="plan-select-check" aria-hidden="true">
+                                                <i class="fa-solid fa-check"></i>
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-baseline gap-1 mt-1">
+                                            <span class="font-anton text-primary fs-4"
+                                                  th:text="'S/ ' + ${#numbers.formatDecimal(plan.precio, 1, 'POINT', 2, 'POINT')}">S/ 119.00</span>
+                                            <span class="text-muted text-2xs">/ mes</span>
+                                        </div>
+                                        <p class="text-muted text-2xs mb-1" th:if="${plan.descripcion}" th:text="${plan.descripcion}">Acceso completo a sede</p>
+                                        <ul class="list-unstyled m-0 d-flex flex-column gap-1 text-2xs text-light">
+                                            <li th:each="ben, stat : ${plan.listaBeneficios}" th:if="${stat.index < 3}">
+                                                <i class="fa-solid fa-check text-primary me-1" aria-hidden="true"></i>
+                                                <span th:text="${ben.etiqueta}">Beneficio</span>
+                                            </li>
+                                        </ul>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Selección de Modalidad (1 / 3 / 12 meses) -->
+                            <div class="mb-4">
+                                <div class="form-label text-2xs mb-2">MODALIDAD DE DURACIÓN *</div>
+                                <div class="register-duration-grid" role="radiogroup" aria-label="Duración de membresía">
+                                    <button type="button" class="duration-option-card duration-btn"
+                                            data-mode="MENSUAL" data-mult="1" data-disc="1"
+                                            role="radio" th:attr="aria-checked=${periodo == 'MENSUAL'}"
+                                            th:classappend="${periodo == 'MENSUAL'} ? 'is-selected' : ''">
+                                        <div class="d-flex justify-content-between align-items-center w-100">
+                                            <span class="font-anton text-light fs-6">1 MES</span>
+                                            <span class="badge bg-dark text-muted border border-secondary text-2xs">FLEXIBLE</span>
+                                        </div>
+                                        <span class="font-anton text-primary fs-5" id="modePriceMensual">S/ 119.00</span>
+                                        <span class="text-muted text-2xs">Pago mensual sin permanencia</span>
+                                    </button>
+
+                                    <button type="button" class="duration-option-card duration-btn"
+                                            data-mode="TRIMESTRAL" data-mult="3" data-disc="0.9"
+                                            role="radio" th:attr="aria-checked=${periodo == 'TRIMESTRAL'}"
+                                            th:classappend="${periodo == 'TRIMESTRAL'} ? 'is-selected' : ''">
+                                        <div class="d-flex justify-content-between align-items-center w-100">
+                                            <span class="font-anton text-light fs-6">3 MESES</span>
+                                            <span class="badge bg-primary text-dark font-anton text-2xs">-10%</span>
+                                        </div>
+                                        <span class="font-anton text-primary fs-5" id="modePriceTrimestral">S/ 321.30</span>
+                                        <span class="text-muted text-2xs" id="modeEquivTrimestral">S/ 107.10 / mes</span>
+                                    </button>
+
+                                    <button type="button" class="duration-option-card duration-btn"
+                                            data-mode="ANUAL" data-mult="12" data-disc="0.8"
+                                            role="radio" th:attr="aria-checked=${periodo == 'ANUAL'}"
+                                            th:classappend="${periodo == 'ANUAL'} ? 'is-selected' : ''">
+                                        <div class="d-flex justify-content-between align-items-center w-100">
+                                            <span class="font-anton text-light fs-6">12 MESES</span>
+                                            <span class="badge bg-primary text-dark font-anton text-2xs">-20%</span>
+                                        </div>
+                                        <span class="font-anton text-primary fs-5" id="modePriceAnual">S/ 1,142.40</span>
+                                        <span class="text-muted text-2xs" id="modeEquivAnual">S/ 95.20 / mes</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cupón Promocional -->
+                            <div class="p-3 rounded bg-elevated border border-secondary mb-4">
+                                <label for="inputPromoCode" class="form-label text-2xs mb-1">¿TIENES UN CUPÓN PROMOCIONAL? (OPCIONAL)</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control text-uppercase" id="inputPromoCode"
+                                           th:value="${cupon}" maxlength="24"
+                                           aria-describedby="couponSuccessMsg couponErrorMsg"
+                                           placeholder="Ej. ENERGY2X1, APERTURA10">
+                                    <button class="btn btn-outline px-3 font-anton text-xs" type="button" id="btnApplyCoupon">APLICAR</button>
+                                    <button class="btn btn-outline px-2 text-xs d-none" type="button" id="btnClearCoupon" title="Quitar cupón" aria-label="Quitar cupón">
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <small class="text-success text-2xs d-none mt-2 d-block" id="couponSuccessMsg" role="status"></small>
+                                <small class="text-danger text-2xs d-none mt-2 d-block" id="couponErrorMsg" role="alert">Cupón no válido. Prueba con un código vigente o continúa sin cupón.</small>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary register-phase-footer">
+                                <a th:href="@{/planes}" class="btn-link-white font-anton text-xs tracking-wide text-center">
+                                    <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> VER COMPARATIVA
+                                </a>
+                                <button type="button" class="btn btn-primary px-4 py-3 font-anton tracking-wide" id="btnNextToStep2">
+                                    SIGUIENTE: DATOS PERSONALES <i class="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ====================================================== -->
+                        <!-- FASE 2: DATOS PERSONALES + VALIDAR DNI (RENIEC)        -->
+                        <!-- ====================================================== -->
+                        <div class="wizard-step d-none" id="wizardStep2">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h3 class="font-anton text-light fs-4 m-0" tabindex="-1">2. DATOS PERSONALES</h3>
+                                <span class="badge bg-elevated text-muted border border-secondary">FASE 2 DE 4</span>
+                            </div>
+                            <p class="text-muted text-xs mb-3">Valida tu DNI para autocompletar tus datos o ingrésalos manualmente.</p>
+
+                            <!-- Bloque DNI + Botón Validar DNI -->
+                            <div class="p-3 rounded bg-elevated border border-secondary mb-3">
+                                <label for="dni" class="form-label text-xs">DNI / DOCUMENTO DE IDENTIDAD (8 DÍGITOS) *</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="dni" name="dni"
+                                           th:value="${dni}" placeholder="Ej. 72563123"
+                                           inputmode="numeric" maxlength="8" pattern="[0-9]{8}"
+                                           aria-describedby="dniLookupStatus" required>
+                                    <button type="button" class="btn btn-primary px-3 font-anton text-xs" id="btnValidarDni">
+                                        <i class="fa-solid fa-id-card me-1" aria-hidden="true"></i>
+                                        <span>VALIDAR DNI</span>
+                                    </button>
+                                </div>
+                                <small class="text-muted text-2xs d-block mt-1">Obligatorio para emitir tu carnet digital con QR.</small>
+                                <div id="dniLookupStatus" class="lookup-status-box d-none mt-2" role="status" aria-live="polite"></div>
+                            </div>
+
+                            <!-- Nombres y Apellidos -->
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="nombres" class="form-label text-xs">NOMBRES COMPLETOS *</label>
+                                    <input type="text" class="form-control" id="nombres" name="nombres"
+                                           th:value="${nombres}" maxlength="100" placeholder="Ej. Carlos Eduardo"
+                                           autocomplete="given-name" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="apellidos" class="form-label text-xs">APELLIDOS COMPLETOS *</label>
+                                    <input type="text" class="form-control" id="apellidos" name="apellidos"
+                                           th:value="${apellidos}" maxlength="100" placeholder="Ej. Mendoza Rojas"
+                                           autocomplete="family-name" required>
+                                </div>
+                            </div>
+
+                            <!-- Teléfono, Género y Fecha de Nacimiento -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-4">
+                                    <label for="telefono" class="form-label text-xs">CELULAR (WHATSAPP) *</label>
+                                    <input type="tel" class="form-control" id="telefono" name="telefono"
+                                           th:value="${telefono}" placeholder="Ej. 987654321"
+                                           inputmode="numeric" maxlength="9" pattern="9[0-9]{8}"
+                                           title="Debe tener 9 dígitos y comenzar con 9 (ej. 987654321)"
+                                           autocomplete="tel" required>
+                                    <small class="text-muted text-2xs d-block mt-1">9 dígitos y comienza con 9.</small>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="genero" class="form-label text-xs">GÉNERO</label>
+                                    <select class="form-select" id="genero" name="genero">
+                                        <option value="">Opcional</option>
+                                        <option value="MASCULINO" th:selected="${genero == 'MASCULINO'}">Masculino</option>
+                                        <option value="FEMENINO" th:selected="${genero == 'FEMENINO'}">Femenino</option>
+                                        <option value="OTRO" th:selected="${genero == 'OTRO'}">Otro</option>
+                                        <option value="PREFIERO_NO_DECIR" th:selected="${genero == 'PREFIERO_NO_DECIR'}">Prefiero no decir</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="fechaNacimiento" class="form-label text-xs">FECHA DE NACIMIENTO *</label>
+                                    <input type="date" class="form-control" id="fechaNacimiento" name="fechaNacimiento"
+                                           th:value="${fechaNacimiento}" th:max="${fechaNacimientoMax}" required>
+                                    <small class="text-muted text-2xs d-block mt-1">Solo mayores de 18 años.</small>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary register-phase-footer">
+                                <button type="button" class="btn btn-outline px-4 py-2" id="btnBackToStep1">
+                                    <i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i> VOLVER AL PLAN
+                                </button>
+                                <button type="button" class="btn btn-primary px-4 py-3 font-anton tracking-wide" id="btnNextToStep3">
+                                    SIGUIENTE: CREAR CUENTA <i class="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ====================================================== -->
+                        <!-- FASE 3: CREACIÓN DE CUENTA + CÓDIGO 2FA (PERSONA 1)    -->
+                        <!-- ====================================================== -->
+                        <div class="wizard-step d-none" id="wizardStep3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h3 class="font-anton text-light fs-4 m-0" tabindex="-1">3. CREA TU CUENTA</h3>
+                                <span class="badge bg-elevated text-muted border border-secondary">FASE 3 DE 4</span>
+                            </div>
+                            <p class="text-muted text-xs mb-3">Configura tu correo verificado y contraseña para acceder al Portal del Cliente.</p>
+
+                            <!-- Correo + Verificación de código 6 dígitos (conectado con Persona 1) -->
+                            <div class="p-3 rounded bg-elevated border border-secondary mb-3">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                    <label for="email" class="form-label text-xs m-0">
+                                        <i class="fa-solid fa-envelope-circle-check text-primary me-1" aria-hidden="true"></i>
+                                        CORREO ELECTRÓNICO Y VERIFICACIÓN 2FA *
+                                    </label>
+                                    <span id="correoVerifiedBadge" class="badge bg-success text-dark font-anton text-2xs d-none">
+                                        <i class="fa-solid fa-check me-1" aria-hidden="true"></i>VERIFICADO
+                                    </span>
+                                </div>
+
+                                <div class="d-flex flex-column flex-sm-row gap-2 mb-2">
+                                    <input type="email" class="form-control flex-grow-1" id="email" name="email"
+                                           th:value="${email}" maxlength="120"
                                            placeholder="socio@energygym.pe" required autocomplete="email"
-                                           aria-describedby="correoRegistroEstado" th:data-verified="${correoVerificado == true}">
-                                    <div id="correoRegistro" class="mt-2"
-                                         th:data-send="@{/registrarse/correo/codigo}" th:data-confirm="@{/registrarse/correo/confirmar}">
-                                        <p id="correoRegistroEstado" class="text-muted mb-2" role="status"
-                                           th:text="${correoVerificado == true ? 'Correo verificado.' : 'Confirma el correo para completar el registro.'}"></p>
-                                        <button id="correoEnviar" type="button" class="btn btn-outline">Enviar código</button>
-                                        <div id="correoCodigoPaso" class="d-none mt-3">
-                                            <label for="correoCodigo" class="form-label">Código de 6 dígitos</label>
-                                            <input id="correoCodigo" class="form-control mb-2" type="text" inputmode="numeric"
-                                                   autocomplete="one-time-code" maxlength="6" aria-describedby="correoRegistroEstado" disabled>
-                                            <button id="correoConfirmar" type="button" class="btn btn-outline">Verificar código</button>
+                                           aria-describedby="correoRegistroEstado"
+                                           th:data-verified="${correoVerificado == true}">
+                                    <button id="correoEnviar" type="button" class="btn btn-outline flex-shrink-0 px-3 py-2 font-anton text-xs">
+                                        <i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i> ENVIAR CÓDIGO
+                                    </button>
+                                </div>
+
+                                <div id="correoRegistro"
+                                     th:data-send="@{/registrarse/correo/codigo}"
+                                     th:data-confirm="@{/registrarse/correo/confirmar}">
+                                    <p id="correoRegistroEstado" class="text-muted text-xs mb-0" role="status"
+                                       th:text="${correoVerificado == true ? 'Correo verificado.' : 'Enviaremos un código de 6 dígitos para confirmar tu correo.'}"></p>
+
+                                    <div id="correoCodigoPaso" class="d-none mt-3 pt-3 border-top border-secondary">
+                                        <label for="correoCodigo" class="form-label text-xs">CÓDIGO DE VERIFICACIÓN (6 DÍGITOS)</label>
+                                        <div class="d-flex flex-column flex-sm-row gap-2">
+                                            <input id="correoCodigo" class="form-control" type="text" inputmode="numeric"
+                                                   autocomplete="one-time-code" maxlength="6" placeholder="000000"
+                                                   aria-describedby="correoRegistroEstado" disabled>
+                                            <button id="correoConfirmar" type="button" class="btn btn-primary flex-shrink-0 px-3 py-2 font-anton text-xs">
+                                                VERIFICAR CÓDIGO
+                                            </button>
                                         </div>
                                     </div>
-                                    <small class="text-muted text-2xs">Este correo será tu usuario de acceso al portal de socio.</small>
+                                </div>
+                            </div>
+
+                            <!-- Contraseña y Confirmación -->
+                            <div class="p-3 rounded bg-elevated border border-secondary mb-4">
+                                <div class="text-light font-anton text-xs mb-3 tracking-wide">
+                                    <i class="fa-solid fa-lock text-primary me-1" aria-hidden="true"></i> CONTRASEÑA DE ACCESO
                                 </div>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="password" class="form-label text-xs">CONTRASEÑA (MÍN. 6 CARACTERES) *</label>
                                         <div class="input-group">
-                                            <input type="password" class="form-control" id="password" name="password" minlength="6" maxlength="72" placeholder="••••••••" required autocomplete="new-password"
-                                               data-strength-target="register-strength">
+                                            <input type="password" class="form-control" id="password" name="password"
+                                                   minlength="6" maxlength="72" placeholder="••••••••" required
+                                                   autocomplete="new-password" data-strength-target="register-strength">
                                             <button th:replace="~{fragments/password-toggle :: toggle('password')}"></button>
                                         </div>
                                         <div th:replace="~{fragments/password-strength :: strength('register-strength')}"></div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="confirmPassword" class="form-label text-xs">CONFIRMAR CONTRASEÑA *</label>
-                                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" minlength="6" maxlength="72" placeholder="••••••••" required autocomplete="new-password">
+                                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
+                                               minlength="6" maxlength="72" placeholder="••••••••" required
+                                               autocomplete="new-password">
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Datos de Constancia Académica (M15) -->
-                            <div class="card p-3 bg-elevated border-secondary mb-4">
+                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary register-phase-footer">
+                                <button type="button" class="btn btn-outline px-4 py-2" id="btnBackToStep2">
+                                    <i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i> VOLVER A DATOS
+                                </button>
+                                <button type="button" class="btn btn-primary px-4 py-3 font-anton tracking-wide" id="btnNextToStep4">
+                                    SIGUIENTE: PAGO Y CONFIRMACIÓN <i class="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ====================================================== -->
+                        <!-- FASE 4: MÉTODO DE PAGO, COMPROBANTE Y CONFIRMACIÓN     -->
+                        <!-- ====================================================== -->
+                        <div class="wizard-step d-none" id="wizardStep4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h3 class="font-anton text-light fs-4 m-0" tabindex="-1">4. PAGO, COMPROBANTE Y CONFIRMACIÓN</h3>
+                                <span class="badge bg-elevated text-success border border-success">FASE 4 DE 4</span>
+                            </div>
+                            <p class="text-muted text-xs mb-3">Elige cómo deseas completar tu inscripción, define tu comprobante y confirma.</p>
+
+                            <!-- Método de Pago -->
+                            <div class="mb-3">
+                                <div class="form-label text-2xs mb-2">MÉTODO DE PAGO *</div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="card p-3 border-primary bg-elevated h-100 payment-option-card is-selected" id="optPayOnline">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="metodoPago" id="radioPayOnline"
+                                                       value="ONLINE" th:checked="${metodoPago != 'RECEPCION'}">
+                                                <label class="form-check-label font-anton text-light text-sm" for="radioPayOnline">
+                                                    <i class="fa-solid fa-bolt text-primary me-1" aria-hidden="true"></i> PAGO SIMULADO
+                                                </label>
+                                            </div>
+                                            <p class="text-muted text-2xs mt-2 mb-0">Activación inmediata de membresía y carnet QR. Sin cargos reales.</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card p-3 border-secondary bg-card h-100 payment-option-card" id="optPayRecepcion">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="metodoPago" id="radioPayRecepcion"
+                                                       value="RECEPCION" th:checked="${metodoPago == 'RECEPCION'}">
+                                                <label class="form-check-label font-anton text-light text-sm" for="radioPayRecepcion">
+                                                    <i class="fa-solid fa-building-columns text-primary me-1" aria-hidden="true"></i> PAGO EN RECEPCIÓN
+                                                </label>
+                                            </div>
+                                            <p class="text-muted text-2xs mt-2 mb-0">Preinscripción con tarifa congelada por 72 horas para pagar en sede.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-3 rounded bg-elevated border border-secondary mb-3 text-xs" id="cardPaymentBox">
+                                <strong class="text-warning"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>Pago simulado académico:</strong>
+                                <span class="text-muted">No solicita tarjeta ni genera cobros reales. Tu membresía quedará activa al instante.</span>
+                            </div>
+
+                            <div class="p-3 rounded bg-elevated border border-primary mb-3 d-none text-xs" id="recepcionNoticeBox">
+                                <div class="text-primary font-anton mb-1">
+                                    <i class="fa-solid fa-clock me-1" aria-hidden="true"></i> RESERVA EN RECEPCIÓN (72 HORAS)
+                                </div>
+                                <p class="text-muted mb-0">Generaremos un código referencial válido por <strong>72 horas</strong> para que completes el pago en recepción (Av. Las Américas, Ate — Lima).</p>
+                            </div>
+
+                            <!-- Comprobante (DNI / RUC) -->
+                            <div class="p-3 rounded bg-elevated border border-secondary mb-3">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                                    <div class="text-light font-anton text-xs tracking-wide"><i class="fa-solid fa-file-invoice text-primary me-2" aria-hidden="true"></i>DATOS DE LA CONSTANCIA</div>
-                                    <button type="button" class="btn btn-sm btn-outline text-2xs py-1" id="btnCopySocioData">
-                                        <i class="fa-solid fa-copy me-1" aria-hidden="true"></i> USAR MIS MISMOS DATOS
+                                    <div class="text-light font-anton text-xs tracking-wide">
+                                        <i class="fa-solid fa-file-invoice text-primary me-1" aria-hidden="true"></i> COMPROBANTE / CONSTANCIA
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline text-2xs py-1 px-2" id="btnCopySocioData">
+                                        <i class="fa-solid fa-user-check me-1" aria-hidden="true"></i> USAR MI DNI
                                     </button>
                                 </div>
                                 <p class="text-warning text-2xs mb-2">Documento interno sin validez tributaria.</p>
 
-                                <div class="mb-3">
-                                    <label for="tipoComprobante" class="form-label text-xs">TIPO DE CONSTANCIA *</label>
+                                <div class="mb-2">
+                                    <label for="tipoComprobante" class="form-label text-xs">TIPO DE COMPROBANTE *</label>
                                     <select class="form-select" id="tipoComprobante" name="tipoComprobante">
-                                        <option value="BOLETA" th:selected="${tipoComprobante != 'FACTURA'}">Constancia con DNI</option>
-                                        <option value="FACTURA" th:selected="${tipoComprobante == 'FACTURA'}">Constancia con RUC</option>
+                                        <option value="BOLETA" th:selected="${tipoComprobante != 'FACTURA'}">Constancia con DNI (Persona natural)</option>
+                                        <option value="FACTURA" th:selected="${tipoComprobante == 'FACTURA'}">Constancia con RUC (Empresa)</option>
                                     </select>
                                 </div>
 
-                                <div class="row g-3" id="boxRucFactura" style="display: none;">
+                                <div class="row g-3 mt-1" id="boxRucFactura" style="display: none;">
                                     <div class="col-md-6">
-                                        <label for="rucFactura" class="form-label text-xs">NÚMERO DE RUC (11 DÍGITOS)</label>
-                                        <input type="text" class="form-control" id="rucFactura" name="rucFactura" th:value="${rucFactura}" pattern="[0-9]{11}" placeholder="20601234567" maxlength="11">
+                                        <label for="rucFactura" class="form-label text-xs">NÚMERO DE RUC (11 DÍGITOS) *</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" id="rucFactura" name="rucFactura"
+                                                   th:value="${rucFactura}" inputmode="numeric" pattern="(10|15|16|17|20)[0-9]{9}"
+                                                   title="Debe tener 11 dígitos y comenzar con 10 o 20 (ej. 20601234567)"
+                                                   placeholder="20601234567" maxlength="11" aria-describedby="rucLookupStatus">
+                                            <button type="button" class="btn btn-outline px-3 font-anton text-xs" id="btnValidarRuc">
+                                                VALIDAR RUC
+                                            </button>
+                                        </div>
+                                        <small class="text-muted text-2xs d-block mt-1">11 dígitos y comienza con 10 o 20.</small>
+                                        <div id="rucLookupStatus" class="lookup-status-box d-none mt-2" role="status" aria-live="polite"></div>
                                     </div>
                                     <div class="col-md-6" id="boxRazonSocial">
-                                        <label for="razonSocialFactura" class="form-label text-xs">RAZÓN SOCIAL</label>
-                                        <input type="text" class="form-control" id="razonSocialFactura" name="razonSocialFactura" th:value="${razonSocialFactura}" maxlength="120" placeholder="EMPRESA S.A.C.">
+                                        <label for="razonSocialFactura" class="form-label text-xs">RAZÓN SOCIAL *</label>
+                                        <input type="text" class="form-control" id="razonSocialFactura" name="razonSocialFactura"
+                                               th:value="${razonSocialFactura}" maxlength="120" placeholder="EMPRESA S.A.C.">
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary">
-                                <button type="button" class="btn btn-outline px-4 py-2" id="btnBackToStep1">
-                                    <i class="fa-solid fa-arrow-left me-2"></i> VOLVER A DATOS
-                                </button>
-                                <button type="button" class="btn btn-primary px-4 py-3 font-anton tracking-wide" id="btnNextToStep3">
-                                    SIGUIENTE: MÉTODO DE PAGO <i class="fa-solid fa-arrow-right ms-2"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- ============================================== -->
-                        <!-- PASO 3: FORMA DE PAGO                          -->
-                        <!-- ============================================== -->
-                        <div class="wizard-step d-none" id="wizardStep3">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h3 class="font-anton text-light text-2xl m-0" tabindex="-1">3. MÉTODO DE PAGO</h3>
-                                <span class="badge bg-elevated text-muted border border-secondary">PASO 3 DE 4</span>
-                            </div>
-                            <p class="text-muted text-xs mb-4">Elige cómo deseas abonar tu membresía. Puedes pagar en línea o reservar para pagar en recepción:</p>
-
-                            <!-- Selector de Opciones de Pago -->
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-6">
-                                    <div class="card p-3 border-primary bg-elevated h-100 cursor-pointer payment-option-card" id="optPayOnline">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" name="metodoPago" id="radioPayOnline" value="ONLINE" th:checked="${metodoPago != 'RECEPCION'}">
-                                            <label class="form-check-label font-anton text-light text-sm" for="radioPayOnline">
-                                                <i class="fa-solid fa-credit-card text-primary me-2"></i> PAGO SIMULADO
-                                            </label>
-                                        </div>
-                                        <p class="text-muted text-2xs mt-2 mb-0">La membresía queda activa al confirmar.</p>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="card p-3 border-secondary bg-card h-100 cursor-pointer payment-option-card" id="optPayRecepcion">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" name="metodoPago" id="radioPayRecepcion" value="RECEPCION" th:checked="${metodoPago == 'RECEPCION'}">
-                                            <label class="form-check-label font-anton text-light text-sm" for="radioPayRecepcion">
-                                                <i class="fa-solid fa-building-columns text-primary me-2"></i> PAGO EN RECEPCIÓN
-                                            </label>
-                                        </div>
-                                        <p class="text-muted text-2xs mt-2 mb-0">Reserva la tarifa por 72 horas. Recepción registra el pago completo.</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="card p-3 bg-elevated border-secondary mb-4" id="cardPaymentBox">
-                                <strong class="text-warning">Sobre este pago</strong>
-                                <p class="text-muted text-xs mb-0">No genera cargos. No se solicitan datos de tarjeta.</p>
-                            </div>
-
-                            <!-- Nota para Pago en Recepción -->
-                            <div class="card p-3 bg-elevated border-primary mb-4 d-none" id="recepcionNoticeBox">
-                                <div class="d-flex align-items-center gap-2 text-primary font-anton text-sm mb-2">
-                                    <i class="fa-solid fa-circle-info fs-5"></i> CONDICIONES DE RESERVA EN RECEPCIÓN
-                                </div>
-                                <ul class="text-muted text-xs mb-0 ps-3">
-                                    <li class="mb-1">Se generará un código referencial de preinscripción válido por <strong>72 horas</strong>.</li>
-                                    <li class="mb-1">Puedes completar el registro en recepción de sede Av. Las Américas, Ate — Lima.</li>
-                                    <li>Tu acceso se activará en recepción una vez confirmado el registro.</li>
-                                </ul>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary">
-                                <button type="button" class="btn btn-outline px-4 py-2" id="btnBackToStep2">
-                                    <i class="fa-solid fa-arrow-left me-2"></i> VOLVER A FACTURACIÓN
-                                </button>
-                                <button type="button" class="btn btn-primary px-4 py-3 font-anton tracking-wide" id="btnNextToStep4">
-                                    SIGUIENTE: REVISIÓN FINAL <i class="fa-solid fa-arrow-right ms-2"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- ============================================== -->
-                        <!-- PASO 4: REVISIÓN Y CONFIRMACIÓN                -->
-                        <!-- ============================================== -->
-                        <div class="wizard-step d-none" id="wizardStep4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h3 class="font-anton text-light text-2xl m-0" tabindex="-1">4. REVISIÓN &amp; CONFIRMACIÓN</h3>
-                                <span class="badge bg-elevated text-success border border-success">PASO 4 DE 4</span>
-                            </div>
-                            <p class="text-muted text-xs mb-4">Revisa todos los datos de tu suscripción antes de confirmar tu inscripción:</p>
-
-                            <!-- Resumen Completo de la Suscripción -->
-                            <div class="card p-3 bg-elevated border-secondary mb-3">
-                                <div class="row g-3 text-xs">
+                            <!-- Revisión Compacta antes de Confirmar -->
+                            <div class="p-3 rounded bg-elevated border border-secondary mb-3">
+                                <div class="text-2xs font-anton text-primary tracking-wide mb-2">CONFIRMACIÓN DE DATOS</div>
+                                <div class="row g-2 text-xs">
                                     <div class="col-sm-6">
-                                        <span class="text-muted d-block text-2xs fw-bold">SOCIO TITULAR</span>
-                                        <span class="text-light fw-bold font-anton fs-6" id="revSocioName">CARLOS MENDOZA</span>
-                                        <span class="text-muted d-block" id="revSocioDoc">DNI 72563123</span>
+                                        <span class="text-muted d-block text-2xs">TITULAR</span>
+                                        <span class="text-light fw-semibold d-block text-break" id="revSocioName">—</span>
+                                        <span class="text-muted text-2xs" id="revSocioDoc">DNI —</span>
                                     </div>
                                     <div class="col-sm-6">
-                                        <span class="text-muted d-block text-2xs fw-bold">CONTACTO</span>
-                                        <span class="text-light d-block" id="revSocioEmail">carlos@ejemplo.com</span>
-                                        <span class="text-muted d-block" id="revSocioTel">Tel. 987654321</span>
+                                        <span class="text-muted d-block text-2xs">CUENTA</span>
+                                        <span class="text-light fw-semibold d-block text-break" id="revSocioEmail">—</span>
+                                        <span class="text-muted text-2xs" id="revSocioTel">—</span>
                                     </div>
                                     <div class="col-sm-6">
-                                        <span class="text-muted d-block text-2xs fw-bold">PLAN &amp; MODALIDAD</span>
-                                        <span class="text-primary fw-bold font-anton fs-6" id="revPlanName">PLAN PLUS (TRIMESTRAL)</span>
+                                        <span class="text-muted d-block text-2xs">PLAN Y TOTAL</span>
+                                        <span class="text-primary fw-semibold d-block" id="revPlanName">—</span>
                                     </div>
                                     <div class="col-sm-6">
-                                        <span class="text-muted d-block text-2xs fw-bold">MODO DE PAGO</span>
-                                        <span class="text-light fw-bold" id="revPaymentMode">PAGO SIMULADO</span>
+                                        <span class="text-muted d-block text-2xs">PAGO Y COMPROBANTE</span>
+                                        <span class="text-light fw-semibold d-block" id="revPaymentMode">—</span>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Términos y Condiciones -->
                             <div class="form-check p-3 rounded bg-elevated border border-secondary mb-4 ms-0">
-                                <input class="form-check-input ms-0 me-2" type="checkbox" id="termsCheck" name="aceptaTerminos" value="true" required th:checked="${aceptaTerminos}">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" id="termsCheck"
+                                       name="aceptaTerminos" value="true" required th:checked="${aceptaTerminos}">
                                 <label class="form-check-label text-xs text-muted" for="termsCheck">
-                                    Declaro ser mayor de 18 años, declaro que la información consignada es fidedigna y acepto el reglamento interno, términos de membresía y política de privacidad de Energy Gym.
+                                    Declaro ser mayor de 18 años, confirmo que mis datos son correctos y acepto el reglamento interno y términos de membresía de Energy Gym.
                                 </label>
                             </div>
 
-                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary">
+                            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary register-phase-footer">
                                 <button type="button" class="btn btn-outline px-4 py-2" id="btnBackToStep3">
-                                    <i class="fa-solid fa-arrow-left me-2"></i> VOLVER A PAGO
+                                    <i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i> VOLVER A CUENTA
                                 </button>
                                 <button type="submit" class="btn btn-primary px-4 py-3 font-anton tracking-wide" id="btnSubmitFinal">
-                                    <i class="fa-solid fa-bolt me-1"></i> FINALIZAR Y CONFIRMAR MI MEMBRESÍA
+                                    <i class="fa-solid fa-bolt me-1" aria-hidden="true"></i>
+                                    <span id="btnSubmitLabel">CONFIRMAR Y ACTIVAR MEMBRESÍA</span>
                                 </button>
                             </div>
                         </div>
                     </form>
-
-                    <!-- Acceso para Socios Existentes -->
-                    <div class="text-center mt-4 pt-3 border-top border-secondary">
-                        <span class="text-muted text-xs">¿Ya tienes una cuenta de cliente o eres socio?</span>
-                        <a th:href="@{/login}" class="text-primary font-anton text-xs text-decoration-none ms-2 tracking-wide">
-                            INICIAR SESIÓN →
-                        </a>
-                    </div>
                 </div>
             </div>
-        </div>
+        </main>
 
         <script th:inline="none">
         document.addEventListener("DOMContentLoaded", () => {
@@ -453,80 +628,304 @@
             if (!form) return;
 
             const summary = element("membershipSummaryCard");
-            const baseMensual = Number(summary.dataset.basePrice);
-            const diasMensual = Number(summary.dataset.diasMensual);
-            const cupones = new Set(summary.dataset.cupones.split(","));
-            const fieldCupon = element("fieldCupon");
+            const fieldPlanId = element("fieldPlanId");
             const fieldPeriodo = element("fieldPeriodo");
+            const fieldCupon = element("fieldCupon");
             const radioOnline = element("radioPayOnline");
+            const radioRecepcion = element("radioPayRecepcion");
+            const planCards = [...document.querySelectorAll(".plan-select-card")];
+            const durationButtons = [...document.querySelectorAll(".duration-btn")];
+            const stepButtons = [1, 2, 3, 4].map(n => element("stepIndicator" + n));
+
+            let selectedPlan = {
+                id: summary.dataset.planId || fieldPlanId.value,
+                name: summary.dataset.planName || "Plan",
+                basePrice: Number(summary.dataset.basePrice) || 0,
+                baseDays: Number(summary.dataset.diasMensual) || 30
+            };
+            const cupones = new Set((summary.dataset.cupones || "").split(",").filter(Boolean));
             const periodos = {
-                MENSUAL: { meses: 1, factor: 1, porcentaje: 0, etiqueta: "Mensual" },
-                TRIMESTRAL: { meses: 3, factor: 0.9, porcentaje: 10, etiqueta: "Trimestral" },
-                ANUAL: { meses: 12, factor: 0.8, porcentaje: 20, etiqueta: "Anual" }
+                MENSUAL: { meses: 1, factor: 1, porcentaje: 0, etiqueta: "1 mes", corto: "Mensual" },
+                TRIMESTRAL: { meses: 3, factor: 0.9, porcentaje: 10, etiqueta: "3 meses (-10%)", corto: "Trimestral" },
+                ANUAL: { meses: 12, factor: 0.8, porcentaje: 20, etiqueta: "12 meses (-20%)", corto: "Anual" }
             };
             const moneda = importe => new Intl.NumberFormat("es-PE", {
                 style: "currency", currency: "PEN"
             }).format(importe);
 
-            function actualizarResumen() {
-                const { meses, factor, porcentaje, etiqueta } = periodos[fieldPeriodo.value];
-                const subtotal = Math.round(baseMensual * meses * 100) / 100;
-                const conModalidad = Math.round(baseMensual * meses * factor * 100) / 100;
+            let pasoActual = 1;
+            let maxPasoAlcanzado = 1;
+
+            function calcularTarifa() {
+                const modo = periodos[fieldPeriodo.value] || periodos.MENSUAL;
+                const subtotal = Math.round(selectedPlan.basePrice * modo.meses * 100) / 100;
+                const conModalidad = Math.round(selectedPlan.basePrice * modo.meses * modo.factor * 100) / 100;
                 const descuentoCupon = fieldCupon.value
                     ? Math.round(Math.min(30, Math.max(0, conModalidad - 1)) * 100) / 100
                     : 0;
+                const total = Math.round((conModalidad - descuentoCupon) * 100) / 100;
+                return { modo, subtotal, conModalidad, descuentoCupon, total };
+            }
 
-                element("summaryPeriodBadge").textContent = etiqueta.toUpperCase();
-                element("summaryDurationText").textContent = meses === 1 ? diasMensual + " días" : meses + " meses";
-                element("summaryTotalText").textContent = moneda(conModalidad - descuentoCupon);
-                element("discountRow").classList.toggle("d-none", !porcentaje);
-                element("summaryDiscountText").textContent = "-" + porcentaje + "% (" + moneda(subtotal - conModalidad) + ")";
+            function actualizarTarjetasDuracion() {
+                const p1 = Math.round(selectedPlan.basePrice * 100) / 100;
+                const p3 = Math.round(selectedPlan.basePrice * 3 * 0.9 * 100) / 100;
+                const p12 = Math.round(selectedPlan.basePrice * 12 * 0.8 * 100) / 100;
+                element("modePriceMensual").textContent = moneda(p1);
+                element("modePriceTrimestral").textContent = moneda(p3);
+                element("modeEquivTrimestral").textContent = moneda(p3 / 3) + " / mes";
+                element("modePriceAnual").textContent = moneda(p12);
+                element("modeEquivAnual").textContent = moneda(p12 / 12) + " / mes";
+            }
+
+            function actualizarResumen() {
+                const { modo, subtotal, conModalidad, descuentoCupon, total } = calcularTarifa();
+                element("summaryPlanName").textContent = selectedPlan.name.toUpperCase();
+                element("summaryPeriodBadge").textContent = modo.etiqueta;
+                element("summaryBasePriceText").textContent = moneda(selectedPlan.basePrice);
+                element("summaryDurationText").textContent = modo.meses === 1
+                    ? selectedPlan.baseDays + " días"
+                    : modo.meses + " meses";
+                element("summaryTotalText").textContent = moneda(total);
+
+                const equivEl = element("summaryMonthlyEquiv");
+                if (modo.meses > 1) {
+                    equivEl.textContent = "Equivale a " + moneda(total / modo.meses) + " / mes";
+                    equivEl.classList.remove("d-none");
+                } else {
+                    equivEl.textContent = "";
+                    equivEl.classList.add("d-none");
+                }
+
+                element("discountRow").classList.toggle("d-none", !modo.porcentaje);
+                element("summaryDiscountText").textContent = "-" + modo.porcentaje + "% (" + moneda(subtotal - conModalidad) + ")";
+
                 element("couponDiscountRow").classList.toggle("d-none", !descuentoCupon);
+                element("summaryCouponCode").textContent = fieldCupon.value;
                 element("couponDiscountText").textContent = "-" + moneda(descuentoCupon);
-                element("couponSuccessMsg").textContent = descuentoCupon ? "Cupón aplicado: " + moneda(descuentoCupon) + " de descuento." : "";
+                element("btnClearCoupon").classList.toggle("d-none", !fieldCupon.value);
+                element("couponSuccessMsg").textContent = descuentoCupon
+                    ? "Cupón " + fieldCupon.value + " aplicado: -" + moneda(descuentoCupon) + "."
+                    : "";
                 element("couponSuccessMsg").classList.toggle("d-none", !descuentoCupon);
 
                 const fecha = new Date(summary.dataset.fecha + "T00:00:00Z");
-                if (meses === 1) {
-                    fecha.setUTCDate(fecha.getUTCDate() + diasMensual);
+                if (modo.meses === 1) {
+                    fecha.setUTCDate(fecha.getUTCDate() + selectedPlan.baseDays);
                 } else {
                     const dia = fecha.getUTCDate();
                     fecha.setUTCDate(1);
-                    fecha.setUTCMonth(fecha.getUTCMonth() + meses);
+                    fecha.setUTCMonth(fecha.getUTCMonth() + modo.meses);
                     const ultimoDia = new Date(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth() + 1, 0)).getUTCDate();
                     fecha.setUTCDate(Math.min(dia, ultimoDia));
                 }
-                element("summaryEndDateText").textContent = radioOnline.checked
+                const enLinea = radioOnline.checked;
+                element("summaryStartDateText").textContent = enLinea
+                    ? new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeZone: "UTC" })
+                        .format(new Date(summary.dataset.fecha + "T00:00:00Z"))
+                    : "Al confirmar en recepción";
+                element("summaryEndDateText").textContent = enLinea
                     ? new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeZone: "UTC" }).format(fecha)
-                    : "Según la fecha de pago";
+                    : "Según fecha de pago";
+                element("summaryPaymentBadge").textContent = enLinea ? "Pago simulado" : "Preinscripción 72h";
+
+                actualizarTarjetasDuracion();
+                if (pasoActual === 4) cargarRevision();
             }
 
-            document.querySelectorAll(".duration-btn").forEach(button => {
-                button.setAttribute("aria-pressed", String(button.dataset.mode === fieldPeriodo.value));
-                button.addEventListener("click", () => {
-                    fieldPeriodo.value = button.dataset.mode;
-                    document.querySelectorAll(".duration-btn").forEach(candidate => {
-                        const activo = candidate === button;
-                        candidate.classList.toggle("btn-primary", activo);
-                        candidate.classList.toggle("btn-outline", !activo);
-                        candidate.setAttribute("aria-pressed", String(activo));
+            // Fase 1: Selección de Plan
+            planCards.forEach(card => {
+                card.addEventListener("click", () => {
+                    selectedPlan = {
+                        id: card.dataset.planId,
+                        name: card.dataset.planName,
+                        basePrice: Number(card.dataset.basePrice) || 0,
+                        baseDays: Number(card.dataset.baseDays) || 30
+                    };
+                    fieldPlanId.value = selectedPlan.id;
+                    planCards.forEach(c => {
+                        const active = c === card;
+                        c.classList.toggle("is-selected", active);
+                        c.setAttribute("aria-checked", String(active));
                     });
                     actualizarResumen();
                 });
             });
 
+            // Fase 1: Selección de Modalidad (1 / 3 / 12 meses)
+            durationButtons.forEach(button => {
+                button.addEventListener("click", () => {
+                    fieldPeriodo.value = button.dataset.mode;
+                    durationButtons.forEach(candidate => {
+                        const activo = candidate === button;
+                        candidate.classList.toggle("is-selected", activo);
+                        candidate.setAttribute("aria-checked", String(activo));
+                    });
+                    actualizarResumen();
+                });
+            });
+
+            // Fase 1: Cupón
             element("btnApplyCoupon").addEventListener("click", () => {
                 const codigo = element("inputPromoCode").value.trim().toUpperCase();
                 fieldCupon.value = cupones.has(codigo) ? codigo : "";
                 element("couponErrorMsg").classList.toggle("d-none", !codigo || !!fieldCupon.value);
                 actualizarResumen();
             });
-            element("inputPromoCode").addEventListener("input", () => {
+            element("btnClearCoupon").addEventListener("click", () => {
+                element("inputPromoCode").value = "";
                 fieldCupon.value = "";
                 element("couponErrorMsg").classList.add("d-none");
                 actualizarResumen();
             });
+            element("inputPromoCode").addEventListener("input", () => {
+                if (fieldCupon.value) {
+                    fieldCupon.value = "";
+                    actualizarResumen();
+                }
+                element("couponErrorMsg").classList.add("d-none");
+            });
 
+            // Solo dígitos en campos numéricos
+            ["dni", "telefono", "rucFactura", "correoCodigo"].forEach(id => {
+                const input = element(id);
+                if (!input) return;
+                input.addEventListener("input", () => {
+                    const limpio = input.value.replace(/\D/g, "");
+                    if (input.value !== limpio) input.value = limpio;
+                });
+            });
+
+            // Fase 2: Validación de DNI con API backend (/api/public/consulta-dni/{dni})
+            const inputDni = element("dni");
+            const btnValidarDni = element("btnValidarDni");
+            const dniStatus = element("dniLookupStatus");
+
+            function mostrarEstadoLookup(box, mensaje, tipo) {
+                box.textContent = mensaje;
+                box.className = "lookup-status-box mt-2 is-" + tipo;
+            }
+
+            inputDni.addEventListener("input", () => {
+                dniStatus.classList.add("d-none");
+            });
+
+            async function consultarDni() {
+                const dni = inputDni.value.trim();
+                if (!/^[0-9]{8}$/.test(dni)) {
+                    mostrarEstadoLookup(dniStatus, "Ingresa un DNI válido de 8 dígitos para consultar RENIEC.", "warning");
+                    inputDni.focus();
+                    return;
+                }
+                const labelOriginal = btnValidarDni.innerHTML;
+                btnValidarDni.disabled = true;
+                btnValidarDni.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>CONSULTANDO...';
+                mostrarEstadoLookup(dniStatus, "Consultando RENIEC...", "info");
+
+                try {
+                    const res = await fetch(form.dataset.dniApi + encodeURIComponent(dni), {
+                        headers: { Accept: "application/json" }
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data && data.encontrado) {
+                        if (data.nombres) {
+                            element("nombres").value = data.nombres;
+                            element("nombres").dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                        if (data.apellidos) {
+                            element("apellidos").value = data.apellidos;
+                            element("apellidos").dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                        mostrarEstadoLookup(
+                            dniStatus,
+                            data.mensaje || "Datos validados con RENIEC. Puedes editarlos si necesitas corregir algo.",
+                            "success"
+                        );
+                    } else {
+                        mostrarEstadoLookup(
+                            dniStatus,
+                            (data && data.mensaje) || "No se pudo consultar RENIEC. Ingresa tus nombres y apellidos manualmente para continuar.",
+                            "warning"
+                        );
+                        if (!element("nombres").value.trim()) element("nombres").focus();
+                    }
+                } catch {
+                    mostrarEstadoLookup(
+                        dniStatus,
+                        "Sin conexión con el servicio de validación. Puedes ingresar tus nombres y apellidos manualmente sin problema.",
+                        "warning"
+                    );
+                    if (!element("nombres").value.trim()) element("nombres").focus();
+                } finally {
+                    btnValidarDni.disabled = false;
+                    btnValidarDni.innerHTML = labelOriginal;
+                }
+            }
+
+            btnValidarDni.addEventListener("click", consultarDni);
+            inputDni.addEventListener("keydown", event => {
+                if (event.key === "Enter" && !event.isComposing) {
+                    event.preventDefault();
+                    if (!btnValidarDni.disabled) consultarDni();
+                }
+            });
+
+            // Fase 4: Validación opcional de RUC con API backend (/api/public/consulta-ruc/{ruc})
+            const inputRuc = element("rucFactura");
+            const btnValidarRuc = element("btnValidarRuc");
+            const rucStatus = element("rucLookupStatus");
+
+            inputRuc.addEventListener("input", () => {
+                rucStatus.classList.add("d-none");
+                if (pasoActual === 4) cargarRevision();
+            });
+
+            async function consultarRuc() {
+                const ruc = inputRuc.value.trim();
+                if (!/^[0-9]{11}$/.test(ruc)) {
+                    mostrarEstadoLookup(rucStatus, "Ingresa un RUC válido de 11 dígitos.", "warning");
+                    inputRuc.focus();
+                    return;
+                }
+                const labelOriginal = btnValidarRuc.innerHTML;
+                btnValidarRuc.disabled = true;
+                btnValidarRuc.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+                mostrarEstadoLookup(rucStatus, "Consultando SUNAT...", "info");
+
+                try {
+                    const res = await fetch(form.dataset.rucApi + encodeURIComponent(ruc), {
+                        headers: { Accept: "application/json" }
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data && data.encontrado && data.razonSocial) {
+                        element("razonSocialFactura").value = data.razonSocial;
+                        element("razonSocialFactura").setCustomValidity("");
+                        mostrarEstadoLookup(rucStatus, data.mensaje || "Razón social completada desde SUNAT.", "success");
+                        cargarRevision();
+                    } else {
+                        mostrarEstadoLookup(
+                            rucStatus,
+                            (data && data.mensaje) || "No se pudo consultar SUNAT. Ingresa la razón social manualmente.",
+                            "warning"
+                        );
+                        if (!element("razonSocialFactura").value.trim()) element("razonSocialFactura").focus();
+                    }
+                } catch {
+                    mostrarEstadoLookup(
+                        rucStatus,
+                        "Sin conexión con SUNAT. Puedes ingresar la razón social manualmente.",
+                        "warning"
+                    );
+                    if (!element("razonSocialFactura").value.trim()) element("razonSocialFactura").focus();
+                } finally {
+                    btnValidarRuc.disabled = false;
+                    btnValidarRuc.innerHTML = labelOriginal;
+                }
+            }
+
+            btnValidarRuc.addEventListener("click", consultarRuc);
+
+            // Fase 4: Comprobante y Método de pago
             function actualizarComprobante() {
                 const factura = element("tipoComprobante").value === "FACTURA";
                 element("boxRucFactura").style.display = factura ? "" : "none";
@@ -534,6 +933,8 @@
                     input.disabled = !factura;
                     input.required = factura;
                 });
+                btnValidarRuc.disabled = !factura;
+                if (pasoActual === 4) cargarRevision();
             }
             element("tipoComprobante").addEventListener("change", actualizarComprobante);
             element("btnCopySocioData")?.addEventListener("click", () => {
@@ -546,65 +947,32 @@
                 const enLinea = radioOnline.checked;
                 element("cardPaymentBox").classList.toggle("d-none", !enLinea);
                 element("recepcionNoticeBox").classList.toggle("d-none", enLinea);
+                element("optPayOnline").classList.toggle("is-selected", enLinea);
                 element("optPayOnline").classList.toggle("border-primary", enLinea);
                 element("optPayOnline").classList.toggle("border-secondary", !enLinea);
+                element("optPayRecepcion").classList.toggle("is-selected", !enLinea);
                 element("optPayRecepcion").classList.toggle("border-primary", !enLinea);
                 element("optPayRecepcion").classList.toggle("border-secondary", enLinea);
-                element("summaryStartDateText").textContent = enLinea
-                    ? new Intl.DateTimeFormat("es-PE", {dateStyle: "short", timeZone: "UTC"})
-                        .format(new Date(summary.dataset.fecha + "T00:00:00Z"))
-                    : "Al confirmar en recepción";
+                element("btnSubmitLabel").textContent = enLinea
+                    ? "CONFIRMAR Y ACTIVAR MEMBRESÍA"
+                    : "GENERAR PREINSCRIPCIÓN (72H)";
                 actualizarResumen();
             }
             form.querySelectorAll("input[name=metodoPago]").forEach(radio => radio.addEventListener("change", actualizarPago));
-
-            const mensajes = {
-                nombres: "Ingresa tus nombres.",
-                apellidos: "Ingresa tus apellidos.",
-                dni: "Ingresa un DNI de 8 dígitos.",
-                telefono: "Ingresa un teléfono de 9 dígitos.",
-                fechaNacimiento: "Ingresa una fecha de nacimiento válida.",
-                email: "Ingresa un correo electrónico válido.",
-                password: "Usa una contraseña de al menos 6 caracteres y hasta 72 bytes.",
-                confirmPassword: "Confirma la contraseña. Ambos campos deben coincidir.",
-                rucFactura: "Ingresa un RUC de 11 dígitos.",
-                razonSocialFactura: "Ingresa la razón social.",
-                termsCheck: "Acepta las condiciones para completar la inscripción."
-            };
-
-            function validarCampo(campo) {
-                campo.setCustomValidity("");
-                const texto = campo.value.trim();
-                if (["nombres", "apellidos", "razonSocialFactura"].includes(campo.id) && !texto) {
-                    campo.setCustomValidity(mensajes[campo.id]);
-                } else if (campo.id === "password"
-                           && (texto.length < 6 || new TextEncoder().encode(campo.value).length > 72)) {
-                    campo.setCustomValidity(mensajes.password);
-                } else if (campo.id === "confirmPassword" && campo.value !== element("password").value) {
-                    campo.setCustomValidity(mensajes.confirmPassword);
-                } else if (campo.id === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) {
-                    campo.setCustomValidity(mensajes.email);
-                } else if (!campo.validity.valid && mensajes[campo.id]) {
-                    campo.setCustomValidity(mensajes[campo.id]);
+            element("optPayOnline").addEventListener("click", () => {
+                if (!radioOnline.checked) {
+                    radioOnline.checked = true;
+                    actualizarPago();
                 }
-                return campo.validity.valid;
-            }
-
-            function mostrarPaso(paso, enfocar = true) {
-                for (let i = 1; i <= 4; i++) {
-                    element("wizardStep" + i).classList.toggle("d-none", i !== paso);
-                    const indicador = element("stepIndicator" + i);
-                    if (i === paso) indicador.setAttribute("aria-current", "step");
-                    else indicador.removeAttribute("aria-current");
-                    indicador.querySelector(".badge").className = i === paso
-                        ? "badge bg-primary text-dark rounded-circle px-2 py-1 fs-6"
-                        : "badge bg-dark text-muted border border-secondary rounded-circle px-2 py-1 fs-6";
-                    indicador.querySelector("span:last-child").className = i === paso
-                        ? "text-light fw-bold" : "text-muted";
+            });
+            element("optPayRecepcion").addEventListener("click", () => {
+                if (!radioRecepcion.checked) {
+                    radioRecepcion.checked = true;
+                    actualizarPago();
                 }
-                if (enfocar) element("wizardStep" + paso).querySelector("h3").focus();
-            }
+            });
 
+            // Fase 3: Verificación de correo con código 2FA (Persona 1)
             const inputCorreo = element("email");
             const panelCorreo = element("correoRegistro");
             const enviarCorreo = element("correoEnviar");
@@ -612,19 +980,25 @@
             const codigoCorreo = element("correoCodigo");
             const bloqueCodigo = element("correoCodigoPaso");
             const estadoCorreo = element("correoRegistroEstado");
+            const badgeCorreo = element("correoVerifiedBadge");
             let correoVerificado = inputCorreo.dataset.verified === "true" ? inputCorreo.value.trim() : null;
             let correoPendiente = null;
 
             function publicarEstado(texto, error = false) {
                 estadoCorreo.textContent = texto;
-                estadoCorreo.className = error ? "alert alert-danger mb-2"
-                    : correoVerificado ? "alert alert-energy-success mb-2" : "text-muted mb-2";
+                estadoCorreo.className = error
+                    ? "alert alert-danger py-2 px-3 text-xs mt-2 mb-0"
+                    : correoVerificado
+                        ? "alert alert-energy-success py-2 px-3 text-xs mt-2 mb-0"
+                        : "text-muted text-xs mb-0";
             }
 
             function actualizarCorreo() {
                 const correo = inputCorreo.value.trim();
-                enviarCorreo.classList.toggle("d-none", correo === correoVerificado);
-                const mostrarCodigo = correo === correoPendiente && correo !== correoVerificado;
+                const estaVerificado = Boolean(correo && correo === correoVerificado);
+                enviarCorreo.classList.toggle("d-none", estaVerificado);
+                badgeCorreo.classList.toggle("d-none", !estaVerificado);
+                const mostrarCodigo = Boolean(correo && correo === correoPendiente && !estaVerificado);
                 bloqueCodigo.classList.toggle("d-none", !mostrarCodigo);
                 codigoCorreo.disabled = !mostrarCodigo;
             }
@@ -633,9 +1007,165 @@
                 correoVerificado = null;
                 correoPendiente = null;
                 codigoCorreo.value = "";
-                publicarEstado("Confirma el correo para completar el registro.");
+                publicarEstado("Enviaremos un código de 6 dígitos para confirmar tu correo.");
                 actualizarCorreo();
             });
+
+            const summaryBox = element("wizardValidationSummary");
+            const summaryList = element("wizardValidationList");
+
+            function limpiarResumenErrores() {
+                summaryBox.classList.add("d-none");
+                summaryList.innerHTML = "";
+            }
+
+            function mostrarResumenErrores(errores) {
+                summaryList.innerHTML = "";
+                errores.forEach(msg => {
+                    const li = document.createElement("li");
+                    li.textContent = msg;
+                    summaryList.appendChild(li);
+                });
+                summaryBox.classList.toggle("d-none", errores.length === 0);
+            }
+
+            function calcularEdad(fechaIso) {
+                const partes = fechaIso.split("-").map(Number);
+                if (partes.length !== 3 || partes.some(Number.isNaN)) return null;
+                const [anio, mes, dia] = partes;
+                const hoyPartes = (summary.dataset.fecha || new Date().toISOString().slice(0, 10)).split("-").map(Number);
+                const [hAnio, hMes, hDia] = hoyPartes;
+                let edad = hAnio - anio;
+                if (hMes < mes || (hMes === mes && hDia < dia)) edad--;
+                return edad;
+            }
+
+            function validarCampo(campo) {
+                campo.setCustomValidity("");
+                if (campo.disabled) return true;
+                const texto = campo.value.trim();
+
+                switch (campo.id) {
+                    case "dni":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu DNI (obligatorio, 8 dígitos numéricos).");
+                        } else if (!/^[0-9]+$/.test(texto)) {
+                            campo.setCustomValidity("El DNI solo debe contener números (8 dígitos).");
+                        } else if (texto.length < 8) {
+                            const faltan = 8 - texto.length;
+                            campo.setCustomValidity(`El DNI debe tener 8 dígitos (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (texto.length !== 8) {
+                            campo.setCustomValidity("El DNI debe tener exactamente 8 dígitos.");
+                        }
+                        break;
+
+                    case "nombres":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tus nombres completos (obligatorio).");
+                        } else if (texto.length < 2) {
+                            campo.setCustomValidity("Ingresa tus nombres completos (mínimo 2 caracteres).");
+                        } else if (/[0-9]/.test(texto)) {
+                            campo.setCustomValidity("Los nombres no deben contener números.");
+                        }
+                        break;
+
+                    case "apellidos":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tus apellidos completos (obligatorio).");
+                        } else if (texto.length < 2) {
+                            campo.setCustomValidity("Ingresa tus apellidos completos (mínimo 2 caracteres).");
+                        } else if (/[0-9]/.test(texto)) {
+                            campo.setCustomValidity("Los apellidos no deben contener números.");
+                        }
+                        break;
+
+                    case "telefono":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu número de celular (obligatorio: 9 dígitos y comienza con 9).");
+                        } else if (!texto.startsWith("9")) {
+                            campo.setCustomValidity("El número de celular debe comenzar con 9 (ej. 987654321).");
+                        } else if (texto.length < 9) {
+                            const faltan = 9 - texto.length;
+                            campo.setCustomValidity(`El celular debe tener 9 dígitos y comenzar con 9 (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (!/^9[0-9]{8}$/.test(texto)) {
+                            campo.setCustomValidity("Ingresa un celular válido de 9 dígitos que comience con 9 (ej. 987654321).");
+                        }
+                        break;
+
+                    case "fechaNacimiento":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu fecha de nacimiento (obligatorio, debes ser mayor de 18 años).");
+                        } else {
+                            const edad = calcularEdad(texto);
+                            if (edad === null || edad < 0 || edad > 120) {
+                                campo.setCustomValidity("Ingresa una fecha de nacimiento válida.");
+                            } else if (edad < 18) {
+                                campo.setCustomValidity(`Debes ser mayor de edad (mínimo 18 años) para inscribirte (tienes ${edad} años).`);
+                            }
+                        }
+                        break;
+
+                    case "email":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar tu correo electrónico (obligatorio, ej. nombre@correo.com).");
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) {
+                            campo.setCustomValidity("Ingresa un correo electrónico válido (ej. nombre@correo.com).");
+                        }
+                        break;
+
+                    case "password":
+                        if (!campo.value) {
+                            campo.setCustomValidity("Falta crear una contraseña (obligatorio, mínimo 6 caracteres).");
+                        } else if (texto.length < 6) {
+                            const faltan = 6 - texto.length;
+                            campo.setCustomValidity(`La contraseña debe tener al menos 6 caracteres (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (new TextEncoder().encode(campo.value).length > 72) {
+                            campo.setCustomValidity("La contraseña no puede superar los 72 caracteres.");
+                        }
+                        break;
+
+                    case "confirmPassword":
+                        if (!campo.value) {
+                            campo.setCustomValidity("Falta confirmar tu contraseña (obligatorio).");
+                        } else if (campo.value !== element("password").value) {
+                            campo.setCustomValidity("Las contraseñas no coinciden. Escribe exactamente la misma contraseña.");
+                        }
+                        break;
+
+                    case "rucFactura":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar el RUC (obligatorio: 11 dígitos, comienza con 10 o 20).");
+                        } else if (texto.length >= 2 && !/^(10|15|16|17|20)/.test(texto)) {
+                            campo.setCustomValidity("El RUC debe comenzar con 10 o 20 (ej. 20601234567).");
+                        } else if (texto.length < 11) {
+                            const faltan = 11 - texto.length;
+                            campo.setCustomValidity(`El RUC debe tener 11 dígitos y comenzar con 10 o 20 (te falta${faltan === 1 ? "" : "n"} ${faltan}).`);
+                        } else if (!/^(10|15|16|17|20)[0-9]{9}$/.test(texto)) {
+                            campo.setCustomValidity("Ingresa un RUC válido de 11 dígitos que comience con 10 o 20.");
+                        }
+                        break;
+
+                    case "razonSocialFactura":
+                        if (!texto) {
+                            campo.setCustomValidity("Falta ingresar la razón social de la empresa (obligatorio).");
+                        } else if (texto.length < 2) {
+                            campo.setCustomValidity("Ingresa una razón social válida (mínimo 2 caracteres).");
+                        }
+                        break;
+
+                    case "termsCheck":
+                        if (!campo.checked) {
+                            campo.setCustomValidity("Falta aceptar los términos y condiciones (obligatorio para finalizar).");
+                        }
+                        break;
+
+                    default:
+                        if (!campo.validity.valid) {
+                            campo.setCustomValidity("Completa este campo obligatorio.");
+                        }
+                }
+                return campo.validity.valid;
+            }
 
             async function solicitarVerificacion(esConfirmacion) {
                 if (!validarCampo(inputCorreo)) {
@@ -654,12 +1184,14 @@
                     publicarEstado("Recarga la página y vuelve a intentarlo.", true);
                     return;
                 }
-                const body = new URLSearchParams({email: correo});
+                const body = new URLSearchParams({ email: correo });
                 if (esConfirmacion) body.set("codigo", codigoCorreo.value.trim());
                 enviarCorreo.disabled = confirmarCorreo.disabled = true;
                 try {
-                    const res = await fetch(esConfirmacion ? panelCorreo.dataset.confirm : panelCorreo.dataset.send,
-                        {method: "POST", headers: {[header]: csrf, Accept: "application/json"}, body});
+                    const res = await fetch(
+                        esConfirmacion ? panelCorreo.dataset.confirm : panelCorreo.dataset.send,
+                        { method: "POST", headers: { [header]: csrf, Accept: "application/json" }, body }
+                    );
                     const result = await res.json();
                     if (correo !== inputCorreo.value.trim()) return;
                     if (res.ok && result.verified) {
@@ -688,39 +1220,151 @@
             });
             actualizarCorreo();
 
-            function validarPaso(paso) {
-                const campos = [...element("wizardStep" + paso).querySelectorAll("input, select")];
-                const invalido = campos.find(campo => campo.willValidate && !validarCampo(campo));
-                if (!invalido) {
-                    if (paso !== 2 || correoVerificado === inputCorreo.value.trim()) return true;
-                    mostrarPaso(2, false);
-                    publicarEstado("Verifica tu correo antes de completar el registro.", true);
-                    (codigoCorreo.disabled ? enviarCorreo : codigoCorreo).focus();
-                    return false;
+            // Navegación entre las 4 fases
+            function cargarRevision() {
+                const { modo, total } = calcularTarifa();
+                const nombres = element("nombres").value.trim();
+                const apellidos = element("apellidos").value.trim();
+                element("revSocioName").textContent = (nombres + " " + apellidos).trim() || "—";
+                element("revSocioDoc").textContent = "DNI " + (element("dni").value.trim() || "—");
+                element("revSocioEmail").textContent = element("email").value.trim() || "—";
+                element("revSocioTel").textContent = element("telefono").value.trim()
+                    ? "Tel. " + element("telefono").value.trim()
+                    : "Sin teléfono";
+                element("revPlanName").textContent = selectedPlan.name.toUpperCase()
+                    + " · " + modo.corto + " (" + moneda(total) + ")";
+                const metodoTxt = radioOnline.checked ? "Pago simulado" : "Recepción (72h)";
+                const compTxt = element("tipoComprobante").value === "FACTURA"
+                    ? "RUC " + (element("rucFactura").value.trim() || "pendiente")
+                    : "Constancia DNI";
+                element("revPaymentMode").textContent = metodoTxt + " · " + compTxt;
+            }
+
+            function mostrarPaso(paso, enfocar = true) {
+                pasoActual = paso;
+                maxPasoAlcanzado = Math.max(maxPasoAlcanzado, paso);
+                limpiarResumenErrores();
+                for (let i = 1; i <= 4; i++) {
+                    element("wizardStep" + i).classList.toggle("d-none", i !== paso);
+                    const btn = stepButtons[i - 1];
+                    const esActual = i === paso;
+                    const esCompletado = i < paso;
+                    btn.classList.toggle("is-active", esActual);
+                    btn.classList.toggle("is-done", esCompletado);
+                    btn.disabled = i > maxPasoAlcanzado;
+                    const numBadge = btn.querySelector(".register-step-num");
+                    numBadge.innerHTML = esCompletado ? '<i class="fa-solid fa-check" aria-hidden="true"></i>' : String(i);
+                    if (esActual) btn.setAttribute("aria-current", "step");
+                    else btn.removeAttribute("aria-current");
                 }
-                mostrarPaso(paso, false);
-                invalido.reportValidity();
+                if (paso === 4) cargarRevision();
+                if (enfocar) {
+                    const heading = element("wizardStep" + paso).querySelector("h3");
+                    heading?.focus();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+            }
+
+            function recolectarErroresPaso(paso) {
+                if (paso === 1) {
+                    const errores = [];
+                    if (!fieldPlanId.value) errores.push("Falta seleccionar un plan de membresía.");
+                    if (!periodos[fieldPeriodo.value]) errores.push("Falta seleccionar la duración (1, 3 o 12 meses).");
+                    return { invalidos: [], errores, faltaVerificarCorreo: false };
+                }
+                const campos = [...element("wizardStep" + paso).querySelectorAll("input, select")]
+                    .filter(campo => campo.willValidate && campo.id !== "correoCodigo");
+                const invalidos = [];
+                const errores = [];
+                campos.forEach(campo => {
+                    if (!validarCampo(campo)) {
+                        invalidos.push(campo);
+                        errores.push(campo.validationMessage);
+                    }
+                });
+                const faltaVerificarCorreo = paso === 3
+                    && Boolean(inputCorreo.value.trim())
+                    && inputCorreo.validity.valid
+                    && correoVerificado !== inputCorreo.value.trim();
+                if (faltaVerificarCorreo) {
+                    errores.push("Falta verificar tu correo con el código de 6 dígitos.");
+                }
+                return { invalidos, errores, faltaVerificarCorreo };
+            }
+
+            function validarPaso(paso) {
+                const { invalidos, errores, faltaVerificarCorreo } = recolectarErroresPaso(paso);
+                if (errores.length === 0) {
+                    limpiarResumenErrores();
+                    return true;
+                }
+                if (pasoActual !== paso) mostrarPaso(paso, false);
+                mostrarResumenErrores(errores);
+                invalidos.forEach(campo => campo.checkValidity());
+                if (faltaVerificarCorreo) {
+                    publicarEstado("Falta verificar tu correo con el código de 6 dígitos antes de continuar.", true);
+                }
+                if (invalidos.length > 0) {
+                    invalidos[0].focus();
+                } else if (faltaVerificarCorreo) {
+                    (codigoCorreo.disabled ? enviarCorreo : codigoCorreo).focus();
+                } else {
+                    summaryBox.focus();
+                }
+                summaryBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 return false;
             }
 
-            function cargarRevision() {
-                element("revSocioName").textContent = element("nombres").value + " " + element("apellidos").value;
-                element("revSocioDoc").textContent = "DNI " + element("dni").value;
-                element("revSocioEmail").textContent = element("email").value;
-                element("revSocioTel").textContent = element("telefono").value ? "Tel. " + element("telefono").value : "Sin teléfono";
-                element("revPlanName").textContent = element("summaryPlanName").textContent + " · " + element("summaryPeriodBadge").textContent;
-                element("revPaymentMode").textContent = radioOnline.checked ? "Pago simulado" : "Pago en recepción (reserva por 72 horas)";
+            stepButtons.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const destino = Number(btn.dataset.step);
+                    if (destino < pasoActual) {
+                        mostrarPaso(destino);
+                    } else if (destino > pasoActual && destino <= maxPasoAlcanzado) {
+                        for (let p = pasoActual; p < destino; p++) {
+                            if (!validarPaso(p)) return;
+                        }
+                        mostrarPaso(destino);
+                    }
+                });
+            });
+
+            function actualizarValidacionEnVivo(campo) {
+                if (campo.id === "correoCodigo") return;
+                const valido = validarCampo(campo);
+                if (!valido && campo.hasAttribute("data-inline-invalid")) {
+                    campo.checkValidity();
+                }
+                if (campo.id === "password" && element("confirmPassword").value) {
+                    const confirmCampo = element("confirmPassword");
+                    const confirmValido = validarCampo(confirmCampo);
+                    if (!confirmValido && confirmCampo.hasAttribute("data-inline-invalid")) {
+                        confirmCampo.checkValidity();
+                    }
+                }
+                if (!summaryBox.classList.contains("d-none")) {
+                    const { errores } = recolectarErroresPaso(pasoActual);
+                    mostrarResumenErrores(errores);
+                }
             }
 
-            form.querySelectorAll("input, select").forEach(campo => campo.addEventListener("input", () => campo.setCustomValidity("")));
+            form.querySelectorAll("input, select").forEach(campo => {
+                campo.addEventListener("input", () => actualizarValidacionEnVivo(campo));
+                campo.addEventListener("change", () => actualizarValidacionEnVivo(campo));
+                campo.addEventListener("blur", () => {
+                    if (campo.id === "correoCodigo" || !campo.willValidate) return;
+                    if (!validarCampo(campo)) campo.checkValidity();
+                });
+            });
+
             for (let paso = 1; paso <= 3; paso++) {
                 element("btnNextToStep" + (paso + 1)).addEventListener("click", () => {
                     if (!validarPaso(paso)) return;
-                    if (paso === 3) cargarRevision();
                     mostrarPaso(paso + 1);
                 });
                 element("btnBackToStep" + paso).addEventListener("click", () => mostrarPaso(paso));
             }
+
             form.addEventListener("submit", evento => {
                 for (let paso = 1; paso <= 4; paso++) {
                     if (validarPaso(paso)) continue;
@@ -732,8 +1376,7 @@
 
             actualizarComprobante();
             actualizarPago();
-            const pasoError = Number(form.dataset.pasoError) || 1;
-            if (pasoError === 4) cargarRevision();
+            const pasoError = Math.min(4, Math.max(1, Number(form.dataset.pasoError) || 1));
             mostrarPaso(pasoError, false);
             element("mensajeErrorRegistro")?.focus();
         });
@@ -741,4 +1384,3 @@
     </section>
 </body>
 </html>
-

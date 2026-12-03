@@ -39,16 +39,26 @@ async function saveProductReservation(button, qty) {
         const currentStock = parseInt(detailStockEl.textContent, 10) || 0;
         const stock = Math.max(0, currentStock - cantidad);
         detailStockEl.textContent = String(stock);
+        const addDetailBtn = document.getElementById("btnAddToCartDetail");
+        if (addDetailBtn) {
+            addDetailBtn.dataset.stock = String(stock);
+        }
         const qtyInput = document.getElementById("detailQtyInput");
         if (qtyInput) {
-            qtyInput.max = String(stock);
-            qtyInput.value = String(Math.min(Number(qtyInput.value), stock));
+            const cappedMax = Math.min(stock, 99);
+            qtyInput.max = String(cappedMax);
+            qtyInput.value = String(stock > 0 ? Math.max(1, Math.min(Number(qtyInput.value) || 1, cappedMax)) : 0);
             qtyInput.dispatchEvent(new Event("change"));
         }
         if (stock === 0) {
             button.disabled = true;
-            document.getElementById("btnAddToCartDetail")?.classList.add("d-none");
+            addDetailBtn?.classList.add("d-none");
+            const minusBtn = document.getElementById("btnQtyMinus");
+            const plusBtn = document.getElementById("btnQtyPlus");
+            if (minusBtn) minusBtn.disabled = true;
+            if (plusBtn) plusBtn.disabled = true;
         }
+        window.dispatchEvent(new CustomEvent("gym:stock-updated", { detail: { productId, stock } }));
     }
 
     const cardBtn = document.querySelector(`.btn-quick-reserve[data-id="${productId}"]`);
@@ -59,6 +69,10 @@ async function saveProductReservation(button, qty) {
             const currentStock = parseInt(badge.getAttribute("data-stock") || "0", 10);
             const nextStock = Math.max(0, currentStock - cantidad);
             badge.setAttribute("data-stock", String(nextStock));
+            const add = card.querySelector(".btn-quick-add-cart");
+            if (add) {
+                add.dataset.stock = String(nextStock);
+            }
             if (nextStock > 5) {
                 badge.className = "badge text-success border border-success bg-transparent tracking-wide text-2xs product-stock-badge";
                 badge.textContent = `DISPONIBLE · ${nextStock} UDS`;
@@ -69,9 +83,9 @@ async function saveProductReservation(button, qty) {
                 badge.className = "badge text-danger border border-danger bg-transparent tracking-wide text-2xs product-stock-badge";
                 badge.textContent = "AGOTADO";
                 cardBtn.disabled = true;
-                const add = card.querySelector(".btn-quick-add-cart");
                 if (add) add.disabled = true;
             }
+            window.dispatchEvent(new CustomEvent("gym:stock-updated", { detail: { productId, stock: nextStock } }));
         }
     }
 
@@ -252,10 +266,26 @@ export function initProductDetail() {
     const btnConfirmReserve = document.getElementById("btnConfirmProductReserve");
 
     if (qtyInput && unitPriceEl && totalPriceEl) {
+        const getMaxQty = () => Math.max(0, Math.min(parseInt(qtyInput.max, 10) || 0, 99));
+        const syncQtyButtons = () => {
+            const v = parseInt(qtyInput.value, 10) || 0;
+            const max = getMaxQty();
+            if (btnQtyMinus) btnQtyMinus.disabled = v <= 1;
+            if (btnQtyPlus) btnQtyPlus.disabled = max <= 0 || v >= max;
+        };
         const updateSubtotal = () => {
             const unit = Number(unitPriceEl.dataset.unitPrice);
-            const qty = Number(qtyInput.value);
+            const max = getMaxQty();
+            let qty = parseInt(qtyInput.value, 10) || 0;
+            if (max > 0) {
+                qty = Math.max(1, Math.min(qty, max));
+                qtyInput.value = String(qty);
+            } else {
+                qty = 0;
+                qtyInput.value = "0";
+            }
             totalPriceEl.textContent = `S/ ${(unit * qty).toFixed(2)}`;
+            syncQtyButtons();
         };
         qtyInput.addEventListener("change", updateSubtotal);
         if (btnQtyMinus) {
@@ -270,12 +300,13 @@ export function initProductDetail() {
         if (btnQtyPlus) {
             btnQtyPlus.addEventListener("click", () => {
                 const v = parseInt(qtyInput.value, 10) || 1;
-                if (v < Number(qtyInput.max)) {
+                if (v < getMaxQty()) {
                     qtyInput.value = String(v + 1);
                     updateSubtotal();
                 }
             });
         }
+        syncQtyButtons();
         if (btnConfirmReserve) {
             btnConfirmReserve.addEventListener("click", () => saveProductReservation(btnConfirmReserve, Number(qtyInput.value)));
         }

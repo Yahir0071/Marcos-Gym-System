@@ -24,7 +24,7 @@
         <div class="d-flex align-items-center gap-2 ps-2 border-start border-secondary">
             <div class="rounded-circle bg-primary text-dark fw-bold d-flex align-items-center justify-content-center"
                  style="width: 34px; height: 34px; font-size: 0.8rem;" aria-hidden="true"
-                 th:text="${socio != null ? #strings.substring(socio.nombre, 0, 1) + #strings.substring(socio.apellido, 0, 1) : 'EG'}">
+                 th:text="${socio != null and !#strings.isEmpty(socio.nombre) and !#strings.isEmpty(socio.apellido) ? #strings.toUpperCase(#strings.substring(socio.nombre, 0, 1) + #strings.substring(socio.apellido, 0, 1)) : 'EG'}">
                 EG
             </div>
             <div class="d-none d-sm-block text-start">

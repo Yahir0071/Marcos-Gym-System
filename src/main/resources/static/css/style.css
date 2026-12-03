@@ -399,22 +399,85 @@ video {
 .grid-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.5rem; }
 .grid-products {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+    gap: 1.5rem;
     width: 100%;
 }
 .grid-products .product-item-card {
     width: 100%;
     height: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
 }
-@media (max-width: 1400px) {
-    .grid-products { grid-template-columns: repeat(3, 1fr); }
+.product-card-media {
+    padding: 0.9rem 0.9rem 0.25rem;
+    position: relative;
 }
-@media (max-width: 992px) {
-    .grid-products { grid-template-columns: repeat(2, 1fr); }
+.product-img-stage {
+    height: 210px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f4f8 78%, #e4e9f0 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0.75rem;
+    position: relative;
 }
-@media (max-width: 576px) {
-    .grid-products { grid-template-columns: 1fr; }
+.product-img-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    transition: transform 0.35s ease;
+}
+.product-item-card:hover .product-img-stage img {
+    transform: scale(1.06);
+}
+.product-featured-badge {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.product-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.2;
+}
+.product-card-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.5em;
+    line-height: 1.4;
+}
+.product-cart-thumb {
+    background: #f4f6f9;
+    overflow: hidden;
+}
+.product-detail-stage {
+    background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f4f8 78%, #e4e9f0 100%);
+    border-radius: 10px;
+    overflow: hidden;
+    padding: 1.25rem;
+    height: 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.product-detail-stage img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 6px;
 }
 .grid-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1.25rem; }
 .grid-2-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1.5rem; }
@@ -1641,6 +1704,296 @@ video {
     clip-path: inset(50%);
 }
 
+/* ================== REGISTRO POR FASES (ESTILO SMART FIT) ================== */
+.register-shell {
+    padding-top: calc(var(--navbar-height) + 1.5rem);
+    padding-bottom: 3.5rem;
+    background: radial-gradient(circle at 12% 8%, rgba(232, 255, 0, 0.06), transparent 42%), var(--bg-dark);
+}
+
+.register-stepper {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.65rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+
+.register-step-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    text-align: left;
+    cursor: default;
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.register-step-btn.is-active {
+    background: var(--primary-soft);
+    border-color: rgba(232, 255, 0, 0.4);
+    color: var(--text-main);
+}
+
+.register-step-btn.is-done {
+    cursor: pointer;
+    color: var(--text-main);
+}
+
+.register-step-btn.is-done:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--border-color);
+}
+
+.register-step-num {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+}
+
+.register-step-btn.is-active .register-step-num {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #080a0e;
+}
+
+.register-step-btn.is-done .register-step-num {
+    background: rgba(0, 230, 118, 0.16);
+    border-color: rgba(0, 230, 118, 0.45);
+    color: var(--accent-success);
+}
+
+.register-step-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.register-step-kicker {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.register-step-label {
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.register-phase-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+
+.register-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+    gap: 0.85rem;
+}
+
+.plan-select-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem;
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    border: 1.5px solid var(--border-color);
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+
+.plan-select-card:hover {
+    border-color: rgba(232, 255, 0, 0.45);
+    transform: translateY(-2px);
+}
+
+.plan-select-card.is-selected {
+    border-color: var(--primary);
+    background: linear-gradient(160deg, rgba(232, 255, 0, 0.09) 0%, var(--bg-elevated) 65%);
+    box-shadow: 0 0 0 1px rgba(232, 255, 0, 0.25), 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.plan-select-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: transparent;
+    flex-shrink: 0;
+}
+
+.plan-select-card.is-selected .plan-select-check {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #080a0e;
+}
+
+.register-duration-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.7rem;
+}
+
+.duration-option-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    border: 1.5px solid var(--border-color);
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.duration-option-card:hover {
+    border-color: rgba(232, 255, 0, 0.45);
+}
+
+.duration-option-card.is-selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.register-summary-sticky {
+    position: sticky;
+    top: calc(var(--navbar-height) + 1rem);
+}
+
+.register-summary-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--primary);
+    border-radius: 10px;
+}
+
+.register-summary-toggle {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+}
+
+.register-summary-toggle .summary-chevron {
+    transition: transform var(--transition-fast);
+}
+
+.register-summary-toggle[aria-expanded="true"] .summary-chevron {
+    transform: rotate(180deg);
+}
+
+.payment-option-card {
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.payment-option-card.is-selected {
+    border-color: var(--primary) !important;
+    background: linear-gradient(155deg, rgba(232, 255, 0, 0.08) 0%, var(--bg-elevated) 70%) !important;
+}
+
+.lookup-status-box {
+    font-size: 0.76rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+}
+
+.lookup-status-box.is-success {
+    background: rgba(0, 230, 118, 0.12);
+    border-color: rgba(0, 230, 118, 0.35);
+    color: var(--accent-success);
+}
+
+.lookup-status-box.is-warning {
+    background: rgba(255, 179, 0, 0.12);
+    border-color: rgba(255, 179, 0, 0.35);
+    color: var(--accent-warning);
+}
+
+.lookup-status-box.is-info {
+    background: rgba(0, 229, 255, 0.1);
+    border-color: rgba(0, 229, 255, 0.3);
+    color: var(--accent-info);
+}
+
+@media (max-width: 991.98px) {
+    .register-summary-sticky {
+        position: static;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .register-shell {
+        padding-top: calc(var(--navbar-height) + 0.9rem);
+        padding-bottom: 2.5rem;
+    }
+    .register-stepper {
+        gap: 0.25rem;
+        padding: 0.45rem;
+    }
+    .register-step-btn {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 0.25rem;
+        padding: 0.45rem 0.2rem;
+    }
+    .register-step-kicker {
+        display: none;
+    }
+    .register-step-label {
+        font-size: 0.7rem;
+    }
+    .register-duration-grid {
+        grid-template-columns: 1fr;
+    }
+    .register-phase-footer {
+        flex-direction: column-reverse;
+        align-items: stretch !important;
+        gap: 0.65rem;
+    }
+    .register-phase-footer .btn {
+        width: 100%;
+    }
+}
+
 /* ================== BOOTSTRAP POPOVER & CAROUSEL THEME ================== */
 .popover {
     --bs-popover-bg: var(--bg-elevated);
@@ -1659,4 +2012,14 @@ video {
 
 #gymHighlightsCarousel .carousel-caption {
     bottom: 2.5rem;
+}
+
+/* ================== ACCESIBILIDAD: REDUCED MOTION ================== */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

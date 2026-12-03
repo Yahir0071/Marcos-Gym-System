@@ -18,8 +18,8 @@ RUN chown appuser:appgroup /app/app.jar
 
 USER appuser
 
-# Puerto configurable por variable de entorno PORT (por defecto 8080)
-ENV PORT=8080
-EXPOSE 8080
+# Puerto configurable por variable de entorno PORT (por defecto 6767)
+ENV PORT=6767
+EXPOSE 6767
 
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]

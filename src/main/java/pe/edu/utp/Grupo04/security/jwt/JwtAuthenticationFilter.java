@@ -11,6 +11,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import pe.edu.utp.Grupo04.security.ApiSecurityError;
 import pe.edu.utp.Grupo04.security.SecurityTokenRevocationManager;
 import pe.edu.utp.Grupo04.service.impl.CustomUserDetailsService;
 
@@ -43,7 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // Si la petición va dirigida a una API REST protegida por JWT (ej. /api/auth/me o /api/protegida/**)
         // debe aislarse de la sesión web: si no viene con Bearer, no se debe heredar la sesión de cookies.
-        String path = request.getRequestURI();
+        String path = ApiSecurityError.ruta(request);
         boolean esEndpointJwtExclusivo = path.startsWith("/api/auth/me") || path.startsWith("/api/jwt/");
 
         if (esEndpointJwtExclusivo && (authHeader == null || !authHeader.startsWith("Bearer "))) {
@@ -66,44 +67,56 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String rol = jwtService.extraerRol(jwt);
                 Long tokenVersion = jwtService.extraerTokenVersion(jwt);
 
+                // Exigir claims obligatorios (username, rol y tokenVersion) para evitar bypass de revocación
+                if (username == null || username.isBlank() || rol == null || rol.isBlank() || tokenVersion == null) {
+                    logger.warn("Token JWT rechazado por ausencia de claims obligatorios.");
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 // Feedback #4: Revocar acceso si la versión del token no coincide con el estado actual del usuario
-                if (tokenVersion != null && !revocationManager.esTokenValidoParaVersion(username, tokenVersion)) {
+                if (!revocationManager.esTokenValidoParaVersion(username, tokenVersion)) {
                     logger.warn("Token JWT revocado por cambio de rol o desactivación para el usuario: " + username);
                     SecurityContextHolder.clearContext();
                     filterChain.doFilter(request, response);
                     return;
                 }
 
-                if (username != null) {
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-                    // Verificar además que el rol en BD coincida con el rol del token (evitar rol desactualizado)
-                    String rolActualBd = userDetails.getAuthorities().stream()
-                            .findFirst()
-                            .map(a -> a.getAuthority().replace("ROLE_", ""))
-                            .orElse("");
-
-                    if (rol != null && !rol.equalsIgnoreCase(rolActualBd)) {
-                        logger.warn("El rol del token (" + rol + ") no coincide con el rol actual en BD (" + rolActualBd + "). Token rechazado.");
-                        SecurityContextHolder.clearContext();
-                        filterChain.doFilter(request, response);
-                        return;
-                    }
-
-                    List<SimpleGrantedAuthority> authorities = Collections.singletonList(
-                            new SimpleGrantedAuthority("ROLE_" + rolActualBd)
-                    );
-
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            authorities
-                    );
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    // Establecer autenticación por JWT para este request
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                    request.setAttribute(JWT_VERIFICADO, true);
+                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                if (!userDetails.isEnabled() || !userDetails.isAccountNonLocked()) {
+                    logger.warn("Token JWT rechazado: cuenta deshabilitada o bloqueada para el usuario: " + username);
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
                 }
+
+                // Verificar además que el rol en BD coincida con el rol del token (evitar rol desactualizado)
+                String rolActualBd = userDetails.getAuthorities().stream()
+                        .findFirst()
+                        .map(a -> a.getAuthority().replace("ROLE_", ""))
+                        .orElse("");
+
+                if (!rol.equalsIgnoreCase(rolActualBd)) {
+                    logger.warn("El rol del token (" + rol + ") no coincide con el rol actual en BD (" + rolActualBd + "). Token rechazado.");
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
+                List<SimpleGrantedAuthority> authorities = Collections.singletonList(
+                        new SimpleGrantedAuthority("ROLE_" + rolActualBd)
+                );
+
+                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                        userDetails,
+                        null,
+                        authorities
+                );
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                // Establecer autenticación por JWT para este request
+                SecurityContextHolder.getContext().setAuthentication(authToken);
+                request.setAttribute(JWT_VERIFICADO, true);
             } else {
                 SecurityContextHolder.clearContext();
             }

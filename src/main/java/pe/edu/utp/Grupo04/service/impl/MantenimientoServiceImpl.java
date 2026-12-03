@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.Grupo04.model.Equipo;
 import pe.edu.utp.Grupo04.model.Mantenimiento;
 import pe.edu.utp.Grupo04.model.enums.EstadoEquipo;
+import pe.edu.utp.Grupo04.model.enums.EstadoMantenimiento;
 import pe.edu.utp.Grupo04.repository.EquipoRepository;
 import pe.edu.utp.Grupo04.repository.MantenimientoRepository;
 import pe.edu.utp.Grupo04.service.MantenimientoService;
@@ -19,7 +20,9 @@ public class MantenimientoServiceImpl implements MantenimientoService {
     private final MantenimientoRepository mantenimientoRepository;
     private final EquipoRepository equipoRepository;
 
-    public MantenimientoServiceImpl(MantenimientoRepository mantenimientoRepository, EquipoRepository equipoRepository) {
+    public MantenimientoServiceImpl(
+            MantenimientoRepository mantenimientoRepository,
+            EquipoRepository equipoRepository) {
         this.mantenimientoRepository = mantenimientoRepository;
         this.equipoRepository = equipoRepository;
     }
@@ -38,21 +41,101 @@ public class MantenimientoServiceImpl implements MantenimientoService {
 
     @Override
     public Mantenimiento registrarMantenimiento(Long equipoId, Mantenimiento mantenimiento) {
-        Equipo equipo = equipoRepository.findById(equipoId)
-                .orElseThrow(() -> new IllegalArgumentException("Equipo no encontrado con ID: " + equipoId));
+
+        Equipo equipo = buscarEquipo(equipoId);
 
         if (mantenimiento.getFechaMantenimiento() == null) {
             mantenimiento.setFechaMantenimiento(LocalDate.now());
         }
 
+        if (mantenimiento.getEstado() == null) {
+            mantenimiento.setEstado(EstadoMantenimiento.PROGRAMADO);
+        }
+
+        mantenimiento.setFechaCierre(null);
         mantenimiento.setEquipo(equipo);
 
-        // Si es correctivo, marcar equipo en mantenimiento
         if ("Correctivo".equalsIgnoreCase(mantenimiento.getTipo())) {
             equipo.setEstado(EstadoEquipo.EN_MANTENIMIENTO);
             equipoRepository.save(equipo);
         }
 
         return mantenimientoRepository.save(mantenimiento);
+    }
+
+    @Override
+    public Mantenimiento actualizarMantenimiento(
+            Long id, Long equipoId, Mantenimiento datos) {
+
+        Mantenimiento existente = buscarMantenimiento(id);
+        Equipo equipo = buscarEquipo(equipoId);
+
+        existente.setEquipo(equipo);
+        existente.setFechaMantenimiento(datos.getFechaMantenimiento());
+        existente.setTipo(datos.getTipo());
+        existente.setDescripcion(datos.getDescripcion());
+        existente.setObservaciones(datos.getObservaciones());
+
+        // Mantener el estado y fecha de cierre existentes.
+        if (existente.getEstado() == null) {
+            existente.setEstado(EstadoMantenimiento.PROGRAMADO);
+        }
+
+        if ("Correctivo".equalsIgnoreCase(existente.getTipo())
+                && existente.getEstado() != EstadoMantenimiento.COMPLETADO) {
+            equipo.setEstado(EstadoEquipo.EN_MANTENIMIENTO);
+            equipoRepository.save(equipo);
+        }
+
+        return mantenimientoRepository.save(existente);
+    }
+
+    @Override
+    public void eliminarMantenimiento(Long id) {
+
+        Mantenimiento mantenimiento = buscarMantenimiento(id);
+
+        if (mantenimiento.getEquipo() != null
+                && "Correctivo".equalsIgnoreCase(mantenimiento.getTipo())
+                && mantenimiento.getEstado() != EstadoMantenimiento.COMPLETADO) {
+
+            Equipo equipo = mantenimiento.getEquipo();
+            equipo.setEstado(EstadoEquipo.OPERATIVO);
+            equipoRepository.save(equipo);
+        }
+
+        mantenimientoRepository.delete(mantenimiento);
+    }
+
+    @Override
+    public Mantenimiento finalizarMantenimiento(Long id) {
+
+        Mantenimiento mantenimiento = buscarMantenimiento(id);
+
+        if (mantenimiento.getEstado() == EstadoMantenimiento.COMPLETADO) {
+            throw new IllegalStateException("Este mantenimiento ya fue finalizado.");
+        }
+
+        mantenimiento.setEstado(EstadoMantenimiento.COMPLETADO);
+        mantenimiento.setFechaCierre(LocalDate.now());
+
+        Equipo equipo = mantenimiento.getEquipo();
+        equipo.setEstado(EstadoEquipo.OPERATIVO);
+
+        equipoRepository.save(equipo);
+
+        return mantenimientoRepository.save(mantenimiento);
+    }
+
+    private Equipo buscarEquipo(Long equipoId) {
+        return equipoRepository.findById(equipoId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Equipo no encontrado con ID: " + equipoId));
+    }
+
+    private Mantenimiento buscarMantenimiento(Long id) {
+        return mantenimientoRepository.findById(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Mantenimiento no encontrado con ID: " + id));
     }
 }
