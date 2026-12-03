@@ -52,12 +52,12 @@
                         <!-- Barra superior siempre visible (en móvil funciona como botón desplegable) -->
                         <div class="d-flex justify-content-between align-items-center gap-2">
                             <div class="min-w-0">
-                                <div class="d-flex align-items-center gap-2 mb-1">
+                                <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
                                     <span class="text-2xs font-anton tracking-wide text-primary">TU RESUMEN</span>
-                                    <span class="badge bg-primary text-dark font-anton text-2xs px-2 py-0">MATRÍCULA S/ 0</span>
+                                    <span class="badge bg-primary text-dark font-anton text-2xs px-2 py-1 lh-sm">MATRÍCULA S/ 0</span>
                                 </div>
                                 <div class="d-flex align-items-baseline flex-wrap gap-2">
-                                    <h2 class="font-anton text-light fs-5 m-0 text-truncate" id="summaryPlanName"
+                                    <h2 class="font-anton text-light fs-5 m-0" id="summaryPlanName"
                                         th:text="${selectedPlan.nombre.toUpperCase()}">PLAN PLUS</h2>
                                     <span class="text-muted text-2xs fw-semibold" id="summaryPeriodBadge"
                                           th:text="${periodo == 'TRIMESTRAL' ? '3 meses (-10%)' : (periodo == 'ANUAL' ? '12 meses (-20%)' : '1 mes')}">1 mes</span>
@@ -286,7 +286,7 @@
                                     <input type="text" class="form-control text-uppercase" id="inputPromoCode"
                                            th:value="${cupon}" maxlength="24"
                                            aria-describedby="couponSuccessMsg couponErrorMsg"
-                                           placeholder="Ej. ENERGY2X1, APERTURA10">
+                                           placeholder="Ej. ENERGY2X1">
                                     <button class="btn btn-outline px-3 font-anton text-xs" type="button" id="btnApplyCoupon">APLICAR</button>
                                     <button class="btn btn-outline px-2 text-xs d-none" type="button" id="btnClearCoupon" title="Quitar cupón" aria-label="Quitar cupón">
                                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>

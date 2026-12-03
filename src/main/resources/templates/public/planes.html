@@ -42,7 +42,7 @@
                 <div th:each="plan : ${planes}"
                      th:class="${plan.nombre != null and plan.nombre.toUpperCase().contains('PLUS')} ? 'card card-active p-4 p-lg-5 d-flex flex-column position-relative' : 'card p-4 p-lg-5 d-flex flex-column'"
                      th:style="${plan.nombre != null and plan.nombre.toUpperCase().contains('PLUS')} ? 'border-top: 4px solid var(--primary);' : ''">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                         <h3 class="font-anton m-0" 
                             th:classappend="${plan.nombre != null and plan.nombre.toUpperCase().contains('PLUS')} ? 'text-primary' : ''"
                             th:text="${plan.nombre != null ? plan.nombre.toUpperCase() : 'PLAN'}">PLUS</h3>
@@ -52,12 +52,12 @@
                     </div>
                     <p class="text-muted text-sm mb-4" th:text="${plan.descripcion}">Ideal para empezar tu rutina de fuerza y cardio</p>
                     <div class="mb-4">
-                        <div class="d-flex align-items-baseline gap-2">
-                            <h2 class="font-anton m-0 text-3xl plan-price"
+                        <div class="d-flex align-items-baseline flex-wrap gap-2">
+                            <h2 class="font-anton m-0 text-3xl plan-price text-nowrap"
                                 th:classappend="${plan.nombre != null and plan.nombre.toUpperCase().contains('PLUS')} ? 'text-primary' : 'text-light'"
                                 th:attr="data-base-price=${plan.precio}"
                                 th:text="'S/ ' + ${#numbers.formatDecimal(plan.precio, 1, 'COMMA', 2, 'POINT')}">S/ 119.00</h2>
-                            <span class="text-muted text-xs font-anton plan-period-label">AL MES</span>
+                            <span class="text-muted text-xs font-anton plan-period-label text-nowrap">AL MES</span>
                         </div>
                         <div class="text-xs text-success mt-1 plan-monthly-equiv d-none"></div>
                     </div>

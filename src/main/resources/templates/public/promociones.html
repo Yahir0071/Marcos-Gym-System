@@ -1,95 +1,299 @@
 <!DOCTYPE html>
 <html th:replace="~{fragments/base :: layout(~{::title}, ~{::section})}">
-<head><title>Promociones - Energy Gym</title></head>
+<head><title>Promociones y Cupones - Energy Gym</title></head>
 <body>
     <section>
         <div th:replace="~{fragments/navbar :: navbar}"></div>
-        <div class="container-fluid px-4 px-lg-5 page-container">
-            <div class="section-subtitle has-line mb-3">APROVECHA AHORA</div>
-            <h1 class="display-3 font-anton leading-none mb-1 text-light">PROMOCIONES<br><span class="text-primary">EXCLUSIVAS</span></h1>
-            <p class="font-anton text-muted mb-5 tracking-wide text-lg">MÁS ENERGÍA, MÁS RESULTADOS.</p>
+        <div class="container-fluid px-4 px-lg-5 page-container" style="max-width: 1360px; margin-left: auto; margin-right: auto;">
+            <div class="pt-2 mb-4">
+                <div class="section-subtitle has-line mb-3">APROVECHA AHORA</div>
+                <h1 class="display-3 font-anton leading-none mb-2 text-light">PROMOCIONES <span class="text-primary">&amp; CUPONES</span></h1>
+                <p class="font-anton text-muted m-0 tracking-wide text-lg">COPIA TU CÓDIGO EN UN CLIC O APLÍCALO DIRECTO EN TU INSCRIPCIÓN</p>
+            </div>
 
-            <!-- Featured Promo Banner with Live Countdown -->
-            <div class="card promo-banner p-4 p-lg-5 mb-5 d-flex justify-content-between align-items-center flex-row flex-wrap gap-4">
-                <div>
-                    <div class="badge bg-primary text-dark font-anton mb-3 px-3 py-2 text-xs">🔥 PROMOCIÓN DESTACADA DEL MES</div>
-                    <h2 class="font-anton text-light text-3xl leading-none mb-2">2 MESES <span class="text-primary">X EL PRECIO DE 1</span></h2>
-                    <p class="text-light mt-2 mb-3 text-sm" style="max-width: 520px;">
-                        Inscríbete en el <strong>Plan Plus</strong> o <strong>Plan Premium</strong> y entrena 60 días pagando solo 1 mes, o compártelo con un compañero de entrenamiento.
-                    </p>
-                    <div class="d-flex align-items-center gap-3 flex-wrap">
-                        <span class="badge bg-dark border border-secondary text-primary px-3 py-2 font-anton tracking-wide">CÓDIGO: ENERGY2X1</span>
-                        <span class="text-muted text-xs"><i class="fa-regular fa-clock text-primary me-1"></i> Termina en: <strong class="text-light" id="promoCountdown">04d : 11h : 42m : 19s</strong></span>
+            <!-- Hero Destacado con Cuenta Regresiva en Bloques -->
+            <div class="promo-hero-card p-4 p-lg-5 mb-5">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-7">
+                        <div class="d-inline-flex align-items-center gap-2 badge bg-primary text-dark font-anton px-3 py-2 text-xs mb-3">
+                            <i class="fa-solid fa-fire" aria-hidden="true"></i> CAMPAÑA DESTACADA DEL MES
+                        </div>
+                        <h2 class="font-anton text-light display-5 leading-none mb-2">
+                            S/ 30 DE DESCUENTO + <span class="text-primary">MATRÍCULA S/ 0</span>
+                        </h2>
+                        <p class="text-muted text-sm mb-4" style="max-width: 560px;">
+                            Usa el cupón <strong class="text-light">ENERGY2X1</strong> al inscribirte en línea en cualquiera de nuestros planes mensuales, trimestrales o anuales y obtén descuento inmediato en tu primera cuota.
+                        </p>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="coupon-code-pill">
+                                <span class="text-2xs text-muted fw-bold">CUPÓN</span>
+                                <code class="font-anton text-primary fs-5 tracking-wider">ENERGY2X1</code>
+                                <button type="button" class="btn btn-sm btn-outline py-1 px-2 text-2xs btn-copy-coupon"
+                                        data-code="ENERGY2X1" aria-label="Copiar código ENERGY2X1">
+                                    <i class="fa-regular fa-copy" aria-hidden="true"></i> COPIAR
+                                </button>
+                            </div>
+                            <a th:href="@{/registrarse(cupon='ENERGY2X1')}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                                USAR EN INSCRIPCIÓN <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
                     </div>
-                </div>
-                <div class="d-flex flex-column gap-2">
-                    <button type="button" class="btn btn-primary d-flex align-items-center gap-2 btn-promo-detail"
-                            data-promo-title="2 MESES X EL PRECIO DE 1"
-                            data-promo-code="ENERGY2X1"
-                            data-promo-desc="Válido para nuevos socios o renovaciones en Plan Plus (S/ 119) y Plan Premium (S/ 159). Presenta el código ENERGY2X1 en recepción para activar el segundo mes sin costo.">
-                        CANJEAR CUPÓN AHORA <i class="fa-solid fa-ticket"></i>
-                    </button>
+
+                    <div class="col-lg-5">
+                        <div class="promo-countdown-wrap p-3 p-md-4 rounded border border-secondary">
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <span class="text-2xs font-anton tracking-wider text-primary">
+                                    <i class="fa-regular fa-clock me-1" aria-hidden="true"></i> CIERRE DE CAMPAÑA
+                                </span>
+                                <span class="badge bg-dark border border-secondary text-light text-2xs">VIGENTE ESTE MES</span>
+                            </div>
+                            <div class="promo-countdown-grid" id="promoCountdown" aria-live="off">
+                                <div class="promo-countdown-box">
+                                    <strong id="promoCdDays">00</strong>
+                                    <span>DÍAS</span>
+                                </div>
+                                <div class="promo-countdown-box">
+                                    <strong id="promoCdHours">00</strong>
+                                    <span>HRS</span>
+                                </div>
+                                <div class="promo-countdown-box">
+                                    <strong id="promoCdMins">00</strong>
+                                    <span>MIN</span>
+                                </div>
+                                <div class="promo-countdown-box">
+                                    <strong id="promoCdSecs">00</strong>
+                                    <span>SEG</span>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-outline w-100 mt-3 text-xs btn-promo-detail"
+                                    data-promo-title="CAMPAÑA ENERGY2X1 — S/ 30 DE DESCUENTO"
+                                    data-promo-code="ENERGY2X1"
+                                    data-promo-cta="/registrarse?cupon=ENERGY2X1"
+                                    data-promo-cta-label="APLICAR EN REGISTRO"
+                                    data-promo-desc="Aplica S/ 30.00 de descuento directo al inscribirte desde el portal web con el código ENERGY2X1. Válido para nuevos socios con matrícula S/ 0.">
+                                <i class="fa-solid fa-circle-info text-primary me-1" aria-hidden="true"></i> VER CONDICIONES DE LA CAMPAÑA
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <h5 class="font-anton text-light mb-4">TODAS LAS PROMOCIONES ACTIVAS</h5>
-            <div class="grid-plans">
-                <div class="card p-4 d-flex flex-column position-relative">
-                    <span class="badge bg-primary text-dark position-absolute top-0 end-0 m-3 font-anton">ACTIVA</span>
-                    <div class="text-primary fs-3 mb-2"><i class="fa-solid fa-bottle-water"></i></div>
-                    <h4 class="font-anton mt-1 mb-2">SHAKER GRATIS</h4>
-                    <p class="text-muted text-sm mb-4">Recibe un Shaker Energy Pro de 700ml antiderrames al adquirir tu Plan Plus o Premium.</p>
-                    <div class="mt-auto">
-                        <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded bg-elevated border border-secondary">
-                            <span class="text-2xs text-muted fw-bold">CUPÓN:</span>
-                            <span class="font-anton text-primary text-sm">SHAKERPRO</span>
-                        </div>
-                        <button type="button" class="btn btn-outline w-100 justify-content-between btn-promo-detail"
-                                data-promo-title="SHAKER ENERGY 700ML GRATIS"
-                                data-promo-code="SHAKERPRO"
-                                data-promo-desc="Presenta este código al activar tu Plan Plus o Plan Premium en recepción y llévate un Shaker oficial Energy Gym de 700ml completamente gratis.">
-                            <span>VER DETALLE Y COPIAR</span> <i class="fa-regular fa-copy"></i>
-                        </button>
+            <!-- Promociones Vigentes Dinámicas desde Base de Datos (Supabase) -->
+            <div th:if="${promociones != null and !#lists.isEmpty(promociones)}" class="mb-5">
+                <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+                    <div>
+                        <span class="text-2xs font-anton tracking-wider text-primary d-block">OFERTAS ACTIVAS EN SEDE</span>
+                        <h3 class="font-anton text-light m-0">PROMOCIONES VIGENTES DEL GIMNASIO</h3>
                     </div>
+                    <span class="badge bg-elevated border border-secondary text-muted text-2xs px-3 py-2"
+                          th:text="${#lists.size(promociones)} + ' VIGENTE(S)'">1 VIGENTE</span>
                 </div>
 
-                <div class="card p-4 d-flex flex-column position-relative">
-                    <span class="badge bg-primary text-dark position-absolute top-0 end-0 m-3 font-anton">ACTIVA</span>
-                    <div class="text-primary fs-3 mb-2"><i class="fa-solid fa-hand-fist"></i></div>
-                    <h4 class="font-anton mt-1 mb-2">20% DSCTO EN ACCESORIOS</h4>
-                    <p class="text-muted text-sm mb-4">Descuento inmediato en correas de levante, guantes tácticos y cinturones lumbares.</p>
-                    <div class="mt-auto">
-                        <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded bg-elevated border border-secondary">
-                            <span class="text-2xs text-muted fw-bold">CUPÓN:</span>
-                            <span class="font-anton text-primary text-sm">ACCESORIOS20</span>
+                <div class="coupon-grid">
+                    <article th:each="promo : ${promociones}" class="coupon-ticket coupon-ticket-db">
+                        <div class="coupon-ticket-stub">
+                            <span class="coupon-stub-label">OFERTA</span>
+                            <div class="coupon-stub-value font-anton"
+                                 th:text="${promo.porcentajeDescuento != null and promo.porcentajeDescuento > 0 ? '-' + #numbers.formatDecimal(promo.porcentajeDescuento, 1, 0) + '%' : 'ESPECIAL'}">-20%</div>
+                            <span class="badge bg-dark text-primary text-2xs mt-1">ACTIVA</span>
                         </div>
-                        <button type="button" class="btn btn-outline w-100 justify-content-between btn-promo-detail"
-                                data-promo-title="20% DSCTO EN ACCESORIOS"
-                                data-promo-code="ACCESORIOS20"
-                                data-promo-desc="Aplica un 20% de descuento directo al reservar guantes, straps de levante o shakers desde el catálogo de productos.">
-                            <span>VER DETALLE Y COPIAR</span> <i class="fa-regular fa-copy"></i>
-                        </button>
-                    </div>
+                        <div class="coupon-ticket-body">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <h4 class="font-anton text-light m-0" th:text="${promo.titulo != null ? promo.titulo.toUpperCase() : 'PROMOCIÓN'}">PROMOCIÓN</h4>
+                                <span class="badge text-success border border-success bg-transparent text-2xs flex-shrink-0">VIGENTE</span>
+                            </div>
+                            <p class="text-muted text-xs mb-3"
+                               th:text="${promo.descripcion != null and !#strings.isEmpty(promo.descripcion) ? promo.descripcion : 'Promoción vigente disponible en sede y portal.'}">
+                                Descripción de promoción vigente.
+                            </p>
+                            <div class="mt-auto">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 text-2xs text-muted mb-3">
+                                    <span>
+                                        <i class="fa-regular fa-calendar text-primary me-1" aria-hidden="true"></i>
+                                        <span th:if="${promo.fechaInicio != null and promo.fechaFin != null}"
+                                              th:text="${#temporals.format(promo.fechaInicio, 'dd/MM/yyyy') + ' al ' + #temporals.format(promo.fechaFin, 'dd/MM/yyyy')}">Vigencia</span>
+                                        <span th:if="${promo.fechaInicio == null or promo.fechaFin == null}">Disponible hoy en recepción</span>
+                                    </span>
+                                </div>
+                                <a th:href="@{/planes}" class="btn btn-primary w-100 text-xs d-flex align-items-center justify-content-between">
+                                    <span>VER PLANES APLICABLES</span>
+                                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
                 </div>
+            </div>
 
-                <div class="card p-4 d-flex flex-column position-relative">
-                    <span class="badge bg-primary text-dark position-absolute top-0 end-0 m-3 font-anton">ACTIVA</span>
-                    <div class="text-primary fs-3 mb-2"><i class="fa-solid fa-jar"></i></div>
-                    <h4 class="font-anton mt-1 mb-2">COMBO SUPLEMENTOS</h4>
-                    <p class="text-muted text-sm mb-4">Ahorra S/ 38 llevando el pack Whey Protein 2 LB + Creatina Monohidratada 300 g.</p>
-                    <div class="mt-auto">
-                        <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded bg-elevated border border-secondary">
-                            <span class="text-2xs text-muted fw-bold">CUPÓN:</span>
-                            <span class="font-anton text-primary text-sm">COMBOPRO15</span>
-                        </div>
-                        <button type="button" class="btn btn-outline w-100 justify-content-between btn-promo-detail"
-                                data-promo-title="PACK WHEY + CREATINA (-15%)"
-                                data-promo-code="COMBOPRO15"
-                                data-promo-desc="Lleva Whey Protein 2 LB (S/ 149) + Creatina 300g (S/ 89) por solo S/ 199 en recepción presentando este cupón.">
-                            <span>VER DETALLE Y COPIAR</span> <i class="fa-regular fa-copy"></i>
-                        </button>
-                    </div>
+            <!-- Filtros y Cupones Troquelados -->
+            <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+                <div>
+                    <span class="text-2xs font-anton tracking-wider text-primary d-block">CÓDIGOS CANJEABLES</span>
+                    <h3 class="font-anton text-light m-0">CUPONES DISPONIBLES</h3>
                 </div>
+                <div class="d-flex gap-2 flex-wrap" id="promoCategoryFilters" role="group" aria-label="Filtrar cupones por categoría">
+                    <button type="button" class="btn btn-primary px-3 py-2 text-xs promo-filter-btn active" data-promo-cat="ALL">TODOS</button>
+                    <button type="button" class="btn btn-outline px-3 py-2 text-xs promo-filter-btn" data-promo-cat="MEMBRESIA">MEMBRESÍAS</button>
+                    <button type="button" class="btn btn-outline px-3 py-2 text-xs promo-filter-btn" data-promo-cat="TIENDA">TIENDA Y PACKS</button>
+                </div>
+            </div>
+
+            <div class="coupon-grid mb-5" id="couponsGrid">
+                <!-- Cupón 1: APERTURA10 -->
+                <article class="coupon-ticket" data-promo-cat="MEMBRESIA">
+                    <div class="coupon-ticket-stub">
+                        <span class="coupon-stub-label">MEMBRESÍA</span>
+                        <div class="coupon-stub-value font-anton">-S/ 30</div>
+                        <span class="coupon-stub-sub">ONLINE</span>
+                    </div>
+                    <div class="coupon-ticket-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h4 class="font-anton text-light m-0">BIENVENIDA APERTURA</h4>
+                            <span class="badge bg-primary text-dark font-anton text-2xs">CANJEABLE</span>
+                        </div>
+                        <p class="text-muted text-xs mb-3">Descuento inmediato de S/ 30 en tu inscripción online para cualquier plan de Energy Gym.</p>
+                        <div class="mt-auto">
+                            <div class="coupon-code-row mb-3">
+                                <code class="font-anton text-primary fs-6 tracking-wider">APERTURA10</code>
+                                <button type="button" class="btn btn-sm btn-outline py-1 px-2 text-2xs btn-copy-coupon"
+                                        data-code="APERTURA10" aria-label="Copiar código APERTURA10">
+                                    <i class="fa-regular fa-copy" aria-hidden="true"></i> COPIAR
+                                </button>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a th:href="@{/registrarse(cupon='APERTURA10')}" class="btn btn-primary flex-grow-1 text-xs py-2">
+                                    APLICAR EN REGISTRO
+                                </a>
+                                <button type="button" class="btn btn-outline px-3 py-2 text-xs btn-promo-detail"
+                                        aria-label="Ver condiciones de APERTURA10"
+                                        data-promo-title="CUPÓN BIENVENIDA APERTURA"
+                                        data-promo-code="APERTURA10"
+                                        data-promo-cta="/registrarse?cupon=APERTURA10"
+                                        data-promo-cta-label="USAR EN REGISTRO"
+                                        data-promo-desc="Ingresa el código APERTURA10 en la Fase 1 de registro para descontar S/ 30.00 de tu primera cuota. Compatible con matrícula S/ 0.">
+                                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Cupón 2: SHAKERPRO -->
+                <article class="coupon-ticket" data-promo-cat="MEMBRESIA">
+                    <div class="coupon-ticket-stub">
+                        <span class="coupon-stub-label">REGALO</span>
+                        <div class="coupon-stub-value font-anton">GRATIS</div>
+                        <span class="coupon-stub-sub">+ S/ 30 OFF</span>
+                    </div>
+                    <div class="coupon-ticket-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h4 class="font-anton text-light m-0">SHAKER PRO 700ML</h4>
+                            <span class="badge bg-primary text-dark font-anton text-2xs">CANJEABLE</span>
+                        </div>
+                        <p class="text-muted text-xs mb-3">Aplica S/ 30 de descuento online y reclama tu Shaker Energy Pro 700ml antiderrames en recepción.</p>
+                        <div class="mt-auto">
+                            <div class="coupon-code-row mb-3">
+                                <code class="font-anton text-primary fs-6 tracking-wider">SHAKERPRO</code>
+                                <button type="button" class="btn btn-sm btn-outline py-1 px-2 text-2xs btn-copy-coupon"
+                                        data-code="SHAKERPRO" aria-label="Copiar código SHAKERPRO">
+                                    <i class="fa-regular fa-copy" aria-hidden="true"></i> COPIAR
+                                </button>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a th:href="@{/registrarse(cupon='SHAKERPRO')}" class="btn btn-primary flex-grow-1 text-xs py-2">
+                                    APLICAR EN REGISTRO
+                                </a>
+                                <button type="button" class="btn btn-outline px-3 py-2 text-xs btn-promo-detail"
+                                        aria-label="Ver condiciones de SHAKERPRO"
+                                        data-promo-title="SHAKER ENERGY 700ML GRATIS + S/ 30 OFF"
+                                        data-promo-code="SHAKERPRO"
+                                        data-promo-cta="/registrarse?cupon=SHAKERPRO"
+                                        data-promo-cta-label="USAR EN REGISTRO"
+                                        data-promo-desc="Usa SHAKERPRO al registrarte en Plan Plus o Premium para obtener S/ 30 de descuento y recoger tu Shaker oficial de 700ml en recepción.">
+                                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Cupón 3: ACCESORIOS20 -->
+                <article class="coupon-ticket" data-promo-cat="TIENDA">
+                    <div class="coupon-ticket-stub">
+                        <span class="coupon-stub-label">TIENDA</span>
+                        <div class="coupon-stub-value font-anton">-20%</div>
+                        <span class="coupon-stub-sub">EN SEDE</span>
+                    </div>
+                    <div class="coupon-ticket-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h4 class="font-anton text-light m-0">DSCTO EN ACCESORIOS</h4>
+                            <span class="badge bg-elevated text-primary border border-secondary font-anton text-2xs">RECEPCIÓN</span>
+                        </div>
+                        <p class="text-muted text-xs mb-3">20% de descuento en straps de levante, guantes tácticos, muñequeras y cinturones lumbares.</p>
+                        <div class="mt-auto">
+                            <div class="coupon-code-row mb-3">
+                                <code class="font-anton text-primary fs-6 tracking-wider">ACCESORIOS20</code>
+                                <button type="button" class="btn btn-sm btn-outline py-1 px-2 text-2xs btn-copy-coupon"
+                                        data-code="ACCESORIOS20" aria-label="Copiar código ACCESORIOS20">
+                                    <i class="fa-regular fa-copy" aria-hidden="true"></i> COPIAR
+                                </button>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a th:href="@{/productos}" class="btn btn-outline flex-grow-1 text-xs py-2">
+                                    VER ACCESORIOS
+                                </a>
+                                <button type="button" class="btn btn-outline px-3 py-2 text-xs btn-promo-detail"
+                                        aria-label="Ver condiciones de ACCESORIOS20"
+                                        data-promo-title="20% DSCTO EN ACCESORIOS"
+                                        data-promo-code="ACCESORIOS20"
+                                        data-promo-cta="/productos"
+                                        data-promo-cta-label="IR A TIENDA"
+                                        data-promo-desc="Presenta el código ACCESORIOS20 al recoger tu reserva de guantes, straps, muñequeras o cinturones en recepción.">
+                                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Cupón 4: COMBOPRO15 -->
+                <article class="coupon-ticket" data-promo-cat="TIENDA">
+                    <div class="coupon-ticket-stub">
+                        <span class="coupon-stub-label">PACK PRO</span>
+                        <div class="coupon-stub-value font-anton">-15%</div>
+                        <span class="coupon-stub-sub">AHORRA S/ 38</span>
+                    </div>
+                    <div class="coupon-ticket-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h4 class="font-anton text-light m-0">COMBO SUPLEMENTOS</h4>
+                            <span class="badge bg-elevated text-primary border border-secondary font-anton text-2xs">RECEPCIÓN</span>
+                        </div>
+                        <p class="text-muted text-xs mb-3">Lleva el pack Whey Protein 2 LB + Creatina Monohidratada 300g con 15% de ahorro directo.</p>
+                        <div class="mt-auto">
+                            <div class="coupon-code-row mb-3">
+                                <code class="font-anton text-primary fs-6 tracking-wider">COMBOPRO15</code>
+                                <button type="button" class="btn btn-sm btn-outline py-1 px-2 text-2xs btn-copy-coupon"
+                                        data-code="COMBOPRO15" aria-label="Copiar código COMBOPRO15">
+                                    <i class="fa-regular fa-copy" aria-hidden="true"></i> COPIAR
+                                </button>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a th:href="@{/productos}" class="btn btn-outline flex-grow-1 text-xs py-2">
+                                    VER SUPLEMENTOS
+                                </a>
+                                <button type="button" class="btn btn-outline px-3 py-2 text-xs btn-promo-detail"
+                                        aria-label="Ver condiciones de COMBOPRO15"
+                                        data-promo-title="PACK WHEY + CREATINA (-15%)"
+                                        data-promo-code="COMBOPRO15"
+                                        data-promo-cta="/productos"
+                                        data-promo-cta-label="IR A TIENDA"
+                                        data-promo-desc="Lleva Whey Protein 2 LB + Creatina 300g con 15% de descuento en recepción presentando el código COMBOPRO15.">
+                                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
             </div>
         </div>
 

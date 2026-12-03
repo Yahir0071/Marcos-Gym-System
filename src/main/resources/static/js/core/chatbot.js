@@ -298,13 +298,18 @@ export function initChatbot() {
         }
     }
 
+    panel.classList.add("d-none");
+    toggleBtn.setAttribute("aria-expanded", "false");
+
     function alternarPanel(abrir) {
         const mostrar = typeof abrir === "boolean" ? abrir : panel.classList.contains("d-none");
         panel.classList.toggle("d-none", !mostrar);
         toggleBtn.setAttribute("aria-expanded", String(mostrar));
         if (mostrar) {
             cargarBienvenida();
-            setTimeout(() => input.focus(), 50);
+            if (window.innerWidth > 768) {
+                setTimeout(() => input.focus(), 50);
+            }
         }
     }
 
