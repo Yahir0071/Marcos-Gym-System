@@ -85,19 +85,21 @@ public class HomeController {
     public String vistaRegistro(@RequestParam(required = false) Long planId,
                                 @RequestParam(defaultValue = "MENSUAL") String periodo,
                                 Model model) {
-        var planes = planService.listarActivos();
+        var planes = listarPlanesContratables();
         Plan elegido = planes.stream().filter(p -> p.getId().equals(planId)).findFirst().orElseGet(() ->
-                planes.stream().filter(p -> p.getNombre().toUpperCase(Locale.ROOT).contains("PLUS"))
+                planes.stream().filter(p -> p.getNombre() != null && p.getNombre().toUpperCase(Locale.ROOT).contains("PLUS"))
                         .findFirst().orElseGet(() -> planes.isEmpty() ? null : planes.getFirst()));
-        prepararResumen(model, elegido != null && elegido.getPrecio() != null && elegido.getPrecio() >= 1 ? elegido : null,
+        prepararResumen(model, planes, elegido,
                 PERIODOS.contains(periodo) ? periodo : "MENSUAL", "");
+        model.addAttribute("metodoPago", "ONLINE");
+        model.addAttribute("tipoComprobante", "BOLETA");
         return "register";
     }
 
     @PostMapping({"/registrarse", "/registro"})
     public String procesarRegistro(@ModelAttribute RegistroForm datos, Model model, RedirectAttributes flash,
                                     HttpServletRequest request) {
-        var planes = planService.listarActivos();
+        var planes = listarPlanesContratables();
         Plan elegido = planes.stream().filter(p -> p.getId().toString().equals(datos.planId()))
                 .findFirst().orElse(null);
         String periodo = texto(datos.periodo());
@@ -106,27 +108,31 @@ public class HomeController {
         String cupon = texto(datos.cupon()).toUpperCase(Locale.ROOT);
         boolean cuponValido = cupon.isEmpty() || TarifaInscripcion.CUPONES_DEMO.contains(cupon);
         boolean planValido = elegido != null && elegido.getPrecio() != null && elegido.getPrecio() >= 1;
-        prepararResumen(model, planValido ? elegido : null,
+        Plan planParaVista = planValido ? elegido : (planes.isEmpty() ? null : planes.getFirst());
+        prepararResumen(model, planes, planParaVista,
                 PERIODOS.contains(periodo) ? periodo : "MENSUAL", cuponValido ? cupon : "");
         preservarCampos(model, datos, metodo, comprobante);
         model.addAttribute("correoVerificado", emailVerification.verified(request.getSession(false), texto(datos.email())));
 
+        // Fase 1: Selección de Plan + Modalidad (1 / 3 / 12 meses) + Cupón
         if (!planValido || !PERIODOS.contains(periodo)) {
             return volverAlRegistro(model, 1, "Selecciona un plan disponible y una duración válida.");
         }
-        if (!Set.of("ONLINE", "RECEPCION").contains(metodo) || !cuponValido) {
-            return volverAlRegistro(model, 3, "Revisa la forma de pago y el cupón aplicado.");
+        if (!cuponValido) {
+            return volverAlRegistro(model, 1, "El cupón ingresado no es válido. Corrige el código o continúa sin cupón.");
         }
+
+        // Fase 2: Datos personales + DNI
         String nombres = texto(datos.nombres()), apellidos = texto(datos.apellidos()), dni = texto(datos.dni());
         String telefono = texto(datos.telefono()), genero = texto(datos.genero()), email = texto(datos.email());
         if (nombres.isEmpty() || apellidos.isEmpty() || nombres.length() > 100 || apellidos.length() > 100) {
-            return volverAlRegistro(model, 1, "Ingresa nombres y apellidos de hasta 100 caracteres cada uno.");
+            return volverAlRegistro(model, 2, "Ingresa nombres y apellidos de hasta 100 caracteres cada uno.");
         }
         if (!dni.matches("[0-9]{8}") || (!telefono.isEmpty() && !telefono.matches("[0-9]{9}"))) {
-            return volverAlRegistro(model, 1, "El DNI debe tener 8 dígitos y el teléfono 9, si lo ingresas.");
+            return volverAlRegistro(model, 2, "El DNI debe tener 8 dígitos y el teléfono 9, si lo ingresas.");
         }
         if (!genero.isEmpty() && !GENEROS.contains(genero)) {
-            return volverAlRegistro(model, 1, "Selecciona una opción de género válida.");
+            return volverAlRegistro(model, 2, "Selecciona una opción de género válida.");
         }
 
         LocalDate hoy = LocalDate.now(TarifaInscripcion.ZONA_LIMA);
@@ -135,27 +141,33 @@ public class HomeController {
             try {
                 nacimiento = LocalDate.parse(datos.fechaNacimiento());
                 if (nacimiento.isAfter(hoy) || nacimiento.isBefore(hoy.minusYears(120))) {
-                    return volverAlRegistro(model, 1, "Ingresa una fecha de nacimiento válida.");
+                    return volverAlRegistro(model, 2, "Ingresa una fecha de nacimiento válida.");
                 }
             } catch (DateTimeParseException e) {
-                return volverAlRegistro(model, 1, "Ingresa una fecha de nacimiento válida.");
+                return volverAlRegistro(model, 2, "Ingresa una fecha de nacimiento válida.");
             }
         }
 
+        // Fase 3: Creación de cuenta (correo, contraseña y código de verificación)
         String password = datos.password();
         if (!RegistrationEmailVerification.validAddress(email)) {
-            return volverAlRegistro(model, 2, "Ingresa un correo válido de hasta 120 caracteres.");
+            return volverAlRegistro(model, 3, "Ingresa un correo válido de hasta 120 caracteres.");
         }
         if (password == null || password.strip().length() < 6 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            return volverAlRegistro(model, 2, "Usa una contraseña de al menos 6 caracteres y hasta 72 bytes.");
+            return volverAlRegistro(model, 3, "Usa una contraseña de al menos 6 caracteres y hasta 72 bytes.");
         }
         if (!password.equals(datos.confirmPassword())) {
-            return volverAlRegistro(model, 2, "Confirma la contraseña. Ambos campos deben coincidir.");
+            return volverAlRegistro(model, 3, "Confirma la contraseña. Ambos campos deben coincidir.");
+        }
+
+        // Fase 4: Método de pago, comprobante (DNI/RUC) y confirmación final
+        if (!Set.of("ONLINE", "RECEPCION").contains(metodo)) {
+            return volverAlRegistro(model, 4, "Selecciona un método de pago válido.");
         }
         String ruc = texto(datos.rucFactura()), razonSocial = texto(datos.razonSocialFactura());
         if (!Set.of("BOLETA", "FACTURA").contains(comprobante)
                 || ("FACTURA".equals(comprobante) && (!ruc.matches("[0-9]{11}") || razonSocial.isEmpty() || razonSocial.length() > 120))) {
-            return volverAlRegistro(model, 2, "Para elegir factura, ingresa un RUC de 11 dígitos y una razón social de hasta 120 caracteres.");
+            return volverAlRegistro(model, 4, "Para elegir factura, ingresa un RUC de 11 dígitos y una razón social de hasta 120 caracteres.");
         }
         if (!"true".equals(datos.aceptaTerminos())) {
             return volverAlRegistro(model, 4, "Confirma que aceptas las condiciones para completar la inscripción.");
@@ -163,7 +175,7 @@ public class HomeController {
 
         if (!emailVerification.claim(request.getSession(false), email)) {
             model.addAttribute("correoVerificado", false);
-            return volverAlRegistro(model, 2, "Verifica tu correo antes de completar el registro.");
+            return volverAlRegistro(model, 3, "Verifica tu correo antes de completar el registro.");
         }
         model.addAttribute("correoVerificado", false);
 
@@ -218,16 +230,25 @@ public class HomeController {
             flash.addFlashAttribute("planNombre", elegido.getNombre());
             return "redirect:/login?activado=true";
         } catch (ValidacionNegocioException e) {
-            return volverAlRegistro(model, 1, e.getMessage());
+            return volverAlRegistro(model, 2, e.getMessage());
         } catch (IllegalArgumentException | DataIntegrityViolationException e) {
-            return volverAlRegistro(model, 1, "Verifica que el DNI y el correo no estén registrados y que el plan siga disponible.");
+            String detalle = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
+            int pasoDuplicado = (detalle.contains("correo") || detalle.contains("usuario") || detalle.contains("email")) ? 3 : 2;
+            return volverAlRegistro(model, pasoDuplicado, "Verifica que el DNI y el correo no estén registrados y que el plan siga disponible.");
         } catch (Exception e) {
             log.error("No se pudo completar la inscripción", e);
-            return volverAlRegistro(model, 2, "No se pudo completar la inscripción. Revisa tus datos e inténtalo de nuevo.");
+            return volverAlRegistro(model, 4, "No se pudo completar la inscripción. Revisa tus datos e inténtalo de nuevo.");
         }
     }
 
-    private void prepararResumen(Model model, Plan plan, String periodo, String cupon) {
+    private java.util.List<Plan> listarPlanesContratables() {
+        return planService.listarActivos().stream()
+                .filter(p -> p.getId() != null && p.getPrecio() != null && p.getPrecio() >= 1)
+                .toList();
+    }
+
+    private void prepararResumen(Model model, java.util.List<Plan> planes, Plan plan, String periodo, String cupon) {
+        model.addAttribute("planesDisponibles", planes);
         model.addAttribute("selectedPlan", plan);
         model.addAttribute("planId", plan == null ? null : plan.getId());
         model.addAttribute("cupon", cupon);

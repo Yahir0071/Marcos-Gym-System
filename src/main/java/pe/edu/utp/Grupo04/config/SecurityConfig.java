@@ -174,6 +174,7 @@ public class SecurityConfig {
                 // 3. Autenticación pública, login JWT y Chatbot (con CSRF obligatorio en POST)
                 .requestMatchers("/login", "/registrarse", "/registro", "/register", "/api/auth/login").permitAll()
                 .requestMatchers("/api/chatbot/**", "/login/dos-pasos", "/api/auth/login/confirmar").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/consulta-dni/**", "/api/public/consulta-ruc/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/registrarse/correo/codigo", "/registrarse/correo/confirmar").permitAll()
 
                 // 4. API delimitada JWT demostrable (S15 Sesión 30) - Requiere token JWT
