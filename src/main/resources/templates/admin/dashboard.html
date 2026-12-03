@@ -195,7 +195,7 @@
             <div class="card p-4 h-100">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="font-anton m-0 text-light">ALERTAS OPERATIVAS</h5>
-                    <span class="badge bg-danger" th:text="${(proximasAVencer != null ? #lists.size(proximasAVencer) : 0) + (metricas != null ? metricas['equiposEnMantenimiento'] : 0) + ' ACTIVAS'}">0 ACTIVAS</span>
+                    <span class="badge bg-danger" th:text="${(proximasAVencer != null ? #lists.size(proximasAVencer) : 0) + (metricas != null ? metricas['equiposEnMantenimiento'] : 0) + (metricas != null ? metricas['reservasPendientes'] : 0) + ' ACTIVAS'}">0 ACTIVAS</span>
                 </div>
                 <div class="d-flex flex-column gap-3">
                     <div class="p-3 rounded bg-elevated border-start border-4 border-warning d-flex justify-content-between align-items-center gap-2">

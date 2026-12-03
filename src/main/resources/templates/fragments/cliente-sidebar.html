@@ -57,10 +57,10 @@
         </div>
         <p class="text-muted text-2xs mb-2">Muestra tu código QR en recepción para validar tu ingreso.</p>
         <button type="button" class="btn btn-primary w-100 py-2 text-2xs" id="btnOpenQrPass"
-                th:attr="data-socio-name=${socio != null ? socio.nombre + ' ' + socio.apellido : (#authentication != null ? #authentication.name : 'Socio')},
-                         data-socio-dni=${socio != null ? socio.dni : '—'},
+                th:attr="data-socio-name=${socio != null ? ((socio.nombre ?: '') + ' ' + (socio.apellido ?: '')).trim() : (#authentication != null ? #authentication.name : 'Socio')},
+                         data-socio-dni=${socio != null and !#strings.isEmpty(socio.dni) ? socio.dni : '—'},
                          data-socio-code=${socio != null ? '#SOC-00' + socio.id : '—'},
-                         data-socio-initials=${socio != null ? #strings.substring(socio.nombre, 0, 1) + #strings.substring(socio.apellido, 0, 1) : 'EG'},
+                         data-socio-initials=${(socio != null and !#strings.isEmpty(socio.nombre) ? #strings.substring(socio.nombre, 0, 1) : 'E') + (socio != null and !#strings.isEmpty(socio.apellido) ? #strings.substring(socio.apellido, 0, 1) : 'G')},
                          data-plan-name=${membresia != null and membresia.plan != null ? membresia.plan.nombre : 'SIN MEMBRESÍA ACTIVA'},
                          data-plan-estado=${membresia != null and membresia.estado != null ? membresia.estado.name() : 'INACTIVA'},
                          data-plan-vence=${membresia != null and membresia.fechaFin != null ? #temporals.format(membresia.fechaFin, 'dd/MM/yyyy') : '—'},

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pe.edu.utp.Grupo04.model.Orden;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Collection;
 import java.util.Optional;
@@ -52,4 +53,20 @@ public interface OrdenRepository extends JpaRepository<Orden, Long> {
 
     @Query("select coalesce(max(o.id), 0) from Orden o")
     Long maxId();
+
+    @Query("""
+            select coalesce(sum(o.total), 0.0) from Orden o
+            where o.estadoPago = 'PAGADO'
+              and coalesce(o.fechaConfirmacionPago, o.fecha) >= :inicio
+              and coalesce(o.fechaConfirmacionPago, o.fecha) < :fin
+            """)
+    Double sumarTotalPagadoEnPeriodo(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
+
+    @Query("""
+            select count(o) from Orden o
+            where o.estadoPago = 'PAGADO'
+              and coalesce(o.fechaConfirmacionPago, o.fecha) >= :inicio
+              and coalesce(o.fechaConfirmacionPago, o.fecha) < :fin
+            """)
+    long contarPagadasEnPeriodo(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
 }

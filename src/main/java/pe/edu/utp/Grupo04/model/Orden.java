@@ -1,5 +1,7 @@
 package pe.edu.utp.Grupo04.model;
 
+import static pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -60,7 +62,7 @@ public class Orden {
     private Double total;
 
     @Column(nullable = false)
-    private LocalDateTime fecha = LocalDateTime.now();
+    private LocalDateTime fecha = LocalDateTime.now(ZONA_LIMA);
 
     @Column(name = "fecha_confirmacion_pago")
     private LocalDateTime fechaConfirmacionPago;

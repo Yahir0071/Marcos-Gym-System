@@ -1,5 +1,8 @@
 package pe.edu.utp.Grupo04.model;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -31,6 +34,12 @@ public class OrdenDetalle {
 
     @Transient
     public double getSubtotal() {
-        return Math.round(precioUnitario * cantidad * 100.0) / 100.0;
+        return subtotalDecimal().doubleValue();
+    }
+
+    public BigDecimal subtotalDecimal() {
+        return BigDecimal.valueOf(precioUnitario)
+                .multiply(BigDecimal.valueOf(cantidad))
+                .setScale(2, RoundingMode.HALF_UP);
     }
 }

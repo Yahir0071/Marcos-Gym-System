@@ -137,9 +137,22 @@
                 <span class="info-icon fs-5 text-warning"><i class="fa-solid fa-flask" aria-hidden="true"></i></span>
                 <div>
                     <strong>OPERACIONES Y CONSTANCIAS</strong>
-                    <small>Consulta las referencias y confirma las entregas de pedidos en sede.</small>
+                    <small>Consulta las referencias, confirma pagos pendientes en recepción y registra entregas en sede.</small>
                 </div>
             </div>
+
+            <!-- Buscador Tab 2 -->
+            <form class="filters-bar" th:action="@{/admin/pagos}" method="get">
+                <input type="hidden" name="tab" value="LINEA">
+                <input type="hidden" name="buscar" th:value="${buscar}">
+                <input type="hidden" name="pendiente" th:value="${pendiente}">
+                <div class="filter-group filter-large">
+                    <label for="buscarLineaInput">BUSCAR OPERACIÓN EN LÍNEA</label>
+                    <input type="search" id="buscarLineaInput" name="buscarLinea" th:value="${buscarLinea}" maxlength="80"
+                           class="table-search-input" placeholder="Nombre del cliente, DNI o correo...">
+                </div>
+                <button type="submit" class="btn btn-outline">Buscar</button>
+            </form>
 
             <!-- Table Online -->
             <div class="table-container">
@@ -188,12 +201,25 @@
                             </span>
                         </td>
                         <td>
-                            <div class="d-flex gap-1">
-
+                            <div class="d-flex flex-wrap gap-1">
                                 <a th:if="${ord.estadoPago == 'PAGADO'}" th:href="@{/admin/boleta-venta/descargar(codigo=${ord.codigo})}"
                                    class="btn btn-sm btn-outline text-nowrap" aria-label="Descargar constancia" title="Descargar constancia">
                                     <i class="fa-solid fa-download" aria-hidden="true"></i>
                                 </a>
+                                <button th:if="${ord.estadoPago == 'EN_PROCESO'}"
+                                        sec:authorize="hasRole('RECEPCION')"
+                                        type="button"
+                                        class="btn btn-sm btn-primary text-nowrap btn-aprobar-pedido"
+                                        th:data-codigo="${ord.codigo}">
+                                    <i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i> CONFIRMAR PAGO
+                                </button>
+                                <button th:if="${ord.estadoPago == 'EN_PROCESO'}"
+                                        sec:authorize="hasRole('RECEPCION')"
+                                        type="button"
+                                        class="btn btn-sm btn-outline text-danger text-nowrap btn-cancelar-pedido"
+                                        th:data-codigo="${ord.codigo}">
+                                    <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i> CANCELAR
+                                </button>
                                 <button th:if="${ord.estadoEntrega == 'POR RECOGER EN GIMNASIO'}"
                                         sec:authorize="hasRole('RECEPCION')"
                                         type="button"
@@ -205,15 +231,15 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(comprasOnline)}">
-                        <td colspan="9" class="text-center text-muted py-4">No se han registrado transacciones de prueba en línea todavía.</td>
+                        <td colspan="9" class="text-center text-muted py-4">No se han registrado transacciones en línea todavía.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
             <nav th:if="${paginaLinea.totalPages > 1}" class="d-flex align-items-center gap-3 mt-3" aria-label="Páginas de operaciones en línea">
-                <a th:if="${paginaLinea.hasPrevious()}" th:href="@{/admin/pagos(tab='LINEA',linea=${paginaLinea.number - 1},caja=${paginaCaja.number},buscar=${buscar},pendiente=${pendiente})}" class="btn btn-outline">Anterior</a>
+                <a th:if="${paginaLinea.hasPrevious()}" th:href="@{/admin/pagos(tab='LINEA',linea=${paginaLinea.number - 1},caja=${paginaCaja.number},buscar=${buscar},buscarLinea=${buscarLinea},pendiente=${pendiente})}" class="btn btn-outline">Anterior</a>
                 <span th:text="|${paginaLinea.number + 1} de ${paginaLinea.totalPages}|"></span>
-                <a th:if="${paginaLinea.hasNext()}" th:href="@{/admin/pagos(tab='LINEA',linea=${paginaLinea.number + 1},caja=${paginaCaja.number},buscar=${buscar},pendiente=${pendiente})}" class="btn btn-outline">Siguiente</a>
+                <a th:if="${paginaLinea.hasNext()}" th:href="@{/admin/pagos(tab='LINEA',linea=${paginaLinea.number + 1},caja=${paginaCaja.number},buscar=${buscar},buscarLinea=${buscarLinea},pendiente=${pendiente})}" class="btn btn-outline">Siguiente</a>
             </nav>
         </div>
     </div>
@@ -275,28 +301,21 @@
     </div>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    document.querySelectorAll(".btn-entregar-pedido").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-            var codigo = this.getAttribute("data-codigo");
-            if (!confirm("¿Confirmar la entrega física de los productos para el pedido " + codigo + "?")) {
-                return;
-            }
-            var csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute("content");
-            var csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute("content");
-            var headers = {};
-            if (csrfToken && csrfHeader) {
-                headers[csrfHeader] = csrfToken;
-            }
-            fetch("/admin/api/compras/" + encodeURIComponent(codigo) + "/entregar", {
-                method: "POST",
-                headers: headers
-            })
+    function postOrdenAction(url, confirmMsg, fallbackError) {
+        if (!confirm(confirmMsg)) return;
+        var csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute("content");
+        var csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute("content");
+        var headers = {};
+        if (csrfToken && csrfHeader) {
+            headers[csrfHeader] = csrfToken;
+        }
+        fetch(url, { method: "POST", headers: headers })
             .then(function(res) { return res.json(); })
             .then(function(data) {
                 if (data.success) {
                     window.location.reload();
                 } else if (window.showGymToast) {
-                    window.showGymToast(data.mensaje || "No se pudo actualizar el estado de entrega.", "fa-triangle-exclamation", "error");
+                    window.showGymToast(data.mensaje || fallbackError, "fa-triangle-exclamation", "error");
                 }
             })
             .catch(function() {
@@ -304,6 +323,38 @@ document.addEventListener("DOMContentLoaded", function() {
                     window.showGymToast("Error de comunicación con el servidor.", "fa-triangle-exclamation", "error");
                 }
             });
+    }
+
+    document.querySelectorAll(".btn-entregar-pedido").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+            var codigo = this.getAttribute("data-codigo");
+            postOrdenAction(
+                "/admin/api/compras/" + encodeURIComponent(codigo) + "/entregar",
+                "¿Confirmar la entrega física de los productos para el pedido " + codigo + "?",
+                "No se pudo actualizar el estado de entrega."
+            );
+        });
+    });
+
+    document.querySelectorAll(".btn-aprobar-pedido").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+            var codigo = this.getAttribute("data-codigo");
+            postOrdenAction(
+                "/admin/pagos/ordenes/" + encodeURIComponent(codigo) + "/aprobar",
+                "¿Confirmar el pago recibido en counter para el pedido " + codigo + "?",
+                "No se pudo confirmar el pago."
+            );
+        });
+    });
+
+    document.querySelectorAll(".btn-cancelar-pedido").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+            var codigo = this.getAttribute("data-codigo");
+            postOrdenAction(
+                "/admin/pagos/ordenes/" + encodeURIComponent(codigo) + "/cancelar",
+                "¿Cancelar la operación " + codigo + " y liberar el stock reservado?",
+                "No se pudo cancelar la operación."
+            );
         });
     });
 });

@@ -24,6 +24,7 @@ import pe.edu.utp.Grupo04.service.SocioService;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Optional;
 
@@ -64,15 +65,26 @@ public class MembresiaController {
             Membresia membresia = membresiaOpt.get();
             long diasRestantes = membresiaService.calcularDiasRestantes(membresia);
             boolean porVencer = membresiaService.estaPorVencer(membresia, 7);
+            long totalDiasCiclo = (membresia.getFechaInicio() != null && membresia.getFechaFin() != null)
+                    ? ChronoUnit.DAYS.between(membresia.getFechaInicio(), membresia.getFechaFin())
+                    : 30L;
+            if (totalDiasCiclo <= 0) {
+                totalDiasCiclo = 30L;
+            }
+            int porcentajeDias = diasRestantes <= 0
+                    ? 0
+                    : (int) Math.min(100L, Math.round((diasRestantes * 100.0) / totalDiasCiclo));
 
             model.addAttribute("membresia", membresia);
             model.addAttribute("membresiaCongelada", congelamientoService.membresiaCongelada(
                     membresia.getId(), hoy));
             model.addAttribute("diasRestantes", diasRestantes);
+            model.addAttribute("porcentajeDiasRestantes", porcentajeDias);
             model.addAttribute("estaPorVencer", porVencer);
         } else {
             model.addAttribute("membresia", null);
             model.addAttribute("diasRestantes", 0);
+            model.addAttribute("porcentajeDiasRestantes", 0);
             model.addAttribute("estaPorVencer", false);
         }
 
@@ -93,6 +105,7 @@ public class MembresiaController {
         model.addAttribute("membresias", membresiaService.listarTodas());
         model.addAttribute("socios", socioService.listarTodos());
         model.addAttribute("planes", planService.listarActivos());
+        model.addAttribute("hoyLima", LocalDate.now(ZONA_GIMNASIO));
         return "admin/membresias";
     }
 

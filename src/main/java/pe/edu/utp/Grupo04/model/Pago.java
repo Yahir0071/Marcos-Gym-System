@@ -1,5 +1,7 @@
 package pe.edu.utp.Grupo04.model;
 
+import static pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -28,7 +30,7 @@ public class Pago {
     @Column(nullable = false)
     private Double monto;
 
-    private LocalDateTime fechaPago = LocalDateTime.now();
+    private LocalDateTime fechaPago = LocalDateTime.now(ZONA_LIMA);
 
     private String metodoPago;
 

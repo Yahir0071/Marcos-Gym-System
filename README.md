@@ -101,7 +101,7 @@ Abre **Mi perfil → Seguridad → Activar verificación** con una cuenta local 
 
 ## Correo real con Brevo (opcional)
 
-La recuperación usa el mismo remitente transaccional y perfil `brevo`; configura `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY` (clave SMTP, no clave de API) y `BREVO_FROM` (remitente validado en Brevo). Para enlaces utilizables fuera del equipo, configura `APP_PASSWORD_RECOVERY_BASE_URL` con la URL pública HTTPS del portal. Usa solo uno de los perfiles de correo (`brevo` o `mailpit`).
+Para el despliegue con correo real usa los perfiles `prod,brevo` y configura `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY` (clave SMTP) y `BREVO_FROM` (remitente validado). Configura `APP_PASSWORD_RECOVERY_BASE_URL` con el origen público HTTPS del portal. Con `prod`, una URL vacía o local mantiene la aplicación disponible y desactiva el envío de recuperación hasta que se configure el origen público. Antes de la demo, verifica desde el despliegue que llegue un código de registro y que un enlace de recuperación abra el dominio correcto.
 
 El perfil `brevo` usa `smtp-relay.brevo.com:587` con autenticación, STARTTLS obligatorio y verificación del certificado. Mantén Mailpit en desarrollo si no quieres enviar correos reales.
 
@@ -128,10 +128,48 @@ En **Iniciar sesión → ¿Olvidaste tu contraseña?**, el correo escrito se cop
 
 - Solicitud: `GET /recuperar-contrasena`, `POST /recuperar-contrasena/correo` (precarga desde el inicio de sesión) y `POST /recuperar-contrasena` (solicitud). Confirmación: `GET /recuperar-contrasena/enviado`.
 - Restablecimiento: `GET /restablecer-contrasena?token=…` redirige al formulario sin el token en la URL; `POST /restablecer-contrasena` guarda el cambio. Confirmación: `GET /restablecer-contrasena/confirmada`. Todos los POST requieren CSRF.
-- Para la vista previa aislada, usa PostgreSQL local y el perfil `mailpit`; revisa el enlace en `http://127.0.0.1:8025`. El origen fijo del enlace se configura con `app.password-recovery.base-url` (por defecto `http://127.0.0.1:8080`; para una vista previa en el puerto 18083, usa `--app.password-recovery.base-url=http://127.0.0.1:18083`). Fuera de loopback se requiere HTTPS. No se usa el encabezado Host de la solicitud.
+- Para una vista previa aislada, usa PostgreSQL local y el perfil `mailpit`. Revisa el enlace en `http://127.0.0.1:8025`. En desarrollo, si el origen está vacío, los enlaces usan `127.0.0.1` y el puerto de la aplicación (8080 por defecto). Puedes fijar otro origen con `app.password-recovery.base-url`. Los enlaces fuera de loopback requieren HTTPS.
 - Se admite un enlace vigente por cuenta (controlado en PostgreSQL) y hasta diez solicitudes por dirección de red en 15 minutos, por instancia. Detrás de un proxy, la dirección efectiva debe venir de una configuración de proxy confiable.
 - Aplica `V15__password_recovery.sql` antes de iniciar una instalación que valida el esquema. No registres parámetros de la URL de los enlaces de recuperación.
 
 ## Migraciones SQL
 
-Los scripts en `src/main/resources/db/migration/` (`V2`–`V14`) y `database/migrar_roles_alonso.sql` documentan la evolución del esquema para entornos con `spring.jpa.hibernate.ddl-auto=validate` (perfil `prod`). En desarrollo (`ddl-auto=update`), Hibernate sincroniza el esquema automáticamente. Para conservar el valor por defecto en bases existentes, aplica `V11__bloqueo_temporal_login.sql` a PostgreSQL antes de iniciar esta versión; no se ejecuta automáticamente. Aplica también `V12__password_change_challenge.sql` antes de activar el cambio de contraseña en el perfil `prod` y `V13__fecha_confirmacion_pago_orden.sql` antes de desplegar Facturación. Aplica `V14__two_step_verification.sql` antes de iniciar la versión con verificación opcional: agrega almacenamiento para los códigos y deja la opción desactivada para las cuentas existentes.
+Los scripts en `src/main/resources/db/migration/` (`V2`–`V15`) documentan la evolución del esquema para entornos con `spring.jpa.hibernate.ddl-auto=validate` (perfil `prod`). En desarrollo (`ddl-auto=update`), Hibernate sincroniza el esquema automáticamente. Para conservar los valores por defecto en bases existentes, aplica `V11`–`V15` en PostgreSQL antes de iniciar con `prod`; no se ejecutan automáticamente.
+
+---
+
+## Creación de cuentas internas (`RECEPCION`, `ADMINISTRACION`, `GESTOR_TECNICO`)
+
+El sistema separa la administración comercial (`ADMINISTRACION`) de la gestión de cuentas (`GESTOR_TECNICO`):
+
+1. **Primer `GESTOR_TECNICO`:** define `TECNICO_INITIAL_USERNAME` y `TECNICO_INITIAL_PASSWORD` en tu `.env` (o variables de entorno del contenedor) antes de arrancar. Si no existe ningún `GESTOR_TECNICO` activo en la base de datos, `DataInitializerConfig` lo creará automáticamente al iniciar.
+2. **Crear cuentas de `RECEPCION` y `ADMINISTRACION`:** inicia sesión en `/login` con el `GESTOR_TECNICO`. Ingresarás al panel **`/tecnico/cuentas`**, donde puedes crear manualmente usuarios con rol `RECEPCION`, `ADMINISTRACION` o `GESTOR_TECNICO`, cambiar sus roles o activarlos/desactivarlos con registro de auditoría.
+
+---
+
+## Despliegue con Docker (Puerto configurable)
+
+El proyecto incluye un `Dockerfile` multi-etapa (Java 21) y `.dockerignore`. El puerto HTTP se controla con la variable `PORT` (`server.port=${PORT:8080}`), por lo que puedes levantarlo en **cualquier puerto distinto al `8080`**.
+
+1. **Construir la imagen:**
+   ```bash
+   docker build -t energy-gym:latest .
+   ```
+
+2. **Ejecutar el contenedor en otro puerto (ejemplo: puerto `8090`):**
+   ```bash
+   docker run -d --name energy-gym \
+     --env-file .env \
+     -e PORT=8090 \
+     -p 8090:8090 \
+     energy-gym:latest
+   ```
+   *(También puedes dejar `PORT=8080` dentro del contenedor y mapear otro puerto en el host, por ejemplo `-p 3000:8080`, si tu servidor o Nginx/Caddy/Traefik ya apunta al puerto externo).*
+
+3. **Variables recomendadas en producción (`--env-file .env`):**
+   - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (PostgreSQL / Supabase)
+   - `JWT_SECRET` (mínimo 32 caracteres)
+   - `PORT=8090` (o el puerto asignado en el servidor)
+   - `SPRING_PROFILES_ACTIVE=prod,brevo` (o solo `prod` si no usarás envío de correo)
+   - `APP_PASSWORD_RECOVERY_BASE_URL=https://tudominio.com`
+   - `TECNICO_INITIAL_USERNAME` y `TECNICO_INITIAL_PASSWORD` (para crear el primer Gestor Técnico si la BD está limpia)

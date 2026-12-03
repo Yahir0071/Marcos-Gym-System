@@ -238,7 +238,7 @@ export function initPasarelaSimulada({ getStoredCartItems, onCartOrdered }) {
         });
     });
 
-    // ---- 2) Aprobar o cancelar una operación pendiente
+    // ---- 2) Cancelar una operación pendiente de pago en recepción
     const resolverPendiente = (selector, endpoint, mensajeError) => {
         const btn = document.querySelector(selector);
         if (!btn) return;
@@ -264,6 +264,5 @@ export function initPasarelaSimulada({ getStoredCartItems, onCartOrdered }) {
             }
         });
     };
-    resolverPendiente("#btnApprovePendingOrder", "/cliente/api/compras/aprobar", "No se pudo aprobar la operación.");
     resolverPendiente("#btnCancelPendingOrder", "/cliente/api/compras/cancelar", "No se pudo cancelar la operación.");
 }

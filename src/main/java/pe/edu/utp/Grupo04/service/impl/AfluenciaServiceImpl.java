@@ -1,5 +1,7 @@
 package pe.edu.utp.Grupo04.service.impl;
 
+import static pe.edu.utp.Grupo04.service.TarifaInscripcion.ZONA_LIMA;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.Grupo04.model.RegistroAfluencia;
@@ -38,16 +40,18 @@ public class AfluenciaServiceImpl implements AfluenciaService {
 
     @Override
     public RegistroAfluencia registrarOActualizar(LocalDate fecha, FranjaHoraria franjaHoraria, Integer concurrencia) {
-        LocalDate fechaRegistro = (fecha != null) ? fecha : LocalDate.now();
+        LocalDateTime ahora = LocalDateTime.now(ZONA_LIMA);
+        LocalDate fechaRegistro = (fecha != null) ? fecha : ahora.toLocalDate();
 
-        afluenciaRepository.registrarOActualizar(fechaRegistro, franjaHoraria.name(), concurrencia, LocalDateTime.now());
+        afluenciaRepository.registrarOActualizar(fechaRegistro, franjaHoraria.name(), concurrencia, ahora);
         return afluenciaRepository.findByFechaAndFranjaHoraria(fechaRegistro, franjaHoraria).orElseThrow();
     }
 
     @Override
     public int incrementarPorAcceso(LocalDate fecha, FranjaHoraria franjaHoraria, int capacidadMaxima) {
-        LocalDate fechaRegistro = (fecha != null) ? fecha : LocalDate.now();
-        afluenciaRepository.incrementarAfluencia(fechaRegistro, franjaHoraria.name(), LocalDateTime.now(), capacidadMaxima);
+        LocalDateTime ahora = LocalDateTime.now(ZONA_LIMA);
+        LocalDate fechaRegistro = (fecha != null) ? fecha : ahora.toLocalDate();
+        afluenciaRepository.incrementarAfluencia(fechaRegistro, franjaHoraria.name(), ahora, capacidadMaxima);
         return afluenciaRepository.findByFechaAndFranjaHoraria(fechaRegistro, franjaHoraria)
                 .map(r -> r.getConcurrenciaAprox() != null ? r.getConcurrenciaAprox() : 0)
                 .orElse(0);
@@ -55,8 +59,9 @@ public class AfluenciaServiceImpl implements AfluenciaService {
 
     @Override
     public int decrementarPorSalida(LocalDate fecha, FranjaHoraria franjaHoraria) {
-        LocalDate fechaRegistro = (fecha != null) ? fecha : LocalDate.now();
-        afluenciaRepository.decrementarAfluencia(fechaRegistro, franjaHoraria.name(), LocalDateTime.now());
+        LocalDateTime ahora = LocalDateTime.now(ZONA_LIMA);
+        LocalDate fechaRegistro = (fecha != null) ? fecha : ahora.toLocalDate();
+        afluenciaRepository.decrementarAfluencia(fechaRegistro, franjaHoraria.name(), ahora);
         return afluenciaRepository.findByFechaAndFranjaHoraria(fechaRegistro, franjaHoraria)
                 .map(r -> r.getConcurrenciaAprox() != null ? r.getConcurrenciaAprox() : 0)
                 .orElse(0);
@@ -70,7 +75,7 @@ public class AfluenciaServiceImpl implements AfluenciaService {
         mapa.put(FranjaHoraria.MEDIODIA, 0);
         mapa.put(FranjaHoraria.TARDE_NOCHE, 0);
 
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZONA_LIMA);
         List<RegistroAfluencia> registrosVigentes = afluenciaRepository.findByFecha(hoy);
 
         if (registrosVigentes.isEmpty()) {
