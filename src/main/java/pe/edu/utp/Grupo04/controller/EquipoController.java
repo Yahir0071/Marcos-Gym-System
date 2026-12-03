@@ -59,9 +59,14 @@ public class EquipoController {
     public String cambiarEstadoEquipoAdmin(@RequestParam Long id,
                                           @RequestParam EstadoEquipo estado,
                                           RedirectAttributes flash) {
+        if (estado == EstadoEquipo.EN_MANTENIMIENTO) {
+            flash.addFlashAttribute("mensajeError",
+                    "El estado EN MANTENIMIENTO se activa al registrar una intervención en el módulo de Mantenimiento.");
+            return "redirect:/admin/equipos";
+        }
         try {
             equipoService.cambiarEstado(id, estado);
-            flash.addFlashAttribute("mensajeExito", "Estado del equipo actualizado a " + estado.name());
+            flash.addFlashAttribute("mensajeExito", "Estado del equipo actualizado a " + estado.name().replace('_', ' '));
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", e.getMessage());
         }

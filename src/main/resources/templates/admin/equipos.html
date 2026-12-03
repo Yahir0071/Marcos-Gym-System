@@ -10,6 +10,7 @@
             <p>INVENTARIO DE MÁQUINAS, PESAS Y EQUIPOS BIOMECÁNICOS</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/admin/mantenimientos}" class="btn btn-outline">IR A MANTENIMIENTO</a>
             <a th:href="@{/admin/reporte-mantenimiento}" class="btn btn-outline">VER REPORTE TÉCNICO</a>
             <button type="button" class="btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoEquipo">+ REGISTRAR EQUIPO</button>
         </div>
@@ -50,7 +51,7 @@
                 <th>CÓDIGO</th>
                 <th>NOMBRE</th>
                 <th>ESTADO ACTUAL</th>
-                <th>CAMBIAR ESTADO</th>
+                <th>DISPONIBILIDAD</th>
                 <th>ACCIONES</th>
             </tr>
             </thead>
@@ -65,12 +66,17 @@
                     <span th:if="${equipo.estado == null}" class="text-muted">-</span>
                 </td>
                 <td>
-                    <form th:action="@{/admin/equipos/cambiar-estado}" method="post" class="d-flex gap-1 align-items-center">
+                    <div th:if="${equipo.estado != null and equipo.estado.name() == 'EN_MANTENIMIENTO'}" class="d-flex align-items-center gap-2">
+                        <a th:href="@{/admin/mantenimientos}" class="btn btn-outline btn-sm px-2 py-1 text-2xs">
+                            <i class="fa-solid fa-wrench text-primary me-1" aria-hidden="true"></i> GESTIONAR EN MANTENIMIENTO
+                        </a>
+                    </div>
+                    <form th:unless="${equipo.estado != null and equipo.estado.name() == 'EN_MANTENIMIENTO'}"
+                          th:action="@{/admin/equipos/cambiar-estado}" method="post" class="d-flex gap-1 align-items-center">
                         <input type="hidden" name="id" th:value="${equipo.id}">
                         <select name="estado" class="form-select form-select-sm py-1 bg-dark text-light border-secondary"
-                                th:attr="aria-label=${'Cambiar estado del equipo ' + equipo.codigo}">
+                                th:attr="aria-label=${'Cambiar disponibilidad del equipo ' + equipo.codigo}">
                             <option value="OPERATIVO" th:selected="${equipo.estado != null and equipo.estado.name() == 'OPERATIVO'}">OPERATIVO</option>
-                            <option value="EN_MANTENIMIENTO" th:selected="${equipo.estado != null and equipo.estado.name() == 'EN_MANTENIMIENTO'}">EN MANTENIMIENTO</option>
                             <option value="FUERA_DE_SERVICIO" th:selected="${equipo.estado != null and equipo.estado.name() == 'FUERA_DE_SERVICIO'}">FUERA DE SERVICIO</option>
                         </select>
                         <button type="submit" class="btn btn-outline btn-sm px-2 py-1 text-xs">ACTUALIZAR</button>
@@ -112,7 +118,6 @@
                                 <label for="equipoEstado" class="form-label">ESTADO INICIAL</label>
                                 <select id="equipoEstado" name="estado" class="form-select" required>
                                     <option value="OPERATIVO">OPERATIVO</option>
-                                    <option value="EN_MANTENIMIENTO">EN MANTENIMIENTO</option>
                                     <option value="FUERA_DE_SERVICIO">FUERA DE SERVICIO</option>
                                 </select>
                             </div>

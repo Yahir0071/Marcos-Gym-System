@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -362,22 +363,46 @@ public class ChatbotServiceImpl implements ChatbotService {
                         true, "Por el momento no hay planes activos publicados. Consulta en recepción.",
                         "LOCAL", ctx.iaDisponible(), rest, List.of("Horarios y ubicación"), List.of(), List.of());
             }
-            String resumen = planes.stream().limit(4).map(p -> String.format(Locale.ROOT,
-                    "• **%s:** S/ %.2f/mes (Trimestral -10%% · Anual -20%%)",
-                    p.getNombre(), p.getPrecio())).collect(Collectors.joining("\n"));
+            String nombresPlanes = planes.stream()
+                    .map(Plan::getNombre)
+                    .filter(n -> n != null && !n.isBlank())
+                    .collect(Collectors.joining(", "));
+
+            Set<BeneficioPlan> basicos = Set.of(
+                    BeneficioPlan.MUSCULACION_PESO_LIBRE,
+                    BeneficioPlan.ZONA_CARDIO_HIIT,
+                    BeneficioPlan.CARNET_DIGITAL
+            );
 
             List<Map<String, String>> tarjetas = planes.stream().limit(4).map(p -> {
-                String bens = p.getListaBeneficios().stream().limit(3).map(BeneficioPlan::getEtiqueta)
+                List<BeneficioPlan> todos = p.getListaBeneficios();
+                List<BeneficioPlan> destacados = todos.stream()
+                        .filter(b -> !basicos.contains(b))
+                        .toList();
+                List<BeneficioPlan> aMostrar = destacados.size() >= 2 ? destacados : todos;
+                String bens = aMostrar.stream().limit(3).map(BeneficioPlan::getEtiquetaComparador)
                         .collect(Collectors.joining(" · "));
+                String subtitulo;
+                if (p.getDescripcion() != null && !p.getDescripcion().isBlank()) {
+                    subtitulo = bens.isBlank() ? p.getDescripcion().trim() : p.getDescripcion().trim() + " · " + bens;
+                } else if (!bens.isBlank()) {
+                    subtitulo = bens;
+                } else {
+                    subtitulo = String.format(Locale.ROOT, "Trimestral S/ %.2f · Anual S/ %.2f",
+                            PeriodoMembresia.TRIMESTRAL.total(p.getPrecio()), PeriodoMembresia.ANUAL.total(p.getPrecio()));
+                }
+
+                String upper = p.getNombre() == null ? "" : p.getNombre().toUpperCase(Locale.ROOT);
+                String badge = upper.contains("PLUS") ? "MÁS ELEGIDO ⚡"
+                        : (upper.contains("VIP") || upper.contains("PREMIUM")) ? "MÁXIMO NIVEL"
+                        : "MATRÍCULA S/ 0";
+
                 Map<String, String> card = new LinkedHashMap<>();
                 card.put("tipo", "PLAN");
                 card.put("titulo", p.getNombre());
                 card.put("precio", String.format(Locale.ROOT, "S/ %.2f / mes", p.getPrecio()));
-                card.put("subtitulo", bens.isBlank()
-                        ? String.format(Locale.ROOT, "Trimestral S/ %.2f · Anual S/ %.2f",
-                        PeriodoMembresia.TRIMESTRAL.total(p.getPrecio()), PeriodoMembresia.ANUAL.total(p.getPrecio()))
-                        : bens);
-                card.put("badge", "MATRÍCULA S/ 0");
+                card.put("subtitulo", subtitulo);
+                card.put("badge", badge);
                 card.put("url", p.getId() != null ? "/registrarse?planId=" + p.getId() : "/planes");
                 card.put("cta", "Elegir plan");
                 return card;
@@ -385,7 +410,7 @@ public class ChatbotServiceImpl implements ChatbotService {
 
             return new ChatbotResponseDTO(
                     true,
-                    "Estos son nuestros **planes activos** (todos con matrícula S/ 0):\n" + resumen,
+                    "Estos son nuestros **planes activos** (" + nombresPlanes + "), todos con **matrícula S/ 0** (Trimestral -10% · Anual -20%):",
                     "LOCAL", ctx.iaDisponible(), rest,
                     List.of("Promociones vigentes", "Cómo inscribirme", "Ver suplementos"),
                     List.of(Map.of("texto", "Comparar planes", "url", "/planes")),

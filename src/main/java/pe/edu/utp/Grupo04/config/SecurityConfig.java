@@ -41,7 +41,7 @@ public class SecurityConfig {
 
     public static final String[] RECURSOS_PUBLICOS = {"/css/**", "/js/**", "/img/**", "/favicon.ico", "/error"};
     public static final String[] PAGINAS_PUBLICAS = {"/", "/inicio", "/planes", "/promociones", "/productos",
-            "/afluencia", "/detalle-producto", "/public/detalle-producto", "/login", "/registrarse", "/registro", "/register"};
+            "/afluencia", "/detalle-producto", "/public/detalle-producto", "/libro-reclamaciones", "/login", "/registrarse", "/registro", "/register"};
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final SessionValidityFilter sessionValidityFilter;
@@ -169,7 +169,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/recuperar-contrasena", "/recuperar-contrasena/enviado",
                         "/restablecer-contrasena", "/restablecer-contrasena/confirmada").permitAll()
                 .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/correo",
-                        "/restablecer-contrasena").permitAll()
+                        "/restablecer-contrasena", "/libro-reclamaciones").permitAll()
 
                 // 3. Autenticación pública, login JWT y Chatbot (con CSRF obligatorio en POST)
                 .requestMatchers("/login", "/registrarse", "/registro", "/register", "/api/auth/login").permitAll()
