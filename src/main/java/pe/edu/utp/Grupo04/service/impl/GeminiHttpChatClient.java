@@ -31,10 +31,10 @@ public class GeminiHttpChatClient implements GeminiChatClient {
 
     public GeminiHttpChatClient(
             @Value("${app.chatbot.gemini-api-key:}") String apiKey,
-            @Value("${app.chatbot.gemini-model:gemini-2.5-flash}") String model,
+            @Value("${app.chatbot.gemini-model:gemini-3.5-flash-lite}") String model,
             @Value("${app.chatbot.ia-habilitada:true}") boolean iaHabilitada) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
-        this.model = (model == null || model.isBlank()) ? "gemini-2.5-flash" : model.trim();
+        this.model = (model == null || model.isBlank()) ? "gemini-3.5-flash-lite" : model.trim();
         this.iaHabilitada = iaHabilitada;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
@@ -89,7 +89,7 @@ public class GeminiHttpChatClient implements GeminiChatClient {
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(10))
+                    .timeout(Duration.ofSeconds(20))
                     .header("Content-Type", "application/json")
                     .header("x-goog-api-key", apiKey)
                     .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body), StandardCharsets.UTF_8))
@@ -97,7 +97,8 @@ public class GeminiHttpChatClient implements GeminiChatClient {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.warn("Gemini API respondió HTTP {}. Activando fallback local.", response.statusCode());
+                log.warn("Gemini API ({}) respondió HTTP {}: {}. Activando fallback local.",
+                        model, response.statusCode(), response.body());
                 return Optional.empty();
             }
 
