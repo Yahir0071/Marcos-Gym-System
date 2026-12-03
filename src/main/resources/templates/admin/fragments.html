@@ -147,6 +147,8 @@
             </a>
         </nav>
 
+        <a sec:authorize="hasRole('GESTOR_TECNICO')" th:href="@{/tecnico/perfil}" th:class="'sidebar-link mx-3 ' + (${activeItem == 'perfil'} ? 'active' : '')" th:attr="aria-current=${activeItem == 'perfil' ? 'page' : null}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span></a>
+        <a sec:authorize="hasAnyRole('ADMINISTRACION', 'RECEPCION')" th:href="@{/admin/perfil}" th:class="'sidebar-link mx-3 ' + (${activeItem == 'perfil'} ? 'active' : '')" th:attr="aria-current=${activeItem == 'perfil' ? 'page' : null}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span>MI PERFIL</span></a>
         <div class="p-3 mt-auto border-top border-secondary">
             <form th:action="@{/logout}" method="post" class="m-0 p-0">
                 <button type="submit" class="sidebar-link text-danger border-0 bg-transparent w-100 text-start" style="cursor: pointer;">
