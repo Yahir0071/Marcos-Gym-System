@@ -22,6 +22,21 @@ function element(tag, cls, text) {
     return node;
 }
 
+export async function hydrateTopbarStreak() {
+    const badge = document.getElementById("topbarStreakCount");
+    if (!badge) return;
+    try {
+        const res = await fetch("/cliente/api/rutina", { headers: { Accept: "application/json" } });
+        if (!res.ok || res.redirected) return;
+        const data = await res.json();
+        if (typeof data?.racha === "number") {
+            badge.textContent = data.racha > 0 ? `${data.racha} SESIONES 🔥` : "0 SESIONES";
+        }
+    } catch {
+        /* Silencioso si no hay sesión o red */
+    }
+}
+
 export async function initWorkoutTracker() {
     const grid = document.getElementById("weeklyWorkoutGrid");
     if (!grid) return;

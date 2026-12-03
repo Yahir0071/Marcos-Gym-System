@@ -51,11 +51,23 @@ public class RegistrationEmailVerification {
 
     public RegistrationEmailVerification(ObjectProvider<JavaMailSender> mail, Clock loginClock,
                                          @Value("${app.mail.from:}") String from,
-                                         @Value("${app.jwt.secret}") String secret) {
+                                         @Value("${app.jwt.secret:}") String secret) {
         this.mail = mail;
         this.from = from;
-        this.secret = secret.getBytes(StandardCharsets.UTF_8);
+        this.secret = deriveKey(secret);
         this.clock = loginClock;
+    }
+
+    private static byte[] deriveKey(String rawSecret) {
+        if (rawSecret == null || rawSecret.isBlank()) {
+            return new byte[0];
+        }
+        try {
+            MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+            return sha256.digest(("registration-email-verification:" + rawSecret).getBytes(StandardCharsets.UTF_8));
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("Email verification key derivation unavailable", ex);
+        }
     }
 
     public static boolean validAddress(String email) {
@@ -65,7 +77,7 @@ public class RegistrationEmailVerification {
     public Outcome send(HttpSession session, String email, String address) {
         if (!validAddress(email)) return Outcome.INVALID_EMAIL;
         var sender = mail.getIfAvailable();
-        if (sender == null || from.isBlank()) return Outcome.UNAVAILABLE;
+        if (sender == null || from.isBlank() || secret.length == 0) return Outcome.UNAVAILABLE;
         synchronized (WebUtils.getSessionMutex(session)) {
             Instant now = clock.instant();
             if (matches(state(session), email, now, true)) return Outcome.VERIFIED;

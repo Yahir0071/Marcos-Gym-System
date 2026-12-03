@@ -46,7 +46,7 @@ export function initChatbot() {
     }
 
     function esImagenSegura(url) {
-        return typeof url === "string" && (url.startsWith("/img/") || url.startsWith("/"));
+        return typeof url === "string" && url.startsWith("/") && !url.startsWith("//");
     }
 
     function renderTextoSeguro(container, texto) {

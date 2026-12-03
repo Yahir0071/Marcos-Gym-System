@@ -399,22 +399,85 @@ video {
 .grid-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.5rem; }
 .grid-products {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+    gap: 1.5rem;
     width: 100%;
 }
 .grid-products .product-item-card {
     width: 100%;
     height: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
 }
-@media (max-width: 1400px) {
-    .grid-products { grid-template-columns: repeat(3, 1fr); }
+.product-card-media {
+    padding: 0.9rem 0.9rem 0.25rem;
+    position: relative;
 }
-@media (max-width: 992px) {
-    .grid-products { grid-template-columns: repeat(2, 1fr); }
+.product-img-stage {
+    height: 210px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f4f8 78%, #e4e9f0 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0.75rem;
+    position: relative;
 }
-@media (max-width: 576px) {
-    .grid-products { grid-template-columns: 1fr; }
+.product-img-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    transition: transform 0.35s ease;
+}
+.product-item-card:hover .product-img-stage img {
+    transform: scale(1.06);
+}
+.product-featured-badge {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.product-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.2;
+}
+.product-card-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.5em;
+    line-height: 1.4;
+}
+.product-cart-thumb {
+    background: #f4f6f9;
+    overflow: hidden;
+}
+.product-detail-stage {
+    background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f4f8 78%, #e4e9f0 100%);
+    border-radius: 10px;
+    overflow: hidden;
+    padding: 1.25rem;
+    height: 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.product-detail-stage img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 6px;
 }
 .grid-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1.25rem; }
 .grid-2-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1.5rem; }
@@ -1949,4 +2012,14 @@ video {
 
 #gymHighlightsCarousel .carousel-caption {
     bottom: 2.5rem;
+}
+
+/* ================== ACCESIBILIDAD: REDUCED MOTION ================== */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

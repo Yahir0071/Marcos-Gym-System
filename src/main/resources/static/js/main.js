@@ -52,8 +52,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (document.getElementById("loginCountdown")) {
         cargar(import("./auth/login.js?v=2"), m => m.startLoginCountdown());
     }
+    if (!document.getElementById("main-content")) {
+        const mainTarget = document.querySelector("main, .auth-card, section");
+        if (mainTarget) mainTarget.id = "main-content";
+    }
+
     if (document.getElementById("weeklyWorkoutGrid")) {
         cargar(import("./cliente/rutina.js"), m => m.initWorkoutTracker());
+    } else if (document.getElementById("topbarStreakCount")) {
+        cargar(import("./cliente/rutina.js"), m => m.hydrateTopbarStreak());
     }
     if (ruta === "/cliente/mi-membresia" || ruta === "/cliente/mis-reservas") {
         cargar(import("./cliente/congelamiento.js"), m => {

@@ -1,6 +1,8 @@
 package pe.edu.utp.Grupo04.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -85,7 +87,7 @@ public class AuthRestController {
     }
 
     @PostMapping("/login/confirmar")
-    public ResponseEntity<?> confirm(@RequestBody LoginConfirmation request) {
+    public ResponseEntity<?> confirm(@Valid @RequestBody LoginConfirmation request) {
         var proof = twoStep.finishLogin(request.challengeId(), request.code(), TwoStepService.Purpose.API_LOGIN);
         return proof == null ? ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiSecurityError.CREDENTIALS)
                 : token(proof.username(), proof.role(), proof.version());
@@ -96,7 +98,9 @@ public class AuthRestController {
                 username, role, jwtExpirationMs));
     }
 
-    public record LoginConfirmation(UUID challengeId, String code) {}
+    public record LoginConfirmation(
+            @NotNull(message = "El identificador de verificación es obligatorio") UUID challengeId,
+            @NotBlank(message = "El código de verificación es obligatorio") String code) {}
 
     @GetMapping("/me")
     public ResponseEntity<?> obtenerUsuarioAutenticado(Authentication authentication) {
