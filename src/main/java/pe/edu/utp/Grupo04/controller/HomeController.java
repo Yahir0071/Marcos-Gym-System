@@ -18,7 +18,10 @@ import pe.edu.utp.Grupo04.dto.CompraItemDTO;
 import pe.edu.utp.Grupo04.dto.CompraRequestDTO;
 import pe.edu.utp.Grupo04.exception.ValidacionNegocioException;
 import pe.edu.utp.Grupo04.model.Plan;
+import pe.edu.utp.Grupo04.model.Promocion;
+import pe.edu.utp.Grupo04.model.Reclamacion;
 import pe.edu.utp.Grupo04.model.Socio;
+import pe.edu.utp.Grupo04.repository.ReclamacionRepository;
 import pe.edu.utp.Grupo04.service.*;
 
 import java.nio.charset.StandardCharsets;
@@ -46,6 +49,7 @@ public class HomeController {
     private final TransactionTemplate transacciones;
     private final RegistrationEmailVerification emailVerification;
     private final RegistroEmailNotificacionService registroEmailNotificacionService;
+    private final ReclamacionRepository reclamacionRepository;
 
     public HomeController(PlanService planService,
                           PromocionService promocionService,
@@ -55,7 +59,8 @@ public class HomeController {
                           OrdenCompraService ordenCompraService,
                           TransactionTemplate transacciones,
                           RegistrationEmailVerification emailVerification,
-                          RegistroEmailNotificacionService registroEmailNotificacionService) {
+                          RegistroEmailNotificacionService registroEmailNotificacionService,
+                          ReclamacionRepository reclamacionRepository) {
         this.planService = planService;
         this.promocionService = promocionService;
         this.productoService = productoService;
@@ -65,6 +70,7 @@ public class HomeController {
         this.transacciones = transacciones;
         this.emailVerification = emailVerification;
         this.registroEmailNotificacionService = registroEmailNotificacionService;
+        this.reclamacionRepository = reclamacionRepository;
     }
 
     @GetMapping({"/", "/inicio"})
@@ -119,9 +125,24 @@ public class HomeController {
             return "public/libro-reclamaciones";
         }
 
-        String codigo = String.format("LR-2026-%05d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10000, 99999));
-        String fechaHora = java.time.ZonedDateTime.now(TarifaInscripcion.ZONA_LIMA)
-                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        java.time.ZonedDateTime ahora = java.time.ZonedDateTime.now(TarifaInscripcion.ZONA_LIMA);
+        Reclamacion reclamacion = new Reclamacion();
+        reclamacion.setTipo(tipoNorm);
+        reclamacion.setBien(bienNorm);
+        reclamacion.setNombres(nombresLimpio);
+        reclamacion.setDocumento(docLimpio);
+        reclamacion.setEmail(emailLimpio.toLowerCase(Locale.ROOT));
+        reclamacion.setTelefono(telLimpio.isEmpty() ? null : telLimpio);
+        reclamacion.setDetalle(detalleLimpio);
+        reclamacion.setPedido(pedidoLimpio.isEmpty() ? "Atención y respuesta conforme a ley." : pedidoLimpio);
+        reclamacion.setEstado("PENDIENTE");
+        reclamacion.setFechaRegistro(ahora.toLocalDateTime());
+        Reclamacion guardada = reclamacionRepository.save(reclamacion);
+        String codigo = String.format("LR-%d-%05d", ahora.getYear(), guardada.getId());
+        guardada.setCodigo(codigo);
+        reclamacionRepository.save(guardada);
+
+        String fechaHora = ahora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
 
         model.addAttribute("constanciaRegistrada", true);
         model.addAttribute("codigoReclamo", codigo);
@@ -133,7 +154,7 @@ public class HomeController {
         model.addAttribute("emailReclamo", emailLimpio);
         model.addAttribute("telefonoReclamo", telLimpio.isEmpty() ? "No indicado" : telLimpio);
         model.addAttribute("detalleReclamo", detalleLimpio);
-        model.addAttribute("pedidoReclamo", pedidoLimpio.isEmpty() ? "Atención y respuesta conforme a ley." : pedidoLimpio);
+        model.addAttribute("pedidoReclamo", guardada.getPedido());
         return "public/libro-reclamaciones";
     }
 
@@ -144,13 +165,17 @@ public class HomeController {
     @GetMapping({"/registrarse", "/register"})
     public String vistaRegistro(@RequestParam(required = false) Long planId,
                                 @RequestParam(defaultValue = "MENSUAL") String periodo,
+                                @RequestParam(required = false) String cupon,
                                 Model model) {
         var planes = listarPlanesContratables();
         Plan elegido = planes.stream().filter(p -> p.getId().equals(planId)).findFirst().orElseGet(() ->
                 planes.stream().filter(p -> p.getNombre() != null && p.getNombre().toUpperCase(Locale.ROOT).contains("PLUS"))
                         .findFirst().orElseGet(() -> planes.isEmpty() ? null : planes.getFirst()));
+        String cuponNorm = texto(cupon).toUpperCase(Locale.ROOT);
+        Promocion promoDb = promocionService.buscarVigentePorCodigo(cuponNorm).orElse(null);
+        String cuponValido = (promoDb != null || TarifaInscripcion.CUPONES_DEMO.contains(cuponNorm)) ? cuponNorm : "";
         prepararResumen(model, planes, elegido,
-                PERIODOS.contains(periodo) ? periodo : "MENSUAL", "");
+                PERIODOS.contains(periodo) ? periodo : "MENSUAL", cuponValido);
         model.addAttribute("metodoPago", "ONLINE");
         model.addAttribute("tipoComprobante", "BOLETA");
         return "register";
@@ -166,7 +191,8 @@ public class HomeController {
         String metodo = texto(datos.metodoPago());
         String comprobante = texto(datos.tipoComprobante());
         String cupon = texto(datos.cupon()).toUpperCase(Locale.ROOT);
-        boolean cuponValido = cupon.isEmpty() || TarifaInscripcion.CUPONES_DEMO.contains(cupon);
+        Promocion promoDb = promocionService.buscarVigentePorCodigo(cupon).orElse(null);
+        boolean cuponValido = cupon.isEmpty() || promoDb != null || TarifaInscripcion.CUPONES_DEMO.contains(cupon);
         boolean planValido = elegido != null && elegido.getPrecio() != null && elegido.getPrecio() >= 1;
         Plan planParaVista = planValido ? elegido : (planes.isEmpty() ? null : planes.getFirst());
         prepararResumen(model, planes, planParaVista,
@@ -252,7 +278,7 @@ public class HomeController {
         nuevo.setTelefono(telefono.isEmpty() ? null : telefono);
         nuevo.setGenero(genero.isEmpty() ? null : genero);
         nuevo.setFechaNacimiento(nacimiento);
-        TarifaInscripcion tarifa = TarifaInscripcion.calcular(elegido, periodo, cupon);
+        TarifaInscripcion tarifa = TarifaInscripcion.calcular(elegido, periodo, cupon, promoDb);
         try {
             if ("RECEPCION".equals(metodo)) {
                 var reserva = transacciones.execute(status -> {
@@ -346,11 +372,18 @@ public class HomeController {
         model.addAttribute("cupon", cupon);
         model.addAttribute("periodo", periodo);
         model.addAttribute("fechaNacimientoMax", LocalDate.now(TarifaInscripcion.ZONA_LIMA).minusYears(18));
-        model.addAttribute("cuponesValidos", TarifaInscripcion.CUPONES_DEMO);
+        java.util.Set<String> cuponesValidos = new java.util.LinkedHashSet<>(TarifaInscripcion.CUPONES_DEMO);
+        promocionService.listarVigentes().stream()
+                .map(Promocion::getCodigo)
+                .filter(c -> c != null && !c.isBlank())
+                .map(c -> c.strip().toUpperCase(Locale.ROOT))
+                .forEach(cuponesValidos::add);
+        model.addAttribute("cuponesValidos", cuponesValidos);
         if (plan == null || plan.getPrecio() == null || plan.getPrecio() < 1) {
             return;
         }
-        TarifaInscripcion tarifa = TarifaInscripcion.calcular(plan, periodo, cupon);
+        Promocion promoDb = promocionService.buscarVigentePorCodigo(cupon).orElse(null);
+        TarifaInscripcion tarifa = TarifaInscripcion.calcular(plan, periodo, cupon, promoDb);
         LocalDate hoy = LocalDate.now(TarifaInscripcion.ZONA_LIMA);
         int dias = plan.getDuracionDias() != null && plan.getDuracionDias() > 0 ? plan.getDuracionDias() : 30;
         model.addAttribute("meses", tarifa.meses());

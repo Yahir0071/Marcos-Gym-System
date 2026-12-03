@@ -1,6 +1,7 @@
 package pe.edu.utp.Grupo04.service;
 
 import pe.edu.utp.Grupo04.model.Plan;
+import pe.edu.utp.Grupo04.model.Promocion;
 import pe.edu.utp.Grupo04.model.enums.PeriodoMembresia;
 
 import java.math.BigDecimal;
@@ -17,6 +18,10 @@ public record TarifaInscripcion(String periodo, int meses, int porcentajePeriodo
     public static final Set<String> CUPONES_DEMO = Set.of("ENERGY2X1", "APERTURA10", "SHAKERPRO");
 
     public static TarifaInscripcion calcular(Plan plan, String periodo, String cupon) {
+        return calcular(plan, periodo, cupon, null);
+    }
+
+    public static TarifaInscripcion calcular(Plan plan, String periodo, String cupon, Promocion promocionDb) {
         PeriodoMembresia duracion = PeriodoMembresia.interpretar(periodo);
         int meses = duracion.getMeses();
         int descuentoPeriodo = meses == 12 ? 20 : meses == 3 ? 10 : 0;
@@ -25,10 +30,18 @@ public record TarifaInscripcion(String periodo, int meses, int porcentajePeriodo
                 .setScale(2, RoundingMode.HALF_UP);
         BigDecimal monto = BigDecimal.valueOf(duracion.total(plan.getPrecio()))
                 .setScale(2, RoundingMode.HALF_UP);
-        boolean cuponValido = CUPONES_DEMO.contains(cupon == null ? "" : cupon.strip().toUpperCase(Locale.ROOT));
-        BigDecimal descuentoCupon = cuponValido
-                ? BigDecimal.valueOf(30).min(monto.subtract(BigDecimal.ONE).max(BigDecimal.ZERO)).setScale(2, RoundingMode.HALF_UP)
-                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal maximoDescuento = monto.subtract(BigDecimal.ONE).max(BigDecimal.ZERO);
+        BigDecimal descuentoCupon;
+        if (promocionDb != null && promocionDb.getPorcentajeDescuento() != null && promocionDb.getPorcentajeDescuento() > 0) {
+            BigDecimal pct = BigDecimal.valueOf(promocionDb.getPorcentajeDescuento())
+                    .divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+            descuentoCupon = monto.multiply(pct).min(maximoDescuento).setScale(2, RoundingMode.HALF_UP);
+        } else {
+            boolean cuponValido = CUPONES_DEMO.contains(cupon == null ? "" : cupon.strip().toUpperCase(Locale.ROOT));
+            descuentoCupon = cuponValido
+                    ? BigDecimal.valueOf(30).min(maximoDescuento).setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
         return new TarifaInscripcion(duracion.name(), meses, descuentoPeriodo, subtotal,
                 descuentoCupon, monto.subtract(descuentoCupon).setScale(2, RoundingMode.HALF_UP));
     }

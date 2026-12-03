@@ -66,13 +66,16 @@ export function initAfluenciaSelector() {
 
             const bestEl = document.getElementById("bestTimeSlotText");
             if (bestEl) {
-                if (m === 0 && md === 0 && t === 0) {
+                const slots = [
+                    { label: "06:00 – 11:00", val: m },
+                    { label: "11:00 – 16:00", val: md },
+                    { label: "16:00 – 23:00", val: t }
+                ].filter((s) => s.val > 0);
+                if (slots.length === 0) {
                     bestEl.textContent = "SIN REGISTROS RECIENTES";
                 } else {
-                    const minVal = Math.min(m, md, t);
-                    if (minVal === m) bestEl.textContent = `06:00 – 11:00 (${m}% OCUPACIÓN)`;
-                    else if (minVal === md) bestEl.textContent = `11:00 – 16:00 (${md}% OCUPACIÓN)`;
-                    else bestEl.textContent = `16:00 – 23:00 (${t}% OCUPACIÓN)`;
+                    const best = slots.reduce((a, b) => (b.val < a.val ? b : a));
+                    bestEl.textContent = `${best.label} (${best.val}% OCUPACIÓN)`;
                 }
             }
         });

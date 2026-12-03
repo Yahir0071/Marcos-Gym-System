@@ -69,10 +69,15 @@
                                         DNI 72563123 &bull; carlos.mendoza@ejemplo.com
                                     </div>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-6" th:if="${ordenActual['tipoConcepto'] == 'PRODUCTO'}">
                                     <div class="text-muted font-anton text-2xs mb-1">PUNTO DE RECOJO</div>
                                     <div class="text-light fw-bold">Counter de Recepción &bull; Energy Gym</div>
                                     <div class="text-muted text-2xs">Presentando DNI físico y código <span class="text-light" th:text="${ordenActual['codigo']}">#PED-00521</span></div>
+                                </div>
+                                <div class="col-md-6" th:unless="${ordenActual['tipoConcepto'] == 'PRODUCTO'}">
+                                    <div class="text-muted font-anton text-2xs mb-1">ACTIVACIÓN DE MEMBRESÍA</div>
+                                    <div class="text-light fw-bold">Portal del Cliente &bull; Energy Gym</div>
+                                    <div class="text-muted text-2xs">Estado: <span class="text-light" th:text="${ordenActual['estadoEntrega']}">ACTIVADA</span></div>
                                 </div>
                             </div>
                         </div>

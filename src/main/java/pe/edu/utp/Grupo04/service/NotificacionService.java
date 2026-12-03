@@ -30,7 +30,7 @@ public class NotificacionService {
         this.promociones = promociones;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<Aviso> listarVisibles(String username) {
         Usuario usuario = usuarios.findByUsername(username).orElseThrow();
         List<Aviso> avisos = generarAvisos(username);

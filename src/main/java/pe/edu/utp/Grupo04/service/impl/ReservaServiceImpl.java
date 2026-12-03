@@ -6,10 +6,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.Grupo04.exception.AccesoDenegadoException;
 import pe.edu.utp.Grupo04.exception.RecursoNoEncontradoException;
+import pe.edu.utp.Grupo04.model.Orden;
 import pe.edu.utp.Grupo04.model.Producto;
 import pe.edu.utp.Grupo04.model.Reserva;
 import pe.edu.utp.Grupo04.model.Socio;
 import pe.edu.utp.Grupo04.model.enums.EstadoReserva;
+import pe.edu.utp.Grupo04.repository.OrdenRepository;
 import pe.edu.utp.Grupo04.repository.ProductoRepository;
 import pe.edu.utp.Grupo04.repository.ReservaRepository;
 import pe.edu.utp.Grupo04.repository.SocioRepository;
@@ -28,21 +30,24 @@ public class ReservaServiceImpl implements ReservaService {
     private final SocioRepository socioRepository;
     private final ProductoRepository productoRepository;
     private final ProductoService productoService;
+    private final OrdenRepository ordenRepository;
 
     public ReservaServiceImpl(ReservaRepository reservaRepository,
                               SocioRepository socioRepository,
                               ProductoRepository productoRepository,
-                              ProductoService productoService) {
+                              ProductoService productoService,
+                              OrdenRepository ordenRepository) {
         this.reservaRepository = reservaRepository;
         this.socioRepository = socioRepository;
         this.productoRepository = productoRepository;
         this.productoService = productoService;
+        this.ordenRepository = ordenRepository;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Reserva> listarTodas() {
-        return reservaRepository.findAll();
+        return reservaRepository.findAllByOrderByFechaReservaDesc();
     }
 
     @Override
@@ -111,6 +116,7 @@ public class ReservaServiceImpl implements ReservaService {
         if (nuevoEstado == EstadoReserva.CANCELADA &&
                 (estadoAnterior == EstadoReserva.PENDIENTE || estadoAnterior == EstadoReserva.CONFIRMADA)) {
             productoService.restaurarStock(reserva.getProducto().getId(), reserva.getCantidad());
+            cancelarOrdenesEnProcesoAsociadas(reserva.getId());
         }
 
         reserva.setEstado(nuevoEstado);
@@ -137,18 +143,38 @@ public class ReservaServiceImpl implements ReservaService {
             throw new IllegalStateException("No se puede cancelar una reserva que ya ha sido entregada en recepción.");
         }
 
-        // Restaurar inventario una única vez
-        if (reserva.getEstado() == EstadoReserva.PENDIENTE || reserva.getEstado() == EstadoReserva.CONFIRMADA) {
+        if (reserva.getEstado() == EstadoReserva.CONFIRMADA) {
+            throw new IllegalStateException("No puedes cancelar una reserva ya pagada y confirmada. Solicita apoyo en recepción.");
+        }
+
+        // Restaurar inventario una única vez y cancelar órdenes EN_PROCESO asociadas
+        if (reserva.getEstado() == EstadoReserva.PENDIENTE) {
             productoService.restaurarStock(reserva.getProducto().getId(), reserva.getCantidad());
+            cancelarOrdenesEnProcesoAsociadas(reserva.getId());
         }
 
         reserva.setEstado(EstadoReserva.CANCELADA);
         return reservaRepository.save(reserva);
     }
 
+    private void cancelarOrdenesEnProcesoAsociadas(Long reservaId) {
+        if (reservaId == null || ordenRepository == null) {
+            return;
+        }
+        List<Orden> pendientes = ordenRepository.findByReservaIdAndEstadoPago(reservaId, "EN_PROCESO");
+        if (pendientes == null) {
+            return;
+        }
+        for (Orden orden : pendientes) {
+            orden.setEstadoPago("CANCELADO");
+            orden.setEstadoEntrega("SIN CARGO");
+            ordenRepository.save(orden);
+        }
+    }
+
     @Override
     @Transactional(readOnly = true)
     public long contarPendientes() {
-        return reservaRepository.countByEstado(EstadoReserva.PENDIENTE);
+        return reservaRepository.countByEstadoIn(List.of(EstadoReserva.PENDIENTE, EstadoReserva.CONFIRMADA));
     }
 }

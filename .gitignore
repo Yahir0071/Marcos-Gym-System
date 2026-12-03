@@ -43,3 +43,4 @@ HELP.md
 
 .env
 application-local.properties
+uploads/

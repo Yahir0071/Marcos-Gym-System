@@ -2,7 +2,8 @@
             <div class="card product-detail-box border-secondary p-3">
                 <div class="product-detail-stage">
                     <img th:if="${producto.imagenUrl != null and !#strings.isEmpty(producto.imagenUrl)}"
-                         th:src="@{${producto.imagenUrl}}" th:alt="${producto.nombre}">
+                         th:src="@{${producto.imagenUrl}}" th:alt="${producto.nombre}"
+                         onerror="this.onerror=null;this.src='/img/whey.jpg';">
                     <span th:unless="${producto.imagenUrl != null and !#strings.isEmpty(producto.imagenUrl)}"
                           class="text-secondary mx-auto">Sin imagen disponible</span>
                 </div>

@@ -49,7 +49,23 @@ public class PromocionServiceImpl implements PromocionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<Promocion> buscarVigentePorCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            return Optional.empty();
+        }
+        String buscado = codigo.strip();
+        return listarVigentes().stream()
+                .filter(p -> p.getCodigo() != null && p.getCodigo().strip().equalsIgnoreCase(buscado))
+                .findFirst();
+    }
+
+    @Override
     public Promocion guardar(Promocion promocion) {
+        if (promocion.getCodigo() != null) {
+            String limpio = promocion.getCodigo().strip().toUpperCase(java.util.Locale.ROOT);
+            promocion.setCodigo(limpio.isEmpty() ? null : limpio);
+        }
         if (promocion.getFechaInicio() != null && promocion.getFechaFin() != null) {
             if (promocion.getFechaFin().isBefore(promocion.getFechaInicio())) {
                 throw new ValidacionNegocioException("La fecha de fin de la promoción debe ser posterior o igual a la fecha de inicio.");

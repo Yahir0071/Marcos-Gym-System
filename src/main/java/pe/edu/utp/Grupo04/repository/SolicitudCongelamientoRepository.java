@@ -31,6 +31,9 @@ public interface SolicitudCongelamientoRepository extends JpaRepository<Solicitu
         Long getMembresiaId();
     }
 
+    List<SolicitudCongelamiento> findByMembresiaIdAndEstado(
+            Long membresiaId, EstadoSolicitudCongelamiento estado);
+
     List<SolicitudCongelamiento> findByMembresiaIdAndEstadoAndFechaInicioSolicitadaLessThanEqual(
             Long membresiaId, EstadoSolicitudCongelamiento estado, LocalDate ultimaFecha);
 }

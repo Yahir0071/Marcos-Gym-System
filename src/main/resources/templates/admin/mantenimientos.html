@@ -121,6 +121,7 @@
                 <td>
                     <div class="d-flex flex-wrap gap-1">
                         <button type="button" class="btn-table-action"
+                                th:if="${m.estado == null or m.estado.name() != 'COMPLETADO'}"
                                 data-bs-toggle="modal"
                                 th:attr="data-bs-target='#modalEditar' + ${m.id}">
                             EDITAR

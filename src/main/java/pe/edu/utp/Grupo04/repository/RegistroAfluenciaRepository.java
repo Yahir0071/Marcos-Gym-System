@@ -20,7 +20,7 @@ public interface RegistroAfluenciaRepository extends JpaRepository<RegistroAflue
     Optional<RegistroAfluencia> findByFechaAndFranjaHoraria(LocalDate fecha, FranjaHoraria franjaHoraria);
     Optional<RegistroAfluencia> findTopByOrderByFechaRegistroDesc();
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
             INSERT INTO registros_afluencia (fecha, franja_horaria, concurrencia_aprox, fecha_registro)
             VALUES (:fecha, :franja, :concurrencia, :actualizado)
@@ -30,7 +30,7 @@ public interface RegistroAfluenciaRepository extends JpaRepository<RegistroAflue
             """, nativeQuery = true)
     void registrarOActualizar(LocalDate fecha, String franja, Integer concurrencia, LocalDateTime actualizado);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
             INSERT INTO registros_afluencia (fecha, franja_horaria, concurrencia_aprox, fecha_registro)
             VALUES (:fecha, :franja, 1, :actualizado)
@@ -40,7 +40,7 @@ public interface RegistroAfluenciaRepository extends JpaRepository<RegistroAflue
             """, nativeQuery = true)
     void incrementarAfluencia(LocalDate fecha, String franja, LocalDateTime actualizado, int capacidadMaxima);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
             UPDATE registros_afluencia
             SET concurrencia_aprox = GREATEST(0, COALESCE(concurrencia_aprox, 0) - 1),
@@ -48,6 +48,9 @@ public interface RegistroAfluenciaRepository extends JpaRepository<RegistroAflue
             WHERE fecha = :fecha AND franja_horaria = :franja
             """, nativeQuery = true)
     void decrementarAfluencia(LocalDate fecha, String franja, LocalDateTime actualizado);
+
+    @Query("SELECT MAX(r.fecha) FROM RegistroAfluencia r WHERE r.fecha <= :hoy")
+    Optional<LocalDate> findUltimaFechaRegistradaHasta(LocalDate hoy);
 
     @Query("SELECT MAX(r.fecha) FROM RegistroAfluencia r")
     Optional<LocalDate> findUltimaFechaRegistrada();

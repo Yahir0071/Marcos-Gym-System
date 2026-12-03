@@ -97,7 +97,9 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDateTime inicioSiguienteMes = mesActual.plusMonths(1).atDay(1).atStartOfDay();
 
         long totalSocios = socioService.contarTotalSocios();
-        List<Membresia> membresiasActivasLista = membresiaRepository.findByEstado(EstadoMembresia.ACTIVA);
+        List<Membresia> membresiasActivasLista = membresiaRepository.findByEstado(EstadoMembresia.ACTIVA).stream()
+                .filter(m -> m.getFechaFin() == null || !m.getFechaFin().isBefore(hoy))
+                .toList();
         long membresiasActivas = membresiasActivasLista.size();
         List<Membresia> proximasAVencerLista = membresiaService.listarProximasAVencer(7);
         long reservasPendientes = reservaService.contarPendientes();

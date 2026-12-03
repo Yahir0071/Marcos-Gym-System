@@ -24,6 +24,9 @@ public class PromocionDTO {
     @Size(max = 150, message = "El título de la promoción no puede exceder los 150 caracteres")
     private String titulo;
 
+    @Size(max = 40, message = "El código de cupón no puede exceder los 40 caracteres")
+    private String codigo;
+
     @Size(max = 500, message = "La descripción no puede exceder los 500 caracteres")
     private String descripcion;
 

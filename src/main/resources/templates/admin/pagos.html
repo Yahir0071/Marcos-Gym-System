@@ -125,9 +125,9 @@
                 </table>
             </div>
             <nav th:if="${paginaCaja.totalPages > 1}" class="d-flex align-items-center gap-3 mt-3" aria-label="Páginas de caja">
-                <a th:if="${paginaCaja.hasPrevious()}" th:href="@{/admin/pagos(caja=${paginaCaja.number - 1},buscar=${buscar},pendiente=${pendiente},linea=${paginaLinea.number})}" class="btn btn-outline">Anterior</a>
+                <a th:if="${paginaCaja.hasPrevious()}" th:href="@{/admin/pagos(caja=${paginaCaja.number - 1},buscar=${buscar},buscarLinea=${buscarLinea},pendiente=${pendiente},linea=${paginaLinea.number})}" class="btn btn-outline">Anterior</a>
                 <span th:text="|${paginaCaja.number + 1} de ${paginaCaja.totalPages}|"></span>
-                <a th:if="${paginaCaja.hasNext()}" th:href="@{/admin/pagos(caja=${paginaCaja.number + 1},buscar=${buscar},pendiente=${pendiente},linea=${paginaLinea.number})}" class="btn btn-outline">Siguiente</a>
+                <a th:if="${paginaCaja.hasNext()}" th:href="@{/admin/pagos(caja=${paginaCaja.number + 1},buscar=${buscar},buscarLinea=${buscarLinea},pendiente=${pendiente},linea=${paginaLinea.number})}" class="btn btn-outline">Siguiente</a>
             </nav>
         </div>
 
@@ -173,7 +173,7 @@
                     <tbody>
                     <tr th:each="ord : ${comprasOnline}">
                         <td class="code-cell font-anton text-primary" th:text="${ord.codigo}">#PED-00521</td>
-                        <td class="fw-bold" th:text="${ord.boleta}">B001-00000521</td>
+                        <td class="fw-bold" th:text="${ord.estadoPago == 'PAGADO' ? ord.boleta : '—'}">B001-00000521</td>
                         <td th:text="${ord.fecha}">Fecha</td>
                         <td>
                             <div class="fw-bold" th:text="${ord.buyerName}">Cliente</div>
@@ -198,6 +198,12 @@
                             </span>
                             <span th:if="${ord.estadoEntrega == 'ACTIVADA'}" class="badge bg-success">
                                 <i class="fa-solid fa-bolt me-1" aria-hidden="true"></i> ACTIVADA
+                            </span>
+                            <span th:if="${ord.estadoEntrega == 'PENDIENTE DE CONFIRMACIÓN'}" class="badge bg-secondary">
+                                <i class="fa-solid fa-hourglass-half me-1" aria-hidden="true"></i> PENDIENTE
+                            </span>
+                            <span th:if="${ord.estadoEntrega == 'SIN CARGO'}" class="badge bg-dark border border-secondary text-muted">
+                                SIN CARGO
                             </span>
                         </td>
                         <td>
@@ -310,17 +316,28 @@ document.addEventListener("DOMContentLoaded", function() {
             headers[csrfHeader] = csrfToken;
         }
         fetch(url, { method: "POST", headers: headers })
-            .then(function(res) { return res.json(); })
+            .then(function(res) {
+                return res.text().then(function(text) {
+                    var data = {};
+                    try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+                    if (!res.ok) {
+                        throw new Error(data.mensaje || fallbackError);
+                    }
+                    return data;
+                });
+            })
             .then(function(data) {
                 if (data.success) {
-                    window.location.reload();
+                    var currentUrl = new URL(window.location.href);
+                    currentUrl.searchParams.set("tab", "LINEA");
+                    window.location.href = currentUrl.toString();
                 } else if (window.showGymToast) {
                     window.showGymToast(data.mensaje || fallbackError, "fa-triangle-exclamation", "error");
                 }
             })
-            .catch(function() {
+            .catch(function(err) {
                 if (window.showGymToast) {
-                    window.showGymToast("Error de comunicación con el servidor.", "fa-triangle-exclamation", "error");
+                    window.showGymToast(err && err.message ? err.message : "Error de comunicación con el servidor.", "fa-triangle-exclamation", "error");
                 }
             });
     }

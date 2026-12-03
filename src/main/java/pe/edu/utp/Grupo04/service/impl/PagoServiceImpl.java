@@ -100,7 +100,8 @@ public class PagoServiceImpl implements PagoService {
                     + membresia.getMontoReservado().toPlainString() + ".");
         }
         LocalDate inicio = ahora.toLocalDate();
-        LocalDate fin = switch (membresia.getPeriodoReservado()) {
+        String periodo = membresia.getPeriodoReservado() == null ? "MENSUAL" : membresia.getPeriodoReservado();
+        LocalDate fin = switch (periodo) {
             case "ANUAL" -> inicio.plusYears(1);
             case "TRIMESTRAL" -> inicio.plusMonths(3);
             default -> inicio.plusDays(ChronoUnit.DAYS.between(membresia.getFechaInicio(), membresia.getFechaFin()));

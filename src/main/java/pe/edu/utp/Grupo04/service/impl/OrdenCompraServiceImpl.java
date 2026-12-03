@@ -219,6 +219,8 @@ public class OrdenCompraServiceImpl implements OrdenCompraService {
             o.setEstadoPago("PAGADO");
             if ("MEMBRESIA".equals(o.getTipoConcepto())) {
                 registrarPagoSimuladoMembresia(o);
+            } else {
+                o.setFechaConfirmacionPago(java.time.LocalDateTime.now(TarifaInscripcion.ZONA_LIMA));
             }
             o.setEstadoEntrega(entregaPagado(o.getTipoConcepto()));
         }

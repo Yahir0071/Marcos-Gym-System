@@ -24,6 +24,8 @@ public interface OrdenRepository extends JpaRepository<Orden, Long> {
 
     boolean existsByReservaIdAndEstadoPagoIn(Long reservaId, Collection<String> estados);
 
+    List<Orden> findByReservaIdAndEstadoPago(Long reservaId, String estadoPago);
+
 
     @EntityGraph(attributePaths = "detalles")
     Optional<Orden> findByReferencia(String referencia);
@@ -43,8 +45,7 @@ public interface OrdenRepository extends JpaRepository<Orden, Long> {
 
     @Query("""
             select o from Orden o
-            where o.estadoPago in ('PAGADO', 'EN_PROCESO')
-              and (:filtro = '' or locate(:filtro, lower(o.compradorEmail)) > 0
+            where (:filtro = '' or locate(:filtro, lower(o.compradorEmail)) > 0
                 or locate(:filtro, lower(o.compradorDocNum)) > 0
                 or locate(:filtro, lower(o.compradorNombre)) > 0)
             order by o.fecha desc, o.id desc

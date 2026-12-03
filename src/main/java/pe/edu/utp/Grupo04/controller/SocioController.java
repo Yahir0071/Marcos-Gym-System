@@ -51,7 +51,7 @@ public class SocioController {
             socio.setApellidos(dto.getApellidos().trim());
             socio.setTelefono(dto.getTelefono() != null ? dto.getTelefono().trim() : null);
 
-            socioService.registrarSocio(socio, dto.getEmail().trim(), dto.getPassword());
+            socioService.registrarSocio(socio, dto.getEmail().trim().toLowerCase(java.util.Locale.ROOT), dto.getPassword());
             flash.addFlashAttribute("mensajeExito", "Socio y usuario registrados exitosamente.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", e.getMessage());

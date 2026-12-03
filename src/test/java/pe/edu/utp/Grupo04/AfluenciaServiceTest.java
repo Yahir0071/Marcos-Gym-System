@@ -98,7 +98,7 @@ public class AfluenciaServiceTest {
         regAyer.setConcurrenciaAprox(48);
 
         when(afluenciaRepository.findByFecha(hoy)).thenReturn(Collections.emptyList());
-        when(afluenciaRepository.findUltimaFechaRegistrada()).thenReturn(Optional.of(ayer));
+        when(afluenciaRepository.findUltimaFechaRegistradaHasta(hoy)).thenReturn(Optional.of(ayer));
         when(afluenciaRepository.findByFecha(ayer)).thenReturn(List.of(regAyer));
 
         Map<FranjaHoraria, Integer> mapa = afluenciaService.obtenerAfluenciaVigente();
@@ -107,6 +107,6 @@ public class AfluenciaServiceTest {
         assertEquals(0, mapa.get(FranjaHoraria.MEDIODIA));
         assertEquals(48, mapa.get(FranjaHoraria.TARDE_NOCHE));
         verify(afluenciaRepository, never()).findAll();
-        verify(afluenciaRepository, times(1)).findUltimaFechaRegistrada();
+        verify(afluenciaRepository, times(1)).findUltimaFechaRegistradaHasta(hoy);
     }
 }

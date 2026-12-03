@@ -39,7 +39,7 @@ import java.time.Clock;
 @EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
-    public static final String[] RECURSOS_PUBLICOS = {"/css/**", "/js/**", "/img/**", "/favicon.ico", "/error"};
+    public static final String[] RECURSOS_PUBLICOS = {"/css/**", "/js/**", "/img/**", "/uploads/**", "/favicon.ico", "/error"};
     public static final String[] PAGINAS_PUBLICAS = {"/", "/inicio", "/planes", "/promociones", "/productos",
             "/afluencia", "/detalle-producto", "/public/detalle-producto", "/libro-reclamaciones", "/login", "/registrarse", "/registro", "/register"};
 

@@ -30,6 +30,9 @@ public class Promocion {
     @Column(nullable = false)
     private String titulo;
 
+    @Column(length = 40)
+    private String codigo;
+
     private String descripcion;
     private Double porcentajeDescuento;
     private LocalDate fechaInicio;

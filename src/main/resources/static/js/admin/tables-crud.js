@@ -445,6 +445,45 @@ export function initAdminCrudModals() {
         });
     }
 
+    // Vista previa en vivo para imagen de producto (archivo local o URL)
+    const prodImagenFileInput = document.getElementById("prodImagenFile");
+    const prodImagenUrlInput = document.getElementById("prodImagen");
+    const prodImagenPreview = document.getElementById("prodImagenPreview");
+    const prodImagenPreviewEmpty = document.getElementById("prodImagenPreviewEmpty");
+    const updateProdPreview = (src) => {
+        if (!prodImagenPreview || !prodImagenPreviewEmpty) return;
+        const limpio = (src || "").trim();
+        if (!limpio) {
+            prodImagenPreview.classList.add("d-none");
+            prodImagenPreview.removeAttribute("src");
+            prodImagenPreviewEmpty.classList.remove("d-none");
+            return;
+        }
+        prodImagenPreview.src = limpio;
+        prodImagenPreview.classList.remove("d-none");
+        prodImagenPreviewEmpty.classList.add("d-none");
+    };
+    if (prodImagenPreview) {
+        prodImagenPreview.addEventListener("error", () => updateProdPreview(""));
+    }
+    if (prodImagenFileInput) {
+        prodImagenFileInput.addEventListener("change", () => {
+            const file = prodImagenFileInput.files && prodImagenFileInput.files[0];
+            if (file) {
+                updateProdPreview(URL.createObjectURL(file));
+            } else {
+                updateProdPreview(prodImagenUrlInput ? prodImagenUrlInput.value : "");
+            }
+        });
+    }
+    if (prodImagenUrlInput) {
+        prodImagenUrlInput.addEventListener("input", () => {
+            if (!prodImagenFileInput || !prodImagenFileInput.files || !prodImagenFileInput.files.length) {
+                updateProdPreview(prodImagenUrlInput.value);
+            }
+        });
+    }
+
     // Binding para modal Editar Producto
     document.querySelectorAll(".btn-edit-producto").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -464,6 +503,8 @@ export function initAdminCrudModals() {
             if (stockInput) stockInput.value = btn.dataset.stock || "";
             if (categoriaInput) categoriaInput.value = btn.dataset.categoria || "OTROS";
             if (imagenInput) imagenInput.value = btn.dataset.imagen || "";
+            if (prodImagenFileInput) prodImagenFileInput.value = "";
+            updateProdPreview(btn.dataset.imagen || "");
             if (descInput) descInput.value = btn.dataset.descripcion || "";
             if (activoInput) activoInput.value = btn.dataset.activo || "true";
             if (title) title.textContent = "EDITAR PRODUCTO";
@@ -477,6 +518,7 @@ export function initAdminCrudModals() {
             if (form) form.reset();
             const idInput = document.getElementById("prodId");
             if (idInput) idInput.value = "";
+            updateProdPreview("");
             const title = document.getElementById("modalProdTitle");
             if (title) title.textContent = "NUEVO PRODUCTO";
         });
@@ -487,6 +529,7 @@ export function initAdminCrudModals() {
         btn.addEventListener("click", () => {
             const idInput = document.getElementById("promoId");
             const tituloInput = document.getElementById("promoTitulo");
+            const codigoInput = document.getElementById("promoCodigo");
             const descInput = document.getElementById("promoDescuento");
             const inicioInput = document.getElementById("promoInicio");
             const finInput = document.getElementById("promoFin");
@@ -496,6 +539,7 @@ export function initAdminCrudModals() {
 
             if (idInput) idInput.value = btn.dataset.id || "";
             if (tituloInput) tituloInput.value = btn.dataset.titulo || "";
+            if (codigoInput) codigoInput.value = btn.dataset.codigo || "";
             if (descInput) descInput.value = btn.dataset.descuento || "";
             if (inicioInput) inicioInput.value = btn.dataset.inicio || "";
             if (finInput) finInput.value = btn.dataset.fin || "";

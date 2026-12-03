@@ -625,7 +625,7 @@ public class ChatbotServiceImpl implements ChatbotService {
         boolean esCliente = auth.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_CLIENTE".equals(a.getAuthority()));
         if (!esCliente) {
-            return new ContextoUsuario(auth, auth.getName(), true, null, false, false);
+            return new ContextoUsuario(auth, auth.getName(), false, null, false, false);
         }
         LocalDate hoy = LocalDate.now(TarifaInscripcion.ZONA_LIMA);
         Membresia membresia = membresiaService.obtenerMembresiaActivaPorUsername(auth.getName())

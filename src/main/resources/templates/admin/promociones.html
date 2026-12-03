@@ -49,6 +49,7 @@
             <thead>
             <tr>
                 <th>TÍTULO</th>
+                <th>CÓDIGO</th>
                 <th>DESCUENTO</th>
                 <th>DESCRIPCIÓN</th>
                 <th>VIGENCIA</th>
@@ -59,6 +60,7 @@
             <tbody>
             <tr th:each="promo : ${promociones}">
                 <td class="fw-bold text-primary" th:text="${promo.titulo}">Promoción</td>
+                <td class="code-cell text-light" th:text="${promo.codigo != null and !#strings.isEmpty(promo.codigo) ? promo.codigo : '—'}">—</td>
                 <td class="fw-bold" th:text="${promo.porcentajeDescuento + '% DSCTO'}">20% DSCTO</td>
                 <td class="text-xs" th:text="${promo.descripcion != null ? promo.descripcion : 'Sin descripción adicional'}">Descripción</td>
                 <td th:text="${(promo.fechaInicio != null ? #temporals.format(promo.fechaInicio, 'dd MMM') : 'Inmediato') + ' – ' + (promo.fechaFin != null ? #temporals.format(promo.fechaFin, 'dd MMM yyyy') : 'Indefinido')}">
@@ -73,6 +75,7 @@
                         <button type="button" class="btn-table-action btn-edit-promocion"
                                 th:data-id="${promo.id}"
                                 th:data-titulo="${promo.titulo}"
+                                th:data-codigo="${promo.codigo}"
                                 th:data-descuento="${promo.porcentajeDescuento}"
                                 th:data-inicio="${promo.fechaInicio}"
                                 th:data-fin="${promo.fechaFin}"
@@ -90,7 +93,7 @@
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(promociones)}">
-                <td colspan="6" class="text-center text-muted py-4">No hay promociones configuradas en la plataforma.</td>
+                <td colspan="7" class="text-center text-muted py-4">No hay promociones configuradas en la plataforma.</td>
             </tr>
             </tbody>
         </table>
@@ -107,9 +110,15 @@
                 <form th:action="@{/admin/promociones/guardar}" method="post" id="formPromocion">
                     <input type="hidden" id="promoId" name="id">
                     <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label for="promoTitulo" class="form-label">TÍTULO DE LA PROMOCIÓN</label>
-                            <input type="text" id="promoTitulo" name="titulo" class="form-control" placeholder="Ej. 25% OFF PLAN TRIMESTRAL" required>
+                        <div class="row g-3 mb-3">
+                            <div class="col-7">
+                                <label for="promoTitulo" class="form-label">TÍTULO DE LA PROMOCIÓN</label>
+                                <input type="text" id="promoTitulo" name="titulo" class="form-control" placeholder="Ej. 25% OFF PLAN TRIMESTRAL" required>
+                            </div>
+                            <div class="col-5">
+                                <label for="promoCodigo" class="form-label">CÓDIGO CUPÓN (OPCIONAL)</label>
+                                <input type="text" id="promoCodigo" name="codigo" maxlength="40" class="form-control text-uppercase" placeholder="Ej. VERANO25">
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label for="promoDescuento" class="form-label">PORCENTAJE DE DESCUENTO (%)</label>
@@ -119,11 +128,11 @@
                             <div class="col-6">
                                 <label for="promoInicio" class="form-label">FECHA INICIO</label>
                                 <input type="date" id="promoInicio" name="fechaInicio" class="form-control"
-                                       th:value="${#temporals.format(T(java.time.LocalDate).now(), 'yyyy-MM-dd')}">
+                                       th:value="${#temporals.format(T(java.time.LocalDate).now(T(java.time.ZoneId).of('America/Lima')), 'yyyy-MM-dd')}" required>
                             </div>
                             <div class="col-6">
                                 <label for="promoFin" class="form-label">FECHA FIN</label>
-                                <input type="date" id="promoFin" name="fechaFin" class="form-control">
+                                <input type="date" id="promoFin" name="fechaFin" class="form-control" required>
                             </div>
                         </div>
                         <div class="mb-3">

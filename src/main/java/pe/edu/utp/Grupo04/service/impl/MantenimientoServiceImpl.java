@@ -9,6 +9,7 @@ import pe.edu.utp.Grupo04.model.enums.EstadoMantenimiento;
 import pe.edu.utp.Grupo04.repository.EquipoRepository;
 import pe.edu.utp.Grupo04.repository.MantenimientoRepository;
 import pe.edu.utp.Grupo04.service.MantenimientoService;
+import pe.edu.utp.Grupo04.service.TarifaInscripcion;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -30,7 +31,7 @@ public class MantenimientoServiceImpl implements MantenimientoService {
     @Override
     @Transactional(readOnly = true)
     public List<Mantenimiento> listarTodos() {
-        return mantenimientoRepository.findAll();
+        return mantenimientoRepository.findAllByOrderByFechaMantenimientoDescIdDesc();
     }
 
     @Override
@@ -45,7 +46,7 @@ public class MantenimientoServiceImpl implements MantenimientoService {
         Equipo equipo = buscarEquipo(equipoId);
 
         if (mantenimiento.getFechaMantenimiento() == null) {
-            mantenimiento.setFechaMantenimiento(LocalDate.now());
+            mantenimiento.setFechaMantenimiento(LocalDate.now(TarifaInscripcion.ZONA_LIMA));
         }
 
         if (mantenimiento.getEstado() == null) {
@@ -68,6 +69,12 @@ public class MantenimientoServiceImpl implements MantenimientoService {
             Long id, Long equipoId, Mantenimiento datos) {
 
         Mantenimiento existente = buscarMantenimiento(id);
+        if (existente.getEstado() == EstadoMantenimiento.COMPLETADO) {
+            throw new IllegalStateException("No se puede editar un mantenimiento que ya fue completado.");
+        }
+
+        Equipo equipoAnterior = existente.getEquipo();
+        boolean eraCorrectivo = "Correctivo".equalsIgnoreCase(existente.getTipo());
         Equipo equipo = buscarEquipo(equipoId);
 
         existente.setEquipo(equipo);
@@ -81,8 +88,16 @@ public class MantenimientoServiceImpl implements MantenimientoService {
             existente.setEstado(EstadoMantenimiento.PROGRAMADO);
         }
 
-        if ("Correctivo".equalsIgnoreCase(existente.getTipo())
-                && existente.getEstado() != EstadoMantenimiento.COMPLETADO) {
+        boolean esCorrectivoAhora = "Correctivo".equalsIgnoreCase(existente.getTipo());
+        if (eraCorrectivo && equipoAnterior != null
+                && (!equipoAnterior.getId().equals(equipo.getId()) || !esCorrectivoAhora)
+                && equipoAnterior.getEstado() == EstadoEquipo.EN_MANTENIMIENTO
+                && !tieneOtrosCorrectivosAbiertos(equipoAnterior.getId(), existente.getId())) {
+            equipoAnterior.setEstado(EstadoEquipo.OPERATIVO);
+            equipoRepository.save(equipoAnterior);
+        }
+
+        if (esCorrectivoAhora) {
             equipo.setEstado(EstadoEquipo.EN_MANTENIMIENTO);
             equipoRepository.save(equipo);
         }
@@ -100,8 +115,11 @@ public class MantenimientoServiceImpl implements MantenimientoService {
                 && mantenimiento.getEstado() != EstadoMantenimiento.COMPLETADO) {
 
             Equipo equipo = mantenimiento.getEquipo();
-            equipo.setEstado(EstadoEquipo.OPERATIVO);
-            equipoRepository.save(equipo);
+            if (equipo.getEstado() == EstadoEquipo.EN_MANTENIMIENTO
+                    && !tieneOtrosCorrectivosAbiertos(equipo.getId(), mantenimiento.getId())) {
+                equipo.setEstado(EstadoEquipo.OPERATIVO);
+                equipoRepository.save(equipo);
+            }
         }
 
         mantenimientoRepository.delete(mantenimiento);
@@ -117,14 +135,23 @@ public class MantenimientoServiceImpl implements MantenimientoService {
         }
 
         mantenimiento.setEstado(EstadoMantenimiento.COMPLETADO);
-        mantenimiento.setFechaCierre(LocalDate.now());
+        mantenimiento.setFechaCierre(LocalDate.now(TarifaInscripcion.ZONA_LIMA));
 
         Equipo equipo = mantenimiento.getEquipo();
-        equipo.setEstado(EstadoEquipo.OPERATIVO);
-
-        equipoRepository.save(equipo);
+        if (equipo != null
+                && "Correctivo".equalsIgnoreCase(mantenimiento.getTipo())
+                && equipo.getEstado() == EstadoEquipo.EN_MANTENIMIENTO
+                && !tieneOtrosCorrectivosAbiertos(equipo.getId(), mantenimiento.getId())) {
+            equipo.setEstado(EstadoEquipo.OPERATIVO);
+            equipoRepository.save(equipo);
+        }
 
         return mantenimientoRepository.save(mantenimiento);
+    }
+
+    private boolean tieneOtrosCorrectivosAbiertos(Long equipoId, Long mantenimientoIdExcluido) {
+        return mantenimientoRepository.existsByEquipoIdAndIdNotAndTipoIgnoreCaseAndEstadoNot(
+                equipoId, mantenimientoIdExcluido, "Correctivo", EstadoMantenimiento.COMPLETADO);
     }
 
     private Equipo buscarEquipo(Long equipoId) {

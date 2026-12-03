@@ -65,7 +65,7 @@
                                 <td class="text-light fw-bold" th:text="${res.producto.nombre}">Producto</td>
                                 <td th:text="${res.cantidad}">1</td>
                                 <td>
-                                    <span th:class="${res.estado.name() == 'PENDIENTE' ? 'status-warning' : (res.estado.name() == 'ENTREGADA' ? 'status-draft' : (res.estado.name() == 'CANCELADA' ? 'status-inactive' : ''))}"
+                                    <span th:class="${res.estado.name() == 'PENDIENTE' ? 'status-warning' : (res.estado.name() == 'CONFIRMADA' ? 'status-active' : (res.estado.name() == 'ENTREGADA' ? 'status-draft' : (res.estado.name() == 'CANCELADA' ? 'status-inactive' : '')))}"
                                           th:text="${res.estado}">PENDIENTE</span>
                                 </td>
                                 <td>
@@ -81,7 +81,7 @@
                                                 th:data-qty="${res.cantidad}"
                                                 th:data-status="${res.estado}"
                                                 th:data-socio="${socio != null ? socio.nombre + ' ' + socio.apellido + ' (' + socio.dni + ')' : #authentication.name}">CONSTANCIA</button>
-                                        <form th:if="${res.estado.name() == 'PENDIENTE' or res.estado.name() == 'CONFIRMADA'}"
+                                        <form th:if="${res.estado.name() == 'PENDIENTE'}"
                                               th:action="@{/cliente/reservas/cancelar}" method="post" class="m-0 p-0"
                                               onsubmit="return confirm('¿Estás seguro de cancelar esta reserva?');">
                                             <input type="hidden" name="reservaId" th:value="${res.id}"/>

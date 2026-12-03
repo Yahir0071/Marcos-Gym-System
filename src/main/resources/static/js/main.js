@@ -70,8 +70,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (ruta === "/cliente/notificaciones") {
         cargar(import("./cliente/notificaciones.js"), m => m.initNotificaciones());
-    } else if (ruta.startsWith("/cliente/") &&
-        !["/cliente/mi-membresia", "/cliente/mis-reservas", "/cliente/afluencia"].includes(ruta)) {
+    } else if ((ruta.startsWith("/cliente/") &&
+        !["/cliente/mi-membresia", "/cliente/mis-reservas", "/cliente/afluencia"].includes(ruta))
+        || (["/detalle-producto", "/public/detalle-producto"].includes(ruta) && document.getElementById("btnAddToCartDetail"))) {
         cargar(import("./cliente/portal.js"), m => m.initCartAndCompras());
     }
     if (ruta === "/admin" || ruta.startsWith("/admin/")) {

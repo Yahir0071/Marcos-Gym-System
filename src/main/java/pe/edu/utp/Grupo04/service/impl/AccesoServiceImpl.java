@@ -253,6 +253,10 @@ public class AccesoServiceImpl implements AccesoService {
                                                           LocalDateTime ahora,
                                                           String motivoExito) {
         LocalDate hoy = ahora.toLocalDate();
+        if (socio.getUsuario() != null && Boolean.FALSE.equals(socio.getUsuario().getActivo())) {
+            return registrarDenegado(pase, ahora, "Cuenta de socio inactiva",
+                    "Acceso denegado: La cuenta del socio se encuentra inactiva. Consulta en recepción.");
+        }
         if (validarHorario && !estaAbierto(ahora)) {
             return registrarDenegado(pase, ahora, "Fuera de horario de atención",
                     "Sede cerrada en este horario (Lun–Vie 06:00–23:00, Sáb 07:00–20:00, Dom 08:00–14:00).");
@@ -323,10 +327,28 @@ public class AccesoServiceImpl implements AccesoService {
     }
 
     private Optional<Membresia> obtenerMembresiaVigentePorSocioId(Long socioId, LocalDate hoy) {
-        return membresiaService.listarPorSocioId(socioId).stream()
+        List<Membresia> membresias = membresiaService.listarPorSocioId(socioId);
+        Optional<Membresia> activa = membresias.stream()
                 .filter(m -> esMembresiaVigente(m, hoy))
                 .max(Comparator.comparing(Membresia::getFechaFin)
                         .thenComparing(m -> m.getId() != null ? m.getId() : 0L));
+        if (activa.isPresent()) {
+            return activa;
+        }
+        boolean tieneRenovacionIniciada = membresias.stream()
+                .anyMatch(m -> m != null
+                        && m.getEstado() == EstadoMembresia.PENDIENTE
+                        && m.getCodigoPreinscripcion() == null
+                        && m.getFechaInicio() != null && !m.getFechaInicio().isAfter(hoy)
+                        && m.getFechaFin() != null && !m.getFechaFin().isBefore(hoy));
+        if (tieneRenovacionIniciada) {
+            membresiaService.sincronizarEstadosVencimiento();
+            return membresiaService.listarPorSocioId(socioId).stream()
+                    .filter(m -> esMembresiaVigente(m, hoy))
+                    .max(Comparator.comparing(Membresia::getFechaFin)
+                            .thenComparing(m -> m.getId() != null ? m.getId() : 0L));
+        }
+        return Optional.empty();
     }
 
     private static Optional<Membresia> filtrarMembresiaVigente(Optional<Membresia> memOpt, LocalDate hoy) {

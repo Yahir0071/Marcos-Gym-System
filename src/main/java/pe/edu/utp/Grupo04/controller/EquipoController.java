@@ -39,13 +39,29 @@ public class EquipoController {
         }
 
         try {
-            Equipo equipo = new Equipo();
+            Equipo equipo;
             if (equipoDTO.getId() != null) {
-                equipo.setId(equipoDTO.getId());
+                equipo = equipoService.buscarPorId(equipoDTO.getId())
+                        .orElseThrow(() -> new IllegalArgumentException("Equipo no encontrado."));
+                if (equipo.getEstado() != EstadoEquipo.EN_MANTENIMIENTO) {
+                    if (equipoDTO.getEstado() == EstadoEquipo.EN_MANTENIMIENTO) {
+                        flash.addFlashAttribute("mensajeError",
+                                "El estado EN MANTENIMIENTO se activa al registrar una intervención en el módulo de Mantenimiento.");
+                        return "redirect:/admin/equipos";
+                    }
+                    equipo.setEstado(equipoDTO.getEstado());
+                }
+            } else {
+                if (equipoDTO.getEstado() == EstadoEquipo.EN_MANTENIMIENTO) {
+                    flash.addFlashAttribute("mensajeError",
+                            "El estado EN MANTENIMIENTO se activa al registrar una intervención en el módulo de Mantenimiento.");
+                    return "redirect:/admin/equipos";
+                }
+                equipo = new Equipo();
+                equipo.setEstado(equipoDTO.getEstado());
             }
             equipo.setNombre(equipoDTO.getNombre());
             equipo.setCodigo(equipoDTO.getCodigo());
-            equipo.setEstado(equipoDTO.getEstado());
 
             equipoService.guardar(equipo);
             flash.addFlashAttribute("mensajeExito", "Equipo registrado exitosamente.");

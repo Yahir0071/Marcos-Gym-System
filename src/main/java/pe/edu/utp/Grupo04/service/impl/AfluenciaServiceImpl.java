@@ -42,8 +42,9 @@ public class AfluenciaServiceImpl implements AfluenciaService {
     public RegistroAfluencia registrarOActualizar(LocalDate fecha, FranjaHoraria franjaHoraria, Integer concurrencia) {
         LocalDateTime ahora = LocalDateTime.now(ZONA_LIMA);
         LocalDate fechaRegistro = (fecha != null) ? fecha : ahora.toLocalDate();
+        int valorAcotado = concurrencia == null ? 0 : Math.clamp(concurrencia, 0, CAPACIDAD_MAXIMA);
 
-        afluenciaRepository.registrarOActualizar(fechaRegistro, franjaHoraria.name(), concurrencia, ahora);
+        afluenciaRepository.registrarOActualizar(fechaRegistro, franjaHoraria.name(), valorAcotado, ahora);
         return afluenciaRepository.findByFechaAndFranjaHoraria(fechaRegistro, franjaHoraria).orElseThrow();
     }
 
@@ -79,8 +80,8 @@ public class AfluenciaServiceImpl implements AfluenciaService {
         List<RegistroAfluencia> registrosVigentes = afluenciaRepository.findByFecha(hoy);
 
         if (registrosVigentes.isEmpty()) {
-            // M13: Consultar únicamente los registros de la fecha más reciente en vez de cargar toda la tabla con findAll()
-            Optional<LocalDate> ultimaFecha = afluenciaRepository.findUltimaFechaRegistrada();
+            // M13: Consultar únicamente los registros de la fecha más reciente hasta hoy
+            Optional<LocalDate> ultimaFecha = afluenciaRepository.findUltimaFechaRegistradaHasta(hoy);
             if (ultimaFecha.isPresent()) {
                 registrosVigentes = afluenciaRepository.findByFecha(ultimaFecha.get());
             }

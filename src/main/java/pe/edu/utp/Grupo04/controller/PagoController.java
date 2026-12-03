@@ -125,29 +125,45 @@ public class PagoController {
     @PostMapping("/admin/api/compras/{codigo}/entregar")
     @ResponseBody
     public ResponseEntity<?> marcarPedidoEntregado(@PathVariable String codigo) {
-        boolean entregado = ordenCompraService.marcarEntregado(codigo);
-        return ResponseEntity.ok(Map.of("success", entregado, "codigo", codigo));
+        try {
+            boolean entregado = ordenCompraService.marcarEntregado(codigo);
+            return ResponseEntity.ok(Map.of(
+                    "success", entregado,
+                    "codigo", codigo,
+                    "mensaje", entregado ? "Pedido marcado como entregado." : "El pedido no está disponible para entrega."
+            ));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("success", false, "codigo", codigo, "mensaje", e.getMessage()));
+        }
     }
 
     @PostMapping("/admin/pagos/ordenes/{codigo}/aprobar")
     @ResponseBody
     public ResponseEntity<?> aprobarPedidoRecepcion(@PathVariable String codigo) {
-        boolean aprobado = ordenCompraService.aprobarCompraPorRecepcion(codigo);
-        return ResponseEntity.ok(Map.of(
-                "success", aprobado,
-                "codigo", codigo,
-                "mensaje", aprobado ? "Pago confirmado en recepción." : "La operación ya no está pendiente de confirmación."
-        ));
+        try {
+            boolean aprobado = ordenCompraService.aprobarCompraPorRecepcion(codigo);
+            return ResponseEntity.ok(Map.of(
+                    "success", aprobado,
+                    "codigo", codigo,
+                    "mensaje", aprobado ? "Pago confirmado en recepción." : "La operación ya no está pendiente de confirmación."
+            ));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("success", false, "codigo", codigo, "mensaje", e.getMessage()));
+        }
     }
 
     @PostMapping("/admin/pagos/ordenes/{codigo}/cancelar")
     @ResponseBody
     public ResponseEntity<?> cancelarPedidoRecepcion(@PathVariable String codigo) {
-        boolean cancelado = ordenCompraService.cancelarCompraPorRecepcion(codigo);
-        return ResponseEntity.ok(Map.of(
-                "success", cancelado,
-                "codigo", codigo,
-                "mensaje", cancelado ? "Operación cancelada y stock liberado." : "La operación ya no está pendiente de confirmación."
-        ));
+        try {
+            boolean cancelado = ordenCompraService.cancelarCompraPorRecepcion(codigo);
+            return ResponseEntity.ok(Map.of(
+                    "success", cancelado,
+                    "codigo", codigo,
+                    "mensaje", cancelado ? "Operación cancelada y stock liberado." : "La operación ya no está pendiente de confirmación."
+            ));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("success", false, "codigo", codigo, "mensaje", e.getMessage()));
+        }
     }
 }

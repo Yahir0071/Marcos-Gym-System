@@ -88,7 +88,10 @@
                          class="alert text-light py-2 px-3 text-xs mb-3" role="alert"
                          style="background-color:#3b1420; border-color:#ff3366;">
                         <span th:if="${param.error[0] == 'formato'}">Ingresa un correo válido.</span>
-                        <th:block th:unless="${param.error[0] == 'formato'}">
+                        <span th:if="${param.error[0] == 'inactivo'}">Tu cuenta fue desactivada. Comunícate con recepción o administración.</span>
+                        <span th:if="${param.error[0] == 'rol_actualizado'}">Tus permisos fueron actualizados. Inicia sesión nuevamente.</span>
+                        <span th:if="${param.error[0] == 'sesion_actualizada'}">Tu sesión fue cerrada por seguridad. Vuelve a iniciar sesión.</span>
+                        <th:block th:if="${param.error[0] != 'formato' and param.error[0] != 'inactivo' and param.error[0] != 'rol_actualizado' and param.error[0] != 'sesion_actualizada'}">
                             <span>Usuario o contraseña incorrectos.</span>
                             <span th:if="${loginAttemptsLeft == 2}">Te quedan 2 intentos antes de que se bloquee el acceso por 5 minutos.</span>
                             <span th:if="${loginAttemptsLeft == 1}">Te queda 1 intento antes de que se bloquee el acceso por 5 minutos.</span>

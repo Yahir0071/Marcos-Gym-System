@@ -169,7 +169,7 @@ public class RegistrationEmailVerification {
     }
 
     private static boolean matches(Proof proof, String email, Instant now, boolean verified) {
-        return proof != null && proof.verified == verified && email.equals(proof.email) && proof.expires.isAfter(now);
+        return proof != null && proof.verified == verified && email != null && email.equalsIgnoreCase(proof.email) && proof.expires.isAfter(now);
     }
 
     private String digest(UUID id, String email, String code) {

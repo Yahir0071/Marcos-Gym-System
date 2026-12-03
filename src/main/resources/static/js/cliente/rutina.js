@@ -135,7 +135,7 @@ export async function initWorkoutTracker() {
         editor.querySelectorAll("input, textarea").forEach(el => el.disabled = true);
         try { state = await request("/cliente/api/rutina", draft); dirty = false; saveStatus.textContent = "Rutina guardada. Vigente desde hoy."; }
         catch (error) { saveStatus.textContent = error.message; }
-        finally { busy = false; saveButton.disabled = false; edit(draft); render(); }
+        finally { busy = false; saveButton.disabled = false; edit(dirty ? draft : state.rutina); render(); }
     });
     todayButton.addEventListener("click", () => { const d = state?.semana.find(d => d.fecha === state.hoy); if (d?.sesion && !d.completado) mark(d); });
     window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });

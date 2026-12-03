@@ -1,5 +1,6 @@
 package pe.edu.utp.Grupo04.service.impl;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.Grupo04.exception.RecursoNoEncontradoException;
@@ -165,11 +166,15 @@ public class MembresiaServiceImpl implements MembresiaService {
 
     @Override
     public boolean estaPorVencer(Membresia membresia, int diasUmbral) {
-        if (membresia == null || membresia.getEstado() != EstadoMembresia.ACTIVA) {
+        if (membresia == null || membresia.getEstado() != EstadoMembresia.ACTIVA || membresia.getFechaFin() == null) {
             return false;
         }
-        long dias = calcularDiasRestantes(membresia);
-        return dias > 0 && dias <= diasUmbral;
+        LocalDate hoy = LocalDate.now(TarifaInscripcion.ZONA_LIMA);
+        if (membresia.getFechaFin().isBefore(hoy)) {
+            return false;
+        }
+        long dias = ChronoUnit.DAYS.between(hoy, membresia.getFechaFin());
+        return dias >= 0 && dias <= diasUmbral;
     }
 
     @Override
@@ -183,10 +188,14 @@ public class MembresiaServiceImpl implements MembresiaService {
     @Override
     @Transactional(readOnly = true)
     public long contarMembresiasActivas() {
-        return membresiaRepository.findByEstado(EstadoMembresia.ACTIVA).size();
+        LocalDate hoy = LocalDate.now(TarifaInscripcion.ZONA_LIMA);
+        return membresiaRepository.findByEstado(EstadoMembresia.ACTIVA).stream()
+                .filter(m -> m.getFechaFin() == null || !m.getFechaFin().isBefore(hoy))
+                .count();
     }
 
     @Override
+    @Scheduled(cron = "0 5 0 * * *", zone = "America/Lima")
     public void sincronizarEstadosVencimiento() {
         LocalDate hoy = LocalDate.now(TarifaInscripcion.ZONA_LIMA);
         actualizarVigencias(membresiaRepository.findByEstado(EstadoMembresia.ACTIVA), hoy);

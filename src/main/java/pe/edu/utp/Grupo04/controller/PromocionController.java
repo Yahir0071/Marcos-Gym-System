@@ -53,11 +53,13 @@ public class PromocionController {
         }
 
         try {
-            Promocion promocion = new Promocion();
-            if (dto.getId() != null) {
-                promocion.setId(dto.getId());
-            }
+            Promocion promocion = dto.getId() != null
+                    ? promocionService.buscarPorId(dto.getId()).orElseGet(Promocion::new)
+                    : new Promocion();
             promocion.setTitulo(dto.getTitulo().trim());
+            promocion.setCodigo(dto.getCodigo() != null && !dto.getCodigo().isBlank()
+                    ? dto.getCodigo().trim().toUpperCase(java.util.Locale.ROOT)
+                    : null);
             promocion.setDescripcion(dto.getDescripcion() != null ? dto.getDescripcion().trim() : null);
             promocion.setPorcentajeDescuento(dto.getPorcentajeDescuento());
             promocion.setFechaInicio(dto.getFechaInicio());

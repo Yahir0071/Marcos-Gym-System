@@ -64,12 +64,6 @@ public class CompraClienteController {
         return responder.procesarCompra(request, bindingResult, auth);
     }
 
-    @PostMapping("/api/compras/aprobar")
-    @ResponseBody
-    public ResponseEntity<?> aprobar(@RequestParam String codigo, Authentication auth) {
-        return responder.resolverPendiente(true, codigo, auth);
-    }
-
     @PostMapping("/api/compras/cancelar")
     @ResponseBody
     public ResponseEntity<?> cancelar(@RequestParam String codigo, Authentication auth) {

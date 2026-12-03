@@ -114,8 +114,19 @@
                                               th:text="${#temporals.format(promo.fechaInicio, 'dd/MM/yyyy') + ' al ' + #temporals.format(promo.fechaFin, 'dd/MM/yyyy')}">Vigencia</span>
                                         <span th:if="${promo.fechaInicio == null or promo.fechaFin == null}">Disponible hoy en recepción</span>
                                     </span>
+                                    <span th:if="${promo.codigo != null and !#strings.isEmpty(promo.codigo)}"
+                                          class="badge bg-dark border border-primary text-primary font-monospace"
+                                          th:text="${promo.codigo}">CUPON</span>
                                 </div>
-                                <a th:href="@{/planes}" class="btn btn-primary w-100 text-xs d-flex align-items-center justify-content-between">
+                                <a th:if="${promo.codigo != null and !#strings.isEmpty(promo.codigo)}"
+                                   th:href="@{/registrarse(cupon=${promo.codigo})}"
+                                   class="btn btn-primary w-100 text-xs d-flex align-items-center justify-content-between">
+                                    <span>USAR CUPÓN EN INSCRIPCIÓN</span>
+                                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                </a>
+                                <a th:unless="${promo.codigo != null and !#strings.isEmpty(promo.codigo)}"
+                                   th:href="@{/planes}"
+                                   class="btn btn-primary w-100 text-xs d-flex align-items-center justify-content-between">
                                     <span>VER PLANES APLICABLES</span>
                                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                                 </a>

@@ -8,6 +8,7 @@ import pe.edu.utp.Grupo04.dto.SolicitudCongelamientoDTO;
 import pe.edu.utp.Grupo04.model.Membresia;
 import pe.edu.utp.Grupo04.model.Socio;
 import pe.edu.utp.Grupo04.model.SolicitudCongelamiento;
+import pe.edu.utp.Grupo04.model.enums.BeneficioPlan;
 import pe.edu.utp.Grupo04.model.enums.EstadoMembresia;
 import pe.edu.utp.Grupo04.model.enums.EstadoSolicitudCongelamiento;
 import pe.edu.utp.Grupo04.repository.SolicitudCongelamientoRepository;
@@ -29,6 +30,7 @@ import java.util.List;
 public class CongelamientoServiceImpl implements CongelamientoService {
 
     private static final ZoneId ZONA_GIMNASIO = ZoneId.of("America/Lima");
+    private static final int MAX_DIAS_PAUSA_POR_MEMBRESIA = 15;
     private final SolicitudCongelamientoRepository congelamientoRepository;
     private final MembresiaRepository membresiaRepository;
     private final SocioRepository socioRepository;
@@ -65,6 +67,10 @@ public class CongelamientoServiceImpl implements CongelamientoService {
         Membresia membresiaActiva = membresiaService.obtenerMembresiaActivaPorUsername(username)
                 .orElseThrow(() -> new IllegalStateException("Solo los socios con membresía activa pueden solicitar congelamiento."));
 
+        if (membresiaActiva.getPlan() != null && !membresiaActiva.getPlan().tieneBeneficio(BeneficioPlan.PAUSA_VIAJE_SALUD)) {
+            throw new IllegalStateException("Tu plan actual no incluye el beneficio de pausa por viaje o salud.");
+        }
+
         if (dto.getFechaInicioSolicitada() == null || dto.getFechaInicioSolicitada().isBefore(LocalDate.now(ZONA_GIMNASIO))) {
             throw new IllegalArgumentException("La fecha de inicio de congelamiento debe ser hoy o posterior.");
         }
@@ -75,6 +81,18 @@ public class CongelamientoServiceImpl implements CongelamientoService {
 
         if (congelamientoRepository.existsBySocioIdAndEstado(socio.getId(), EstadoSolicitudCongelamiento.PENDIENTE)) {
             throw new IllegalStateException("Ya tienes una solicitud de congelamiento pendiente de revisión.");
+        }
+
+        int diasUsados = diasAprobadosEnMembresia(membresiaActiva.getId());
+        if (diasUsados + dto.getDias() > MAX_DIAS_PAUSA_POR_MEMBRESIA) {
+            int disponibles = Math.max(0, MAX_DIAS_PAUSA_POR_MEMBRESIA - diasUsados);
+            throw new IllegalStateException("Tu membresía permite máximo " + MAX_DIAS_PAUSA_POR_MEMBRESIA
+                    + " días de pausa en total (te quedan " + disponibles + " días disponibles).");
+        }
+
+        LocalDate finSolicitado = dto.getFechaInicioSolicitada().plusDays(dto.getDias() - 1L);
+        if (hayCruce(membresiaActiva.getId(), dto.getFechaInicioSolicitada(), finSolicitado)) {
+            throw new IllegalStateException("Las fechas solicitadas se cruzan con una pausa ya aprobada.");
         }
 
         SolicitudCongelamiento solicitud = new SolicitudCongelamiento();
@@ -131,8 +149,26 @@ public class CongelamientoServiceImpl implements CongelamientoService {
         if (hayCruce(membresia.getId(), inicio, fin)) {
             throw new IllegalStateException("La membresía ya tiene una pausa aprobada en esas fechas.");
         }
+        int diasUsados = diasAprobadosEnMembresia(membresia.getId());
+        if (diasUsados + solicitud.getDiasSolicitados() > MAX_DIAS_PAUSA_POR_MEMBRESIA) {
+            throw new IllegalStateException("Aprobar esta solicitud superaría el límite de " + MAX_DIAS_PAUSA_POR_MEMBRESIA + " días de pausa por membresía.");
+        }
         membresia.setFechaFin(membresia.getFechaFin().plusDays(solicitud.getDiasSolicitados()));
         moverRenovaciones(membresia, solicitud.getSocio().getId());
+    }
+
+    private int diasAprobadosEnMembresia(Long membresiaId) {
+        if (membresiaId == null) {
+            return 0;
+        }
+        List<SolicitudCongelamiento> aprobadas = congelamientoRepository
+                .findByMembresiaIdAndEstado(membresiaId, EstadoSolicitudCongelamiento.APROBADA);
+        if (aprobadas == null) {
+            return 0;
+        }
+        return aprobadas.stream()
+                .mapToInt(s -> s.getDiasSolicitados() != null ? s.getDiasSolicitados() : 0)
+                .sum();
     }
 
     private void moverRenovaciones(Membresia membresia, Long socioId) {

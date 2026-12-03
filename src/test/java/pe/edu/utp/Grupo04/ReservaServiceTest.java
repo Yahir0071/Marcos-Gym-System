@@ -13,6 +13,7 @@ import pe.edu.utp.Grupo04.model.Reserva;
 import pe.edu.utp.Grupo04.model.Socio;
 import pe.edu.utp.Grupo04.model.Usuario;
 import pe.edu.utp.Grupo04.model.enums.EstadoReserva;
+import pe.edu.utp.Grupo04.repository.OrdenRepository;
 import pe.edu.utp.Grupo04.repository.ProductoRepository;
 import pe.edu.utp.Grupo04.repository.ReservaRepository;
 import pe.edu.utp.Grupo04.repository.SocioRepository;
@@ -39,6 +40,9 @@ public class ReservaServiceTest {
 
     @Mock
     private ProductoService productoService;
+
+    @Mock
+    private OrdenRepository ordenRepository;
 
     @InjectMocks
     private ReservaServiceImpl reservaService;
@@ -176,5 +180,26 @@ public class ReservaServiceTest {
 
         assertTrue(ex.getMessage().contains("previamente"));
         verify(productoService, never()).restaurarStock(anyLong(), anyInt());
+    }
+
+    @Test
+    @DisplayName("No permite al cliente cancelar una reserva ya pagada/confirmada")
+    void testCancelarReservaPorCliente_RechazaConfirmada() {
+        Reserva reserva = new Reserva();
+        reserva.setId(101L);
+        reserva.setSocio(socio);
+        reserva.setProducto(producto);
+        reserva.setCantidad(1);
+        reserva.setEstado(EstadoReserva.CONFIRMADA);
+
+        when(reservaRepository.findLockedById(101L)).thenReturn(Optional.of(reserva));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> {
+            reservaService.cancelarReservaPorCliente(101L, "carlos@gmail.com");
+        });
+
+        assertTrue(ex.getMessage().toLowerCase().contains("confirmada"));
+        verify(productoService, never()).restaurarStock(anyLong(), anyInt());
+        verify(reservaRepository, never()).save(any());
     }
 }

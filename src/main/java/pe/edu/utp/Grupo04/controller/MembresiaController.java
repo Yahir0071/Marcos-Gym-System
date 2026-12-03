@@ -102,6 +102,7 @@ public class MembresiaController {
     // --- GESTIÓN DE MEMBRESÍAS PARA ADMINISTRADOR ---
     @GetMapping("/admin/membresias")
     public String membresiasAdmin(Model model) {
+        membresiaService.sincronizarEstadosVencimiento();
         model.addAttribute("membresias", membresiaService.listarTodas());
         model.addAttribute("socios", socioService.listarTodos());
         model.addAttribute("planes", planService.listarActivos());

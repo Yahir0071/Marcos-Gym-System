@@ -98,7 +98,7 @@
                         <div class="mb-3">
                             <label for="afluenciaFechaInput" class="form-label">FECHA DE CONTROL</label>
                             <input type="date" id="afluenciaFechaInput" name="fecha" class="form-control"
-                                   th:value="${#temporals.format(T(java.time.LocalDate).now(), 'yyyy-MM-dd')}" required>
+                                   th:value="${#temporals.format(T(java.time.LocalDate).now(T(java.time.ZoneId).of('America/Lima')), 'yyyy-MM-dd')}" required>
                         </div>
                         <div class="mb-3">
                             <label for="afluenciaFranjaSelect" class="form-label">FRANJA HORARIA</label>
@@ -110,7 +110,7 @@
                         </div>
                         <div class="mb-3">
                             <label for="afluenciaConcurrenciaInput" class="form-label">CONCURRENCIA ESTIMADA (CANTIDAD DE PERSONAS)</label>
-                            <input type="number" id="afluenciaConcurrenciaInput" name="concurrenciaAprox" min="0" max="250" class="form-control" placeholder="Ej. 45" required>
+                            <input type="number" id="afluenciaConcurrenciaInput" name="concurrenciaAprox" min="0" max="80" class="form-control" placeholder="Ej. 45" required>
                         </div>
                         <div class="alert alert-secondary bg-dark text-muted border-secondary p-2 mb-0">
                             <small><i class="fa-solid fa-users me-1" aria-hidden="true"></i> Esta cifra actualizará la visualización pública y del portal de clientes con fecha real de registro.</small>

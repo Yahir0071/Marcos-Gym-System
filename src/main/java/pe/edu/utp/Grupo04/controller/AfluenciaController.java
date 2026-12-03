@@ -124,12 +124,21 @@ public class AfluenciaController {
         String mejorFranja;
         if (!hayDatos) {
             mejorFranja = "SIN REGISTROS RECIENTES";
-        } else if (pctManana <= pctMediodia && pctManana <= pctTarde) {
-            mejorFranja = "06:00 – 11:00 (" + pctManana + "% OCUPACIÓN)";
-        } else if (pctMediodia <= pctManana && pctMediodia <= pctTarde) {
-            mejorFranja = "11:00 – 16:00 (" + pctMediodia + "% OCUPACIÓN)";
         } else {
-            mejorFranja = "16:00 – 23:00 (" + pctTarde + "% OCUPACIÓN)";
+            int mejorPct = Integer.MAX_VALUE;
+            String etiquetaMejor = "SIN REGISTROS RECIENTES";
+            if (manana > 0 && pctManana < mejorPct) {
+                mejorPct = pctManana;
+                etiquetaMejor = "06:00 – 11:00 (" + pctManana + "% OCUPACIÓN)";
+            }
+            if (mediodia > 0 && pctMediodia < mejorPct) {
+                mejorPct = pctMediodia;
+                etiquetaMejor = "11:00 – 16:00 (" + pctMediodia + "% OCUPACIÓN)";
+            }
+            if (tarde > 0 && pctTarde < mejorPct) {
+                etiquetaMejor = "16:00 – 23:00 (" + pctTarde + "% OCUPACIÓN)";
+            }
+            mejorFranja = etiquetaMejor;
         }
 
         model.addAttribute("afluencia", afluencia);

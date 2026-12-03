@@ -44,8 +44,8 @@
                     <button type="button" class="btn btn-primary px-4 cat-filter-btn active" data-category="ALL" th:text="'TODOS (' + ${#lists.size(productos)} + ')'">TODOS</button>
                     <button type="button" class="btn btn-outline px-4 cat-filter-btn" data-category="SUPLEMENTOS">SUPLEMENTOS</button>
                     <button type="button" class="btn btn-outline px-4 cat-filter-btn" data-category="ACCESORIOS">ACCESORIOS</button>
+                    <button type="button" class="btn btn-outline px-4 cat-filter-btn" data-category="ROPA">ROPA</button>
                     <button type="button" class="btn btn-outline px-4 cat-filter-btn" data-category="NUTRICION_FIT">NUTRICIÓN FIT</button>
-                    <button type="button" class="btn btn-outline px-4 cat-filter-btn" data-category="BOTELLAS">BOTELLAS</button>
                     <button type="button" class="btn btn-outline px-4 cat-filter-btn" data-category="OTROS">OTROS</button>
                 </div>
 
@@ -60,7 +60,8 @@
                                 <span th:if="${prod.stock != null and prod.stock > 10}" class="badge bg-primary text-dark font-anton product-featured-badge">DESTACADO</span>
                                 <img th:if="${prod.imagenUrl != null and !#strings.isEmpty(prod.imagenUrl)}"
                                      th:attr="loading=${estado.index >= 4 ? 'lazy' : 'eager'}"
-                                     th:src="@{${prod.imagenUrl}}" th:alt="${prod.nombre}">
+                                     th:src="@{${prod.imagenUrl}}" th:alt="${prod.nombre}"
+                                     onerror="this.onerror=null;this.src='/img/whey.jpg';">
                                 <div th:if="${prod.imagenUrl == null or #strings.isEmpty(prod.imagenUrl)}"
                                      class="flex-column gap-2 d-flex align-items-center justify-content-center text-dark">
                                     <i class="fa-solid fa-jar text-secondary" style="font-size: 3.5rem;" aria-hidden="true"></i>

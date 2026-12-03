@@ -9,6 +9,7 @@ public interface PromocionService {
     List<Promocion> listarVigentes();
     List<Promocion> listarTodas();
     Optional<Promocion> buscarPorId(Long id);
+    Optional<Promocion> buscarVigentePorCodigo(String codigo);
     Promocion guardar(Promocion promocion);
     void cambiarEstado(Long id, boolean activa);
 }

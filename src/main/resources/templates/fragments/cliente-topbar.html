@@ -6,8 +6,8 @@
         </button>
         <div class="d-none d-md-flex align-items-center gap-2 text-xs text-muted">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <span th:if="${membresia != null}" th:text="'MEMBRESÍA PLAN ' + ${membresia.plan.nombre} + ' ACTIVA'">MEMBRESÍA ACTIVA</span>
-            <span th:if="${membresia == null}">SIN MEMBRESÍA ACTIVA</span>
+            <span th:if="${membresia != null and membresia.estado != null and membresia.estado.name() == 'ACTIVA'}" th:text="'MEMBRESÍA PLAN ' + ${membresia.plan.nombre} + ' ACTIVA'">MEMBRESÍA ACTIVA</span>
+            <span th:if="${membresia == null or membresia.estado == null or membresia.estado.name() != 'ACTIVA'}">SIN MEMBRESÍA ACTIVA</span>
             <span class="text-secondary" aria-hidden="true">|</span>
             <span>RACHA DE ENTRENAMIENTO: <strong class="text-primary" id="topbarStreakCount">0 SESIONES</strong></span>
         </div>
